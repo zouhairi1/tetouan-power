@@ -65,7 +65,7 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
 - [x] `src/prepare.py` : nettoyage, variables temporelles, découpage chronologique
 - [x] `src/validate.py` : contrôles qualité (colonnes, valeurs manquantes, bornes)
 - [ ] (bonus) mêmes contrôles avec Great Expectations
-- [ ] `dvc.yaml` + `params.yaml` : pipeline rejouable avec `dvc repro`
+- [ ] `dvc.yaml` + `params.yaml` : pipeline rejouable avec `dvc repro` (étapes `prepare` → `validate`)
 
 ### 3. Expériences — MLflow + FLAML (TP 1, 3, 5, 6)
 - [ ] Modèle de référence (moyenne par heure) dans MLflow
