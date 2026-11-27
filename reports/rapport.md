@@ -105,3 +105,112 @@ reports\validation.json  46              0            True
 DVC ne rejoue que ce qui a changé (empreintes enregistrées dans `dvc.lock`) ; le résultat de la
 validation devient une métrique versionnée. Données préparées poussées dans le remote
 (`dvc push` : 4 fichiers) ; pipeline commité (`ed8c623 pipeline: dvc.yaml prepare -> validate`).
+
+## Partie 3 — Expériences
+
+Serveur MLflow du projet lancé depuis `tetouan-power` (base `mlflow.db` et artefacts
+`mlartifacts/` dans le projet), expérience `tetouan-power`. Module commun `src/commun.py` :
+mêmes variables, mêmes 4 métriques pour tous les modèles (MAE et RMSE en kW, R², MAPE en %),
+évaluation sur juin (test) **et** sur juillet-août (production simulée).
+
+### Modèle de référence (`src/baseline.py`)
+
+Prévision = consommation moyenne de l'entraînement pour chaque heure de la journée (24 valeurs).
+
+```
+moyenne par heure (kW) : {0: 28245, 1: 25330, ..., 5: 22531, ..., 12: 34505, ..., 19: 42784, 20: 43505, 21: 41846, 22: 38274, 23: 32945}
+test  : MAE  4435.9 kW | RMSE  6313.5 kW | R2 0.2553 | MAPE 12.15 %
+prod  : MAE  5079.0 kW | RMSE  5625.4 kW | R2 0.3589 | MAPE 13.97 %
+run MLflow : c23f66873bf24d0786371ff69db13264
+```
+
+Lecture :
+- Profil journalier net : creux vers 5 h (22 500 kW), pic du soir vers 20 h (43 500 kW).
+- La baseline se trompe en moyenne de 12 % en juin et de 14 % en été : c'est le niveau à battre.
+- **La dérive se voit déjà** : l'erreur moyenne (MAE) passe de 4 436 kW en juin à 5 079 kW en
+  été (+15 %), et la MAPE de 12,2 % à 14,0 %. Le R² est pourtant meilleur en été (0,36 contre
+  0,26) : le R² compare l'erreur à la variance de la période, plus forte en été ; c'est pourquoi on
+  juge surtout sur la MAE et la MAPE.
+- Graphiques (`reports/baseline_test.png`, `reports/baseline_prod.png`, première semaine) :
+  - **Juin** : la courbe réelle présente un second pic vers minuit-1 h et un pic du soir plus
+    tardif que la baseline ; ce comportement nocturne correspond très probablement au mois de
+    Ramadan 2017 (fin mai à fin juin), absent des données d'entraînement.
+  - **Juillet** : plus de pic nocturne, mais la consommation de l'après-midi et du soir dépasse
+    nettement la baseline (jusqu'à +5 000 kW) : effet de la chaleur (climatisation).
+  - Une simple moyenne par heure ne sait réagir ni à la température ni au calendrier : un
+    modèle qui utilise la météo doit faire mieux.
+
+### Forêt aléatoire et FLAML (`src/train.py`)
+
+Paramètres dans `params.yaml` (section `train`) : forêt de 200 arbres, profondeur 20 ; FLAML avec
+un budget de 30 essais (en nombre d'essais, donc reproductible), métrique MAE, graine 42.
+Chaque modèle = un run MLflow (paramètres, métriques test et prod, durée, 2 graphiques, modèle).
+
+Problème rencontré : FLAML 2.8 détecte le run MLflow actif et journalise de lui-même 30 runs
+enfants (`flaml_child_0…29`) puis son modèle au format `skops`, qui échoue
+(`The sklearn model could not be serialized in the skops serialization format`). Correction :
+`mlflow_logging=False` dans `AutoML.fit` ; le script journalise lui-même le modèle au format
+`cloudpickle` (même contournement qu'au TP 6). Les runs de la tentative ratée ont été supprimés.
+
+```
+foret    RandomForestRegressor        entraine en   2.6 s
+   test  : MAE  3504.3 kW | RMSE  4740.6 kW | R2 0.5802 | MAPE  9.81 %
+   prod  : MAE  4038.1 kW | RMSE  4625.3 kW | R2 0.5666 | MAPE 11.19 %
+flaml    FLAML (lgbm)                 entraine en  17.1 s
+   test  : MAE  3906.8 kW | RMSE  5276.8 kW | R2 0.4798 | MAPE 11.00 %
+   prod  : MAE  4047.3 kW | RMSE  4618.6 kW | R2 0.5678 | MAPE 11.27 %
+
+Comparaison (MAE en kW, plus petit = meilleur)
+   modele         test     prod
+   baseline     4435.9   5079.0
+   foret        3504.3   4038.1
+   flaml        3906.8   4047.3
+```
+
+FLAML a retenu un LightGBM (46 arbres, 66 feuilles, taux d'apprentissage 0,48).
+
+| Modèle | MAE test | MAPE test | MAE prod | MAPE prod | Gain MAE test vs baseline |
+|---|---|---|---|---|---|
+| Baseline (moyenne par heure) | 4 436 | 12,15 % | 5 079 | 13,97 % | — |
+| **Forêt aléatoire** | **3 504** | **9,81 %** | **4 038** | **11,19 %** | **−21 %** |
+| FLAML (LightGBM) | 3 907 | 11,00 % | 4 047 | 11,27 % | −12 % |
+
+Lecture :
+- Les deux modèles battent nettement la baseline : utiliser la météo et le calendrier réduit
+  l'erreur de 12 à 21 %.
+- **La forêt est la meilleure sur le test** (MAE 3 504 kW, MAPE 9,8 %) et à égalité avec FLAML
+  en été. Elle est aussi 6 fois plus rapide à entraîner (2,6 s contre 17,1 s).
+- FLAML choisit son modèle sur les données d'entraînement (janvier-mai) : il optimise pour cette
+  période et généralise moins bien à juin. Un AutoML n'est pas automatiquement meilleur qu'un
+  modèle simple bien réglé (même constat qu'au TP 6).
+- **La dérive pénalise tous les modèles** : la MAE de la forêt passe de 3 504 kW (juin) à
+  4 038 kW (été), +15 %, exactement comme la baseline. C'est ce que la surveillance
+  (Evidently) devra détecter et ce que le réentraînement (Prefect) devra corriger.
+- Graphique `reports/foret_test.png` : contrairement à la baseline, la forêt suit le pic du soir
+  et réagit aux variations d'un jour à l'autre ; elle sous-estime encore les pics nocturnes de
+  juin (Ramadan).
+
+### Registre de modèles (`src/register.py`)
+
+Le script choisit automatiquement le run de plus petite MAE sur juin, l'enregistre dans le
+registre MLflow et lui donne l'alias `production`, puis recharge le modèle par cet alias (comme
+le fera l'API) pour une prévision de contrôle.
+
+```
+candidats (MAE test, kW) :
+   foret    3504.3   run 80b9b1e3bb174d25991d2bc4b28006d6
+   flaml    3906.8   run 07c60f2f9c6845118e5638a35b8c063a
+Successfully registered model 'tetouan-power-zone1'.
+Created version '1' of model 'tetouan-power-zone1'.
+meilleur : foret (MAE test 3504.3 kW)
+enregistre : tetouan-power-zone1 version 1, alias 'production'
+prevision de controle (1er juin 00:00) : 34043.7 kW, reel : 38145.7 kW
+```
+
+- Modèle en production : `tetouan-power-zone1` version 1 (forêt aléatoire), chargé par
+  `models:/tetouan-power-zone1@production`.
+- L'avertissement « Run ... has no artifacts at artifact path 'model' » est normal avec MLflow 3 :
+  les modèles sont stockés comme « logged models » (`models:/m-...`) et MLflow l'a retrouvé seul.
+- Prévision de contrôle pour le 1er juin à minuit : 34 044 kW contre 38 146 kW réels ; l'écart
+  correspond au pic nocturne de Ramadan déjà observé.
+- Capture : `images_report/model_registry.png`.

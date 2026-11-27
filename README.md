@@ -66,10 +66,10 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
 - [x] `dvc.yaml` + `params.yaml` : pipeline rejouable avec `dvc repro` (étapes `prepare` → `validate`)
 
 ### 3. Expériences — MLflow + FLAML (TP 1, 3, 5, 6)
-- [ ] Modèle de référence (moyenne par heure) dans MLflow
-- [ ] Forêt aléatoire + FLAML comparés dans MLflow (MAE, RMSE, R²)
+- [x] Modèle de référence (moyenne par heure) dans MLflow
+- [x] Forêt aléatoire + FLAML comparés dans MLflow (MAE, RMSE, R²) — `src/train.py`
 - [ ] (bonus) réglage des hyperparamètres avec Optuna, essais suivis dans MLflow
-- [ ] Meilleur modèle enregistré dans le registre, alias `production`
+- [x] Meilleur modèle enregistré dans le registre, alias `production` — `src/register.py`
 
 ### 4. Pipelines — Prefect (TP 7)
 - [ ] `flows/retrain.py` : valider → entraîner → règle de qualité → promouvoir

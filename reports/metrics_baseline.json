@@ -1,0 +1,10 @@
+{
+  "test_mae": 4435.9,
+  "test_rmse": 6313.5,
+  "test_r2": 0.2553,
+  "test_mape": 12.15,
+  "prod_mae": 5079.0,
+  "prod_rmse": 5625.4,
+  "prod_r2": 0.3589,
+  "prod_mape": 13.97
+}

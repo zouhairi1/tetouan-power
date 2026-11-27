@@ -3,3 +3,10 @@ prepare:
   train_end: "2017-06-01"       # entrainement : janvier a mai
   test_end: "2017-07-01"        # test : juin
   prod_end: "2017-09-01"        # production simulee : juillet-aout (l'ete, la derive)
+
+train:
+  seed: 42
+  rf_n_estimators: 200          # foret aleatoire
+  rf_max_depth: 20
+  flaml_max_iter: 30            # FLAML : budget en nombre d'essais (reproductible), pas en secondes
+  flaml_metric: mae
