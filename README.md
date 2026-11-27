@@ -1,0 +1,135 @@
+# Tétouan Power — Prévision de la consommation électrique
+
+Chaîne MLOps complète pour prévoir la consommation électrique de la **zone 1** de Tétouan
+(toutes les 10 minutes), détecter la dérive des données en production et déclencher un
+réentraînement.
+
+Données : [Power Consumption of Tetouan City](https://archive.ics.uci.edu/dataset/849/power+consumption+of+tetouan+city)
+(UCI, Salam et El Hibaoui, Université Abdelmalek Essaadi, 2018) — 52 416 mesures de 2017,
+température, humidité, vent, rayonnement diffus, consommation des 3 zones. Aucune valeur manquante.
+
+## Stack technique : 8 familles et TP de référence
+
+Chaque outil est relié au TP du module où il a été pratiqué.
+`nouveau` = outil de la carte du cours pas encore pratiqué en TP ; `↗TP n` = il prolonge ce TP.
+
+| Famille | Outil | TP de référence | Rôle dans le projet |
+|---|---|---|---|
+| 1 · Code | [Git](https://git-scm.com/) | TP1, TP3, TP4, TP7, TP8, TP9 | versionner le code, les paramètres et les fichiers `.dvc` |
+| 1 · Code | [GitHub Actions](https://docs.github.com/actions) | cours · TP7 | lancer les tests à chaque push (CI) |
+| 2 · Données | [DVC](https://dvc.org/) | TP1, TP4, TP7 | versionner les données et rejouer le pipeline (`dvc repro`) |
+| 2 · Données | [Great Expectations](https://greatexpectations.io/) | nouveau · ↗TP2 | valider les données (colonnes, bornes, pas de temps) |
+| 3 · Expériences | [MLflow](https://mlflow.org/) | TP1, TP2, TP3, TP6, TP8 | suivre les essais, registre de modèles, alias `production` |
+| 3 · Expériences | [Optuna](https://optuna.org/) | nouveau · ↗TP5 | régler les hyperparamètres |
+| 3 · Expériences | [FLAML](https://microsoft.github.io/FLAML/) | TP5, TP6 | AutoML : trouver le meilleur modèle avec un budget d'essais |
+| 4 · Pipelines | [Prefect](https://www.prefect.io/) | TP7, TP8 | réentraînement planifié, règle de qualité, réaction à la dérive |
+| 5 · Packaging | [Docker](https://www.docker.com/) | TP9, TP10 | image reproductible du service, sans secret, utilisateur non root |
+| 6 · Service | [FastAPI](https://fastapi.tiangolo.com/) + [Uvicorn](https://www.uvicorn.org/) | TP9, TP10 | API REST de prévision (`/health`, `/v1/model-info`, `/v1/predict`), schémas Pydantic, plusieurs processus |
+| 6 · Service | [pytest](https://docs.pytest.org/) | TP10 | tests automatiques de l'API (`TestClient`) |
+| 6 · Service | Sécurité de l'API : HTTPS ([trustme](https://trustme.readthedocs.io/)), clé d'API, [python-dotenv](https://pypi.org/project/python-dotenv/) | TP10 | les 8 bonnes pratiques : HTTPS, clé d'API, secrets hors du code, validation, limite de débit, erreurs discrètes, conteneur non root, journal sans données personnelles |
+| 7 · Suivi prod | [Evidently](https://www.evidentlyai.com/) | nouveau | détecter la dérive des données (hiver/printemps → été) |
+| 7 · Suivi prod | [Prometheus](https://prometheus.io/) | nouveau | collecter les métriques du service (latence, erreurs) |
+| 7 · Suivi prod | [Grafana](https://grafana.com/) | nouveau | tableau de bord : prévision, erreur, dérive |
+| 8 · Infra | [Kubernetes (kind)](https://kubernetes.io/) | TP9 | déployer le service (Deployment, Service, répliques) |
+
+Les TP du module :
+TP1 boîte à outils MLOps · TP2 pipeline simple et validation des données · TP3 registre MLflow ·
+TP4 versioning DVC · TP5 AutoML et low-code · TP6 déploiement d'un modèle AutoML ·
+TP7 automatisation (Prefect, Node-RED) · TP8 explicabilité (SHAP, LIME, Fairlearn) ·
+TP9 conteneurs sur Kubernetes (Docker, FastAPI, kind) ·
+TP10 construire, déployer et sécuriser l'API REST (FastAPI, tests, charge, 8 pratiques de sécurité).
+
+## Scénario de démonstration
+
+- **Entraînement** : janvier à mai (hiver, printemps).
+- **Test** : juin.
+- **Production simulée** : juillet-août (été) → la température change, Evidently détecte la dérive,
+  Prefect relance l'entraînement.
+
+## Checklist d'avancement
+
+Cochez `[x]` quand l'étape est terminée et vérifiée.
+
+### 0. Mise en place
+- [x] Dossier projet et données copiées dans `data/raw/`
+- [ ] Environnement `.venv` dédié + `requirements.txt`
+- [ ] `git init` + `.gitignore`
+- [ ] `dvc init` + `dvc add data/raw/tetouan_power.csv`
+
+### 1. Code — Git (TP 1, 3, 4)
+- [ ] Commits réguliers, une étape = un commit
+- [ ] (bonus) GitHub Actions : tests à chaque push
+
+### 2. Données — DVC + validation (TP 2, 4)
+- [ ] `src/prepare.py` : nettoyage, variables temporelles, découpage chronologique
+- [ ] `src/validate.py` : contrôles qualité (colonnes, valeurs manquantes, bornes)
+- [ ] (bonus) mêmes contrôles avec Great Expectations
+- [ ] `dvc.yaml` + `params.yaml` : pipeline rejouable avec `dvc repro`
+
+### 3. Expériences — MLflow + FLAML (TP 1, 3, 5, 6)
+- [ ] Modèle de référence (moyenne par heure) dans MLflow
+- [ ] Forêt aléatoire + FLAML comparés dans MLflow (MAE, RMSE, R²)
+- [ ] (bonus) réglage des hyperparamètres avec Optuna, essais suivis dans MLflow
+- [ ] Meilleur modèle enregistré dans le registre, alias `production`
+
+### 4. Pipelines — Prefect (TP 7)
+- [ ] `flows/retrain.py` : valider → entraîner → règle de qualité → promouvoir
+- [ ] Déploiement planifié (cron hebdomadaire) + worker
+- [ ] Réentraînement déclenché par la dérive
+
+### 5. Packaging — Docker (TP 9, 10)
+- [ ] `Dockerfile` + `.dockerignore` (exclut `.env`, `certs`, `tests`)
+- [ ] Image `tetouan-power:1.0` construite et testée
+- [ ] Aucun secret dans l'image (`docker history` vide de clé) — pratique 3
+- [ ] Utilisateur non root (`USER app`) — pratique 7
+
+### 6. Service — API REST FastAPI (TP 9, 10)
+- [ ] `api/main.py` en six étapes : modèle chargé une seule fois, schéma d'entrée `Mesure`
+      (types, bornes, `extra="forbid"`), schéma de sortie `Prevision` (version du modèle,
+      identifiant de requête), routes `/health`, `/v1/model-info`, `/v1/predict`, journal
+- [ ] Codes HTTP vérifiés : 200, 422 (donnée refusée), 404, 405
+- [ ] `tests/test_api.py` : cas nominal + 3 refus du schéma (`python -m pytest -q`)
+- [ ] Mesure de charge (`tests/charge.py`) : 1 processus vs `--workers 2` (req/s, médiane, p95)
+
+### 6 bis. Sécurité de l'API — les 8 pratiques (TP 10)
+- [ ] 1 · HTTPS (certificat local `trustme`, `--ssl-certfile`)
+- [ ] 2 · Clé d'API forte (`X-API-Key`, `secrets.compare_digest`)
+- [ ] 3 · Secrets hors du code : clé dans `.env`, jamais commitée
+- [ ] 4 · Validation stricte des entrées (422 sur données piégées)
+- [ ] 5 · Limite de débit par clé (429 au-delà de N requêtes/minute)
+- [ ] 6 · Erreurs discrètes (pas de trace renvoyée au client)
+- [ ] 7 · Conteneur sans privilèges
+- [ ] 8 · Journal sans données sensibles (id, version, prévision, durée)
+
+### 7. Suivi prod — Evidently + SHAP (TP 8)
+- [ ] `monitoring/drift.py` : rapport Evidently référence vs été
+- [ ] `src/explain.py` : explication SHAP des prévisions
+- [ ] Alerte de dérive → réentraînement
+- [ ] (bonus) métriques du service exposées à Prometheus
+- [ ] (bonus) tableau de bord Grafana : prévision, erreur, dérive
+
+### 8. Infra — Kubernetes (TP 9)
+- [ ] `k8s/deployment.yaml` + `k8s/service.yaml`
+- [ ] Déploiement sur un cluster kind, 2 répliques
+
+### 9. Rendu
+- [ ] Rapport `reports/rapport.md` (résultats, captures)
+- [ ] Démonstration de 5 minutes répétée
+
+## Arborescence
+
+```
+tetouan-power/
+├── data/raw/            données brutes (suivies par DVC)
+├── data/prepared/       données préparées (sorties du pipeline)
+├── src/                 préparation, validation, entraînement, explication
+├── flows/               workflows Prefect
+├── api/                 service FastAPI
+├── monitoring/          rapports Evidently
+├── models/              modèle exporté pour le service
+├── k8s/                 manifestes Kubernetes
+├── tests/               tests de l'API et mesure de charge
+├── .env                 clé d'API (jamais commitée, exclue de l'image)
+├── certs/               certificat HTTPS local (jamais commité)
+└── reports/             métriques, graphiques, rapport
+```
