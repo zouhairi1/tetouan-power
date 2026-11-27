@@ -1,0 +1,46 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python src/prepare.py
+    deps:
+    - path: data/raw/tetouan_power.csv
+      hash: md5
+      md5: 03d1833b9c7b4fb5f218a67bcb5ed299
+      size: 4222390
+    - path: src/prepare.py
+      hash: md5
+      md5: 432dce7f382f9dbb8cb855ad7c9041ea
+      size: 3155
+    params:
+      params.yaml:
+        prepare:
+          target: zone1
+          train_end: '2017-06-01'
+          test_end: '2017-07-01'
+          prod_end: '2017-09-01'
+    outs:
+    - path: data/prepared
+      hash: md5
+      md5: 8180810ceede0e65ad1843d5d51898b8.dir
+      size: 4151625
+      nfiles: 3
+  validate:
+    cmd: python src/validate.py
+    deps:
+    - path: data/prepared
+      hash: md5
+      md5: 8180810ceede0e65ad1843d5d51898b8.dir
+      size: 4151625
+      nfiles: 3
+    - path: src/validate.py
+      hash: md5
+      md5: ddae7cce4f25195dbcceab4796740e80
+      size: 3658
+    params:
+      params.yaml:
+        prepare.target: zone1
+    outs:
+    - path: reports/validation.json
+      hash: md5
+      md5: 14aa9d794a29a34e0606758afa6e7964
+      size: 7198

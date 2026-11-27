@@ -1,0 +1,283 @@
+{
+  "valide": true,
+  "nb_controles": 46,
+  "nb_echecs": 0,
+  "resultats": [
+    {
+      "partie": "train",
+      "controle": "colonnes attendues",
+      "ok": true,
+      "detail": "toutes presentes"
+    },
+    {
+      "partie": "train",
+      "controle": "au moins 1 000 lignes",
+      "ok": true,
+      "detail": "21744 lignes"
+    },
+    {
+      "partie": "train",
+      "controle": "aucune valeur manquante",
+      "ok": true,
+      "detail": "0 valeur(s) manquante(s)"
+    },
+    {
+      "partie": "train",
+      "controle": "temperature dans [-10, 50]",
+      "ok": true,
+      "detail": "min 3.25, max 35.46, 0 hors bornes"
+    },
+    {
+      "partie": "train",
+      "controle": "humidity dans [0, 100]",
+      "ok": true,
+      "detail": "min 13.54, max 93.10, 0 hors bornes"
+    },
+    {
+      "partie": "train",
+      "controle": "wind_speed dans [0, 30]",
+      "ok": true,
+      "detail": "min 0.05, max 4.93, 0 hors bornes"
+    },
+    {
+      "partie": "train",
+      "controle": "general_diffuse_flows dans [0, 1500]",
+      "ok": true,
+      "detail": "min 0.00, max 1163.00, 0 hors bornes"
+    },
+    {
+      "partie": "train",
+      "controle": "diffuse_flows dans [0, 1500]",
+      "ok": true,
+      "detail": "min 0.03, max 936.00, 0 hors bornes"
+    },
+    {
+      "partie": "train",
+      "controle": "hour dans [0, 24]",
+      "ok": true,
+      "detail": "min 0.00, max 23.83, 0 hors bornes"
+    },
+    {
+      "partie": "train",
+      "controle": "hour_sin dans [-1, 1]",
+      "ok": true,
+      "detail": "min -1.00, max 1.00, 0 hors bornes"
+    },
+    {
+      "partie": "train",
+      "controle": "hour_cos dans [-1, 1]",
+      "ok": true,
+      "detail": "min -1.00, max 1.00, 0 hors bornes"
+    },
+    {
+      "partie": "train",
+      "controle": "dayofweek dans [0, 6]",
+      "ok": true,
+      "detail": "min 0.00, max 6.00, 0 hors bornes"
+    },
+    {
+      "partie": "train",
+      "controle": "is_weekend dans [0, 1]",
+      "ok": true,
+      "detail": "min 0.00, max 1.00, 0 hors bornes"
+    },
+    {
+      "partie": "train",
+      "controle": "zone1 > 0",
+      "ok": true,
+      "detail": "min 13896, 0 valeur(s) <= 0"
+    },
+    {
+      "partie": "train",
+      "controle": "pas de temps regulier (10 min)",
+      "ok": true,
+      "detail": "0 ecart(s) irregulier(s)"
+    },
+    {
+      "partie": "test",
+      "controle": "colonnes attendues",
+      "ok": true,
+      "detail": "toutes presentes"
+    },
+    {
+      "partie": "test",
+      "controle": "au moins 1 000 lignes",
+      "ok": true,
+      "detail": "4320 lignes"
+    },
+    {
+      "partie": "test",
+      "controle": "aucune valeur manquante",
+      "ok": true,
+      "detail": "0 valeur(s) manquante(s)"
+    },
+    {
+      "partie": "test",
+      "controle": "temperature dans [-10, 50]",
+      "ok": true,
+      "detail": "min 14.87, max 31.53, 0 hors bornes"
+    },
+    {
+      "partie": "test",
+      "controle": "humidity dans [0, 100]",
+      "ok": true,
+      "detail": "min 25.12, max 91.20, 0 hors bornes"
+    },
+    {
+      "partie": "test",
+      "controle": "wind_speed dans [0, 30]",
+      "ok": true,
+      "detail": "min 0.05, max 4.93, 0 hors bornes"
+    },
+    {
+      "partie": "test",
+      "controle": "general_diffuse_flows dans [0, 1500]",
+      "ok": true,
+      "detail": "min 0.01, max 1055.00, 0 hors bornes"
+    },
+    {
+      "partie": "test",
+      "controle": "diffuse_flows dans [0, 1500]",
+      "ok": true,
+      "detail": "min 0.04, max 738.00, 0 hors bornes"
+    },
+    {
+      "partie": "test",
+      "controle": "hour dans [0, 24]",
+      "ok": true,
+      "detail": "min 0.00, max 23.83, 0 hors bornes"
+    },
+    {
+      "partie": "test",
+      "controle": "hour_sin dans [-1, 1]",
+      "ok": true,
+      "detail": "min -1.00, max 1.00, 0 hors bornes"
+    },
+    {
+      "partie": "test",
+      "controle": "hour_cos dans [-1, 1]",
+      "ok": true,
+      "detail": "min -1.00, max 1.00, 0 hors bornes"
+    },
+    {
+      "partie": "test",
+      "controle": "dayofweek dans [0, 6]",
+      "ok": true,
+      "detail": "min 0.00, max 6.00, 0 hors bornes"
+    },
+    {
+      "partie": "test",
+      "controle": "is_weekend dans [0, 1]",
+      "ok": true,
+      "detail": "min 0.00, max 1.00, 0 hors bornes"
+    },
+    {
+      "partie": "test",
+      "controle": "zone1 > 0",
+      "ok": true,
+      "detail": "min 19467, 0 valeur(s) <= 0"
+    },
+    {
+      "partie": "test",
+      "controle": "pas de temps regulier (10 min)",
+      "ok": true,
+      "detail": "0 ecart(s) irregulier(s)"
+    },
+    {
+      "partie": "prod",
+      "controle": "colonnes attendues",
+      "ok": true,
+      "detail": "toutes presentes"
+    },
+    {
+      "partie": "prod",
+      "controle": "au moins 1 000 lignes",
+      "ok": true,
+      "detail": "8928 lignes"
+    },
+    {
+      "partie": "prod",
+      "controle": "aucune valeur manquante",
+      "ok": true,
+      "detail": "0 valeur(s) manquante(s)"
+    },
+    {
+      "partie": "prod",
+      "controle": "temperature dans [-10, 50]",
+      "ok": true,
+      "detail": "min 18.89, max 40.01, 0 hors bornes"
+    },
+    {
+      "partie": "prod",
+      "controle": "humidity dans [0, 100]",
+      "ok": true,
+      "detail": "min 11.34, max 93.60, 0 hors bornes"
+    },
+    {
+      "partie": "prod",
+      "controle": "wind_speed dans [0, 30]",
+      "ok": true,
+      "detail": "min 0.05, max 4.97, 0 hors bornes"
+    },
+    {
+      "partie": "prod",
+      "controle": "general_diffuse_flows dans [0, 1500]",
+      "ok": true,
+      "detail": "min 0.03, max 978.00, 0 hors bornes"
+    },
+    {
+      "partie": "prod",
+      "controle": "diffuse_flows dans [0, 1500]",
+      "ok": true,
+      "detail": "min 0.02, max 491.70, 0 hors bornes"
+    },
+    {
+      "partie": "prod",
+      "controle": "hour dans [0, 24]",
+      "ok": true,
+      "detail": "min 0.00, max 23.83, 0 hors bornes"
+    },
+    {
+      "partie": "prod",
+      "controle": "hour_sin dans [-1, 1]",
+      "ok": true,
+      "detail": "min -1.00, max 1.00, 0 hors bornes"
+    },
+    {
+      "partie": "prod",
+      "controle": "hour_cos dans [-1, 1]",
+      "ok": true,
+      "detail": "min -1.00, max 1.00, 0 hors bornes"
+    },
+    {
+      "partie": "prod",
+      "controle": "dayofweek dans [0, 6]",
+      "ok": true,
+      "detail": "min 0.00, max 6.00, 0 hors bornes"
+    },
+    {
+      "partie": "prod",
+      "controle": "is_weekend dans [0, 1]",
+      "ok": true,
+      "detail": "min 0.00, max 1.00, 0 hors bornes"
+    },
+    {
+      "partie": "prod",
+      "controle": "zone1 > 0",
+      "ok": true,
+      "detail": "min 18284, 0 valeur(s) <= 0"
+    },
+    {
+      "partie": "prod",
+      "controle": "pas de temps regulier (10 min)",
+      "ok": true,
+      "detail": "0 ecart(s) irregulier(s)"
+    },
+    {
+      "partie": "toutes",
+      "controle": "ordre chronologique train < test < prod",
+      "ok": true,
+      "detail": "sans chevauchement"
+    }
+  ]
+}
