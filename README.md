@@ -62,8 +62,8 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
 - [ ] (bonus) GitHub Actions : tests à chaque push
 
 ### 2. Données — DVC + validation (TP 2, 4)
-- [ ] `src/prepare.py` : nettoyage, variables temporelles, découpage chronologique
-- [ ] `src/validate.py` : contrôles qualité (colonnes, valeurs manquantes, bornes)
+- [x] `src/prepare.py` : nettoyage, variables temporelles, découpage chronologique
+- [x] `src/validate.py` : contrôles qualité (colonnes, valeurs manquantes, bornes)
 - [ ] (bonus) mêmes contrôles avec Great Expectations
 - [ ] `dvc.yaml` + `params.yaml` : pipeline rejouable avec `dvc repro`
 

@@ -1,0 +1,5 @@
+prepare:
+  target: zone1                 # consommation a prevoir : zone 1 de Tetouan
+  train_end: "2017-06-01"       # entrainement : janvier a mai
+  test_end: "2017-07-01"        # test : juin
+  prod_end: "2017-09-01"        # production simulee : juillet-aout (l'ete, la derive)
