@@ -1,4 +1,4 @@
-pandas
+pandas>=3.0,<3.1    # evidently 0.7.23 ne fonctionne pas avec pandas 3.1
 numpy
 scikit-learn
 pyyaml

@@ -52,9 +52,10 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
 
 ### 0. Mise en place
 - [x] Dossier projet et données copiées dans `data/raw/`
-- [ ] Environnement `.venv` dédié + `requirements.txt`
-- [ ] `git init` + `.gitignore`
-- [ ] `dvc init` + `dvc add data/raw/tetouan_power.csv`
+- [x] Environnement `.venv` dédié + `requirements.txt` (pandas < 3.1 : compatibilité Evidently)
+- [x] `git init` + `.gitignore`
+- [x] `dvc init` + `dvc add data/raw/tetouan_power.csv`
+- [x] (optionnel) remote DVC local `C:\dvcstore` + `dvc push`
 
 ### 1. Code — Git (TP 1, 3, 4)
 - [ ] Commits réguliers, une étape = un commit
