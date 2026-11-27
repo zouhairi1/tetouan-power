@@ -67,3 +67,41 @@ Lecture :
   plus tard, de mesurer ce changement de distribution : la validation vérifie que les données sont
   correctes, la surveillance de dérive vérifie qu'elles ressemblent encore à celles de
   l'entraînement.
+
+### Pipeline DVC (`dvc.yaml`)
+
+Deux étapes chaînées par leurs fichiers : `prepare` (dépend du script, du CSV brut et des
+paramètres `prepare`, produit `data/prepared/`) → `validate` (dépend de `data/prepared/`, produit
+la métrique `reports/validation.json`). Si la validation échoue (code 1), `dvc repro` s'arrête.
+
+Premier lancement :
+
+```
+'data\raw\tetouan_power.csv.dvc' didn't change, skipping
+Running stage 'prepare':
+> python src/prepare.py
+train :  21744 lignes, du 2017-01-01 au 2017-05-31, ...
+Generating lock file 'dvc.lock'
+Running stage 'validate':
+> python src/validate.py
+46 controles, 0 echec(s) -> DONNEES VALIDES
+Updating lock file 'dvc.lock'
+```
+
+Deuxième lancement (rien n'a changé) :
+
+```
+Stage 'prepare' didn't change, skipping
+Stage 'validate' didn't change, skipping
+Data and pipelines are up to date.
+```
+
+```
+dvc metrics show
+Path                     nb_controles    nb_echecs    valide
+reports\validation.json  46              0            True
+```
+
+DVC ne rejoue que ce qui a changé (empreintes enregistrées dans `dvc.lock`) ; le résultat de la
+validation devient une métrique versionnée. Données préparées poussées dans le remote
+(`dvc push` : 4 fichiers) ; pipeline commité (`ed8c623 pipeline: dvc.yaml prepare -> validate`).

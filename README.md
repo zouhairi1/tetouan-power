@@ -18,7 +18,6 @@ Chaque outil est relié au TP du module où il a été pratiqué.
 | 1 · Code | [Git](https://git-scm.com/) | TP1, TP3, TP4, TP7, TP8, TP9 | versionner le code, les paramètres et les fichiers `.dvc` |
 | 1 · Code | [GitHub Actions](https://docs.github.com/actions) | cours · TP7 | lancer les tests à chaque push (CI) |
 | 2 · Données | [DVC](https://dvc.org/) | TP1, TP4, TP7 | versionner les données et rejouer le pipeline (`dvc repro`) |
-| 2 · Données | [Great Expectations](https://greatexpectations.io/) | nouveau · ↗TP2 | valider les données (colonnes, bornes, pas de temps) |
 | 3 · Expériences | [MLflow](https://mlflow.org/) | TP1, TP2, TP3, TP6, TP8 | suivre les essais, registre de modèles, alias `production` |
 | 3 · Expériences | [Optuna](https://optuna.org/) | nouveau · ↗TP5 | régler les hyperparamètres |
 | 3 · Expériences | [FLAML](https://microsoft.github.io/FLAML/) | TP5, TP6 | AutoML : trouver le meilleur modèle avec un budget d'essais |
@@ -64,8 +63,7 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
 ### 2. Données — DVC + validation (TP 2, 4)
 - [x] `src/prepare.py` : nettoyage, variables temporelles, découpage chronologique
 - [x] `src/validate.py` : contrôles qualité (colonnes, valeurs manquantes, bornes)
-- [ ] (bonus) mêmes contrôles avec Great Expectations
-- [ ] `dvc.yaml` + `params.yaml` : pipeline rejouable avec `dvc repro` (étapes `prepare` → `validate`)
+- [x] `dvc.yaml` + `params.yaml` : pipeline rejouable avec `dvc repro` (étapes `prepare` → `validate`)
 
 ### 3. Expériences — MLflow + FLAML (TP 1, 3, 5, 6)
 - [ ] Modèle de référence (moyenne par heure) dans MLflow
