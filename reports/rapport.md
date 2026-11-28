@@ -344,3 +344,59 @@ Images (`reports/drift_test.png`, `reports/drift_prod.png`, copiées dans `image
   plus sèche en été.
 - **Rayonnement** (deux variables) : plus de valeurs élevées en été (journées plus longues et plus
   ensoleillées).
+
+### Réentraînement déclenché par la dérive (`flows/drift_retrain.py`)
+
+Flow Prefect `reentrainement-sur-derive`, 8 tâches : `surveiller` (Evidently) → si dérive :
+`elargir_fenetre` (entraînement janvier-juin, test juillet, production août, dans `params.yaml`)
+→ `donnees` (`dvc repro`) → `entrainer_challenger` (baseline, forêt, FLAML) →
+`comparer_champion` → `promouvoir_run` → `notifier` → `surveiller` (après).
+Règle **champion / challenger** : le nouveau modèle n'est promu que s'il bat, sur la **même**
+période de test (juillet), la baseline **et** le modèle actuellement en production.
+
+Run `generous-rooster` (Completed, 8 tâches, 1 min 49 s) :
+
+```
+derive avant : 5/5 variables (100%) -> DERIVE
+nouvelle fenetre : entrainement < 2017-07-01, test < 2017-08-01, production < 2017-09-01
+validation : 46 controles, 0 echec(s)
+Comparaison (MAE en kW)   test (juillet)   prod (aout)
+   baseline                   4431.8          4665.5
+   foret                      3853.7          4441.4
+   flaml                      4048.6          4208.9
+meme periode de test : baseline 4431.8 kW | champion (production) 3952.9 kW | challenger foret 3853.7 kW
+challenger accepte : erreur reduite de 2.5 % par rapport au champion
+enregistre : tetouan-power-zone1 version 4, alias 'production'
+derive apres : 5/5 variables (100%) -> DERIVE
+Flow run 'generous-rooster' - Finished in state Completed()
+```
+
+Scores de dérive sur la période surveillée, avant (juillet-août vs janvier-mai) et après
+(août vs janvier-juin) :
+
+| Variable | Avant | Après |
+|---|---|---|
+| temperature | 2,595 | 1,938 |
+| humidity | 0,586 | 0,307 |
+| wind_speed | 1,801 | 1,683 |
+| general_diffuse_flows | 0,359 | 0,162 |
+| diffuse_flows | 0,202 | 0,196 |
+
+Lecture :
+- La chaîne complète a tourné **sans intervention** : détection de la dérive → nouvelles données
+  → réentraînement → comparaison au modèle en production → promotion (version 4).
+- **Champion / challenger** : sur juillet, l'ancien modèle (entraîné sur janvier-mai) fait
+  3 953 kW d'erreur moyenne ; le nouveau, qui a vu juin, fait 3 854 kW (−2,5 %). Le gain est
+  modeste mais réel, et surtout **mesuré sur la même période** : sans cette règle, on aurait comparé
+  3 854 kW (juillet) à 3 504 kW (juin) et refusé à tort le nouveau modèle.
+- **La dérive diminue mais ne disparaît pas** : tous les scores baissent (température
+  2,60 → 1,94, humidité 0,59 → 0,31, rayonnement 0,36 → 0,16), car le modèle connaît désormais le
+  début de l'été. Il reste 5/5 variables au-dessus du seuil : un seul mois chaud (juin) ne suffit pas
+  à représenter juillet-août. En production réelle, le prochain réentraînement (hebdomadaire ou
+  sur dérive) intégrerait juillet, et l'écart continuerait à se réduire.
+- Limite observée : la prévision de contrôle du 1er juillet à minuit surestime (42 871 kW contre
+  36 384 kW réels) ; le modèle a appris les nuits de Ramadan de juin, qui ne se répètent pas en
+  juillet. Les fêtes et périodes particulières mériteraient une variable de calendrier dédiée.
+- Images : `images_report/drift_prod.png` (avant), `images_report/drift_prod_apres.png` (après).
+- Le dépôt garde l'état d'avant la démonstration (commit précédent) : `git checkout` permet de
+  revenir à la fenêtre janvier-mai.

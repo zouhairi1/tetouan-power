@@ -75,7 +75,7 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
 - [x] `flows/retrain.py` : valider → entraîner → règle de qualité → promouvoir
       (règle : battre la baseline et MAPE juin ≤ 11 %, dans `params.yaml`)
 - [x] Déploiement planifié (cron hebdomadaire) + worker — pool `pool-tetouan`, déploiement `tetouan-hebdomadaire`
-- [ ] Réentraînement déclenché par la dérive — `flows/drift_retrain.py` (fenêtre élargie,
+- [x] Réentraînement déclenché par la dérive — `flows/drift_retrain.py` (fenêtre élargie,
       règle champion / challenger)
 
 ### 5. Packaging — Docker (TP 9, 10)
@@ -105,7 +105,7 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
 ### 7. Suivi prod — Evidently + SHAP (TP 8)
 - [x] `monitoring/drift.py` : rapport Evidently référence vs juin et vs été (HTML + image PNG)
 - [ ] `src/explain.py` : explication SHAP des prévisions
-- [ ] Alerte de dérive → réentraînement
+- [x] Alerte de dérive → réentraînement (`flows/drift_retrain.py`)
 - [ ] (bonus) métriques du service exposées à Prometheus
 - [ ] (bonus) tableau de bord Grafana : prévision, erreur, dérive
 

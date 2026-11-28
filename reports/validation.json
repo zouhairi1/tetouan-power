@@ -13,7 +13,7 @@
       "partie": "train",
       "controle": "au moins 1 000 lignes",
       "ok": true,
-      "detail": "21744 lignes"
+      "detail": "26064 lignes"
     },
     {
       "partie": "train",
@@ -103,7 +103,7 @@
       "partie": "test",
       "controle": "au moins 1 000 lignes",
       "ok": true,
-      "detail": "4320 lignes"
+      "detail": "4464 lignes"
     },
     {
       "partie": "test",
@@ -115,31 +115,31 @@
       "partie": "test",
       "controle": "temperature dans [-10, 50]",
       "ok": true,
-      "detail": "min 14.87, max 31.53, 0 hors bornes"
+      "detail": "min 19.46, max 40.01, 0 hors bornes"
     },
     {
       "partie": "test",
       "controle": "humidity dans [0, 100]",
       "ok": true,
-      "detail": "min 25.12, max 91.20, 0 hors bornes"
+      "detail": "min 11.34, max 90.00, 0 hors bornes"
     },
     {
       "partie": "test",
       "controle": "wind_speed dans [0, 30]",
       "ok": true,
-      "detail": "min 0.05, max 4.93, 0 hors bornes"
+      "detail": "min 0.05, max 4.94, 0 hors bornes"
     },
     {
       "partie": "test",
       "controle": "general_diffuse_flows dans [0, 1500]",
       "ok": true,
-      "detail": "min 0.01, max 1055.00, 0 hors bornes"
+      "detail": "min 0.03, max 978.00, 0 hors bornes"
     },
     {
       "partie": "test",
       "controle": "diffuse_flows dans [0, 1500]",
       "ok": true,
-      "detail": "min 0.04, max 738.00, 0 hors bornes"
+      "detail": "min 0.04, max 491.70, 0 hors bornes"
     },
     {
       "partie": "test",
@@ -175,7 +175,7 @@
       "partie": "test",
       "controle": "zone1 > 0",
       "ok": true,
-      "detail": "min 19467, 0 valeur(s) <= 0"
+      "detail": "min 20304, 0 valeur(s) <= 0"
     },
     {
       "partie": "test",
@@ -193,7 +193,7 @@
       "partie": "prod",
       "controle": "au moins 1 000 lignes",
       "ok": true,
-      "detail": "8928 lignes"
+      "detail": "4464 lignes"
     },
     {
       "partie": "prod",
@@ -205,31 +205,31 @@
       "partie": "prod",
       "controle": "temperature dans [-10, 50]",
       "ok": true,
-      "detail": "min 18.89, max 40.01, 0 hors bornes"
+      "detail": "min 18.89, max 35.94, 0 hors bornes"
     },
     {
       "partie": "prod",
       "controle": "humidity dans [0, 100]",
       "ok": true,
-      "detail": "min 11.34, max 93.60, 0 hors bornes"
+      "detail": "min 12.27, max 93.60, 0 hors bornes"
     },
     {
       "partie": "prod",
       "controle": "wind_speed dans [0, 30]",
       "ok": true,
-      "detail": "min 0.05, max 4.97, 0 hors bornes"
+      "detail": "min 0.06, max 4.97, 0 hors bornes"
     },
     {
       "partie": "prod",
       "controle": "general_diffuse_flows dans [0, 1500]",
       "ok": true,
-      "detail": "min 0.03, max 978.00, 0 hors bornes"
+      "detail": "min 0.03, max 932.00, 0 hors bornes"
     },
     {
       "partie": "prod",
       "controle": "diffuse_flows dans [0, 1500]",
       "ok": true,
-      "detail": "min 0.02, max 491.70, 0 hors bornes"
+      "detail": "min 0.02, max 435.50, 0 hors bornes"
     },
     {
       "partie": "prod",

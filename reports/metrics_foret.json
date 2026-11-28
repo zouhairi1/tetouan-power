@@ -1,15 +1,15 @@
 {
-  "run_id": "bdce053561814e0395e9a25f2f1829df",
+  "run_id": "1b8533c2d22b4d1997e13e9c19dc9a17",
   "modele": "RandomForestRegressor",
   "n_estimators": 200,
   "max_depth": 20,
-  "duree_entrainement_s": 2.3,
-  "test_mae": 3504.3,
-  "test_rmse": 4740.6,
-  "test_r2": 0.5802,
-  "test_mape": 9.81,
-  "prod_mae": 4038.1,
-  "prod_rmse": 4625.3,
-  "prod_r2": 0.5666,
-  "prod_mape": 11.19
+  "duree_entrainement_s": 4.6,
+  "test_mae": 3853.7,
+  "test_rmse": 4538.6,
+  "test_r2": 0.5769,
+  "test_mape": 10.58,
+  "prod_mae": 4441.4,
+  "prod_rmse": 5149.0,
+  "prod_r2": 0.4682,
+  "prod_mape": 12.06
 }

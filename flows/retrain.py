@@ -61,7 +61,7 @@ def promouvoir():
 def notifier(meilleur):
     nom, m = meilleur
     get_run_logger().info(f"NOTIFICATION equipe : modele {nom} en production, "
-                          f"MAE juin {m['test_mae']} kW, MAPE {m['test_mape']} %")
+                          f"MAE test {m['test_mae']} kW, MAPE {m['test_mape']} %")
 
 
 @flow(name="reentrainement-tetouan", log_prints=True)

@@ -48,7 +48,8 @@ nb = sum(c["derive"] for c in colonnes.values())
 part = nb / len(colonnes)
 derive = part >= P["drift_share"]
 
-print(f"reference : entrainement (janvier-mai), {len(reference)} lignes")
+fin_train = yaml.safe_load(open("params.yaml"))["prepare"]["train_end"]
+print(f"reference : entrainement (jusqu'au {fin_train} exclu), {len(reference)} lignes")
 print(f"surveille : {periode}, {len(courant)} lignes\n")
 print(f"{'variable':22s} {'moy. ref':>9s} {'moy. ' + periode:>9s} {'score':>8s} {'seuil':>6s}  derive")
 for col, c in colonnes.items():
@@ -63,7 +64,7 @@ print(f"rapport : monitoring/drift_{periode}.html")
 fig, axes = plt.subplots(1, len(cols), figsize=(4 * len(cols), 3.6))
 for ax, col in zip(axes, cols):
     c = colonnes[col]
-    ax.hist(reference[col], bins=50, density=True, alpha=0.55, label="entrainement (jan-mai)")
+    ax.hist(reference[col], bins=50, density=True, alpha=0.55, label=f"entrainement (< {fin_train})")
     ax.hist(courant[col], bins=50, density=True, alpha=0.55, label=f"{periode}")
     ax.set_title(f"{col}\nscore {c['score']:.2f} -> {'DERIVE' if c['derive'] else 'stable'}",
                  color="crimson" if c["derive"] else "seagreen", fontsize=10)

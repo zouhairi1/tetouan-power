@@ -15,13 +15,13 @@ stages:
       params.yaml:
         prepare:
           target: zone1
-          train_end: '2017-06-01'
-          test_end: '2017-07-01'
+          train_end: '2017-07-01'
+          test_end: '2017-08-01'
           prod_end: '2017-09-01'
     outs:
     - path: data/prepared
       hash: md5
-      md5: 8180810ceede0e65ad1843d5d51898b8.dir
+      md5: 57d5d8fa7824344efa5cf3bb370419a3.dir
       size: 4151625
       nfiles: 3
   validate:
@@ -29,7 +29,7 @@ stages:
     deps:
     - path: data/prepared
       hash: md5
-      md5: 8180810ceede0e65ad1843d5d51898b8.dir
+      md5: 57d5d8fa7824344efa5cf3bb370419a3.dir
       size: 4151625
       nfiles: 3
     - path: src/validate.py
@@ -42,5 +42,5 @@ stages:
     outs:
     - path: reports/validation.json
       hash: md5
-      md5: 14aa9d794a29a34e0606758afa6e7964
-      size: 7198
+      md5: d25e2777729c62ca8084e97eb6c5501e
+      size: 7197

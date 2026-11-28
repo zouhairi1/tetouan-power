@@ -7,31 +7,31 @@
     "temperature": {
       "methode": "Wasserstein distance (normed)",
       "seuil": 0.1,
-      "score": 2.5946,
+      "score": 1.9381,
       "derive": true
     },
     "humidity": {
       "methode": "Wasserstein distance (normed)",
       "seuil": 0.1,
-      "score": 0.5855,
+      "score": 0.3071,
       "derive": true
     },
     "wind_speed": {
       "methode": "Wasserstein distance (normed)",
       "seuil": 0.1,
-      "score": 1.8007,
+      "score": 1.6831,
       "derive": true
     },
     "general_diffuse_flows": {
       "methode": "Wasserstein distance (normed)",
       "seuil": 0.1,
-      "score": 0.359,
+      "score": 0.1623,
       "derive": true
     },
     "diffuse_flows": {
       "methode": "Wasserstein distance (normed)",
       "seuil": 0.1,
-      "score": 0.2018,
+      "score": 0.1963,
       "derive": true
     }
   }
