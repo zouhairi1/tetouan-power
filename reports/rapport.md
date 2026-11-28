@@ -851,3 +851,54 @@ base + contributions :     21645 kW = prevision 21645 kW
 
 Images : `reports/shap_pic.png` (cascade du pic), `reports/shap_global.png` (beeswarm),
 `reports/shap_temperature.png` (dépendance). Résultats : `reports/shap.json`.
+
+## Partie 4 (suite) — Node-RED (TP 7) : commandes low-code
+
+Comme au TP 5 (FLAML retenu parmi FLAML, Orange et KNIME), le TP 7 associait Prefect et Node-RED :
+Prefect orchestre le réentraînement, Node-RED apporte des commandes sans code pour un profil
+métier. Flux `nodered/flows_tetouan.json` (versionné, importé dans Node-RED), onglet
+« Tetouan Power », 3 chaînes :
+
+| Chaîne | Nœuds | Rôle |
+|---|---|---|
+| 1 | bouton « Reentrainer le modele » → POST API Prefect (`/api/deployments/c1af317d…/create_flow_run`) → résumé → debug | lancer le réentraînement sans terminal ni interface Prefect |
+| 2 | bouton « Etat de la derive » → lecture de `reports/drift_prod.json` → JSON → résumé → debug | afficher le verdict d'Evidently en une phrase |
+| 3 | toutes les 30 s → GET `/health` de l'API dans Kubernetes → « Service pret ? » ; nœud catch → horodatage → debug + `reports/alertes_api.log` | surveiller le service et journaliser les pannes |
+
+Les anciens onglets du TP 7 (« Réentraîner d'un clic », « Surveiller le modèle », qui surveillait le
+modèle FLAML du TP 6, éteint) ont été désactivés : ils produisaient des alertes sans rapport avec le
+projet.
+
+Résultats (boutons déclenchés par l'API de Node-RED, `POST /inject/<id>`, équivalent au clic) :
+
+```
+chaine 3 (surveillance)  : statut "ok" sous le noeud "API disponible" toutes les 30 s
+chaine 2 (derive)        : Derive (prod) : 5 variables meteo sur 5, REENTRAINEMENT CONSEILLE ; temperature score 1.94
+chaine 1 (reentrainer)   : run Prefect 'elfish-turkey' cree par Node-RED, execute par le worker :
+   validation : 46 controles, 0 echec(s)
+   foret : MAE 3853.7 kW < baseline 4431.8 kW et MAPE 10.58 % <= 11.0 % : modele accepte
+   NOTIFICATION equipe : modele foret en production, MAE test 3853.7 kW, MAPE 10.58 %
+   Finished in state Completed()   (17:19:54 -> 17:22:30)
+```
+
+**Bogue découvert grâce à ce test et corrigé** : le réentraînement hebdomadaire avait promu la
+**version 5, qui était l'ancien modèle janvier-mai** (même run que la version 3). Cause :
+`register.py` choisissait la plus petite MAE parmi **tous** les runs, alors que les anciens runs
+étaient évalués sur juin (3 504 kW) et les nouveaux sur juillet (3 854 kW) ; comparer des erreurs
+mesurées sur des périodes différentes n'a pas de sens (même piège que celui évité par la règle
+champion / challenger du flux de dérive). Corrections :
+- `flows/retrain.py` enregistre **exactement le run qui vient d'être entraîné et contrôlé** ;
+- `src/register.py`, utilisé seul, ne compare plus que les runs évalués sur la même période de test
+  que la fenêtre actuelle.
+
+Nouveau clic sur le bouton après correction :
+
+```
+run Prefect 'crazy-bear' : Completed
+production -> v6 : foret, train_end=2017-07-01, test_end=2017-08-01, MAE test (juillet)=3853.7
+```
+
+Le modèle en production est de nouveau la forêt entraînée sur janvier-juin. Leçon : un registre de
+modèles doit comparer des choses comparables, et il faut tester la chaîne de bout en bout (c'est
+le clic Node-RED qui a révélé le problème). L'API n'a pas été touchée : elle sert le fichier exporté
+de la version 4, identique en performance à la version 6.

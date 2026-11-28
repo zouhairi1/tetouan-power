@@ -22,6 +22,7 @@ Chaque outil est relié au TP du module où il a été pratiqué.
 | 3 · Expériences | [Optuna](https://optuna.org/) | nouveau · ↗TP5 | régler les hyperparamètres |
 | 3 · Expériences | [FLAML](https://microsoft.github.io/FLAML/) | TP5, TP6 | AutoML : trouver le meilleur modèle avec un budget d'essais |
 | 4 · Pipelines | [Prefect](https://www.prefect.io/) | TP7, TP8 | réentraînement planifié, règle de qualité, réaction à la dérive |
+| 4 · Pipelines | [Node-RED](https://nodered.org/) | TP7 | commandes low-code : bouton « Réentraîner » (API Prefect), état de la dérive, surveillance de l'API |
 | 5 · Packaging | [Docker](https://www.docker.com/) | TP9, TP10 | image reproductible du service, sans secret, utilisateur non root |
 | 6 · Service | [FastAPI](https://fastapi.tiangolo.com/) + [Uvicorn](https://www.uvicorn.org/) | TP9, TP10 | API REST de prévision (`/health`, `/v1/model-info`, `/v1/predict`), schémas Pydantic, plusieurs processus |
 | 6 · Service | [pytest](https://docs.pytest.org/) | TP10 | tests automatiques de l'API (`TestClient`) |
@@ -75,6 +76,8 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
 - [x] `flows/retrain.py` : valider → entraîner → règle de qualité → promouvoir
       (règle : battre la baseline et MAPE juin ≤ 11 %, dans `params.yaml`)
 - [x] Déploiement planifié (cron hebdomadaire) + worker — pool `pool-tetouan`, déploiement `tetouan-hebdomadaire`
+- [x] Node-RED (TP 7) : `nodered/flows_tetouan.json` — bouton « Réentraîner » (API Prefect),
+      état de la dérive (Evidently), surveillance de l'API (alerte dans `reports/alertes_api.log`)
 - [x] Réentraînement déclenché par la dérive — `flows/drift_retrain.py` (fenêtre élargie,
       règle champion / challenger)
 

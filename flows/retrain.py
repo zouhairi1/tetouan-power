@@ -53,8 +53,10 @@ def controler(meilleur):                                 # pas de reessai : une 
 
 
 @task
-def promouvoir():
-    lancer([sys.executable, "src/register.py"])          # registre MLflow, alias production
+def promouvoir(meilleur):
+    # on enregistre EXACTEMENT le run qui vient d'etre entraine et controle (pas le "meilleur de tous
+    # les temps", dont l'erreur a pu etre mesuree sur une autre periode de test)
+    lancer([sys.executable, "src/register.py", meilleur[1]["run_id"]])
 
 
 @task
@@ -69,7 +71,7 @@ def reentrainement():
     donnees()
     meilleur = entrainer()
     controler(meilleur)
-    promouvoir()
+    promouvoir(meilleur)
     notifier(meilleur)
 
 

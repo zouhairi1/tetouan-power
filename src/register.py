@@ -16,9 +16,13 @@ NOM_MODELE = "tetouan-power-zone1"
 connecter_mlflow()
 client = MlflowClient()
 exp = client.get_experiment_by_name(EXPERIENCE)
-# seuls les runs qui contiennent un modele (la baseline n'en a pas)
+# seuls les runs qui contiennent un modele (la baseline n'en a pas), et evalues sur la MEME periode
+# de test que la fenetre actuelle : on ne compare pas une erreur de juin a une erreur de juillet
+import yaml
+fenetre = yaml.safe_load(open("params.yaml"))["prepare"]
 runs = [r for r in client.search_runs([exp.experiment_id], order_by=["metrics.test_mae ASC"])
-        if r.info.run_name in ("foret", "flaml") and "test_mae" in r.data.metrics]
+        if r.info.run_name in ("foret", "flaml") and "test_mae" in r.data.metrics
+        and r.data.params.get("test_end") == fenetre["test_end"]]
 print("candidats (MAE test, kW) :")
 for r in runs:
     print(f"   {r.info.run_name:6s} {r.data.metrics['test_mae']:8.1f}   run {r.info.run_id}")
