@@ -85,12 +85,15 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
 - [ ] Utilisateur non root (`USER app`) — pratique 7
 
 ### 6. Service — API REST FastAPI (TP 9, 10)
-- [ ] `api/main.py` en six étapes : modèle chargé une seule fois, schéma d'entrée `Mesure`
-      (types, bornes, `extra="forbid"`), schéma de sortie `Prevision` (version du modèle,
-      identifiant de requête), routes `/health`, `/v1/model-info`, `/v1/predict`, journal
-- [ ] Codes HTTP vérifiés : 200, 422 (donnée refusée), 404, 405
-- [ ] `tests/test_api.py` : cas nominal + 3 refus du schéma (`python -m pytest -q`)
-- [ ] Mesure de charge (`tests/charge.py`) : 1 processus vs `--workers 2` (req/s, médiane, p95)
+- [x] `src/export_model.py` : modèle `production` du registre → `models/model.pkl` (l'API ne
+      dépend pas du serveur MLflow)
+- [x] `api/main.py` en six étapes : modèle chargé une seule fois, schéma d'entrée `Mesure`
+      (horodatage + météo ; types, bornes, `extra="forbid"`), schéma de sortie `Prevision`
+      (consommation en kW, version du modèle, identifiant de requête), routes `/health`,
+      `/v1/model-info`, `/v1/predict`, journal
+- [x] Codes HTTP vérifiés : 200, 422 (donnée refusée), 404, 405
+- [x] `tests/test_api.py` : santé, cas nominal + 4 refus du schéma (`python -m pytest -q` : 6 passed)
+- [x] Mesure de charge (`tests/charge.py`) : 1 processus vs `--workers 2` (req/s, médiane, p95)
 
 ### 6 bis. Sécurité de l'API — les 8 pratiques (TP 10)
 - [ ] 1 · HTTPS (certificat local `trustme`, `--ssl-certfile`)

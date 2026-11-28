@@ -400,3 +400,108 @@ Lecture :
 - Images : `images_report/drift_prod.png` (avant), `images_report/drift_prod_apres.png` (après).
 - Le dépôt garde l'état d'avant la démonstration (commit précédent) : `git checkout` permet de
   revenir à la fenêtre janvier-mai.
+
+## Partie 6 — Service (API REST FastAPI)
+
+### Export du modèle (`src/export_model.py`)
+
+Le modèle `production` est copié du registre MLflow vers `models/model.pkl` (+ `model_info.json`) :
+l'API charge ce fichier et **ne dépend pas du serveur MLflow** (leçon du TP 6, où le service
+tombait avec la plateforme).
+
+```
+exporte : tetouan-power-zone1 version 4 (RandomForestRegressor) -> models/model.pkl (362.0 Mo)
+infos   : {'nom': 'tetouan-power-zone1', 'version': '4', 'run_id': '1b8533c2d22b4d1997e13e9c19dc9a17',
+           'type': 'RandomForestRegressor', 'variables': [...], 'test_mae': '3853.7'}
+```
+
+Point d'attention : la forêt (200 arbres, profondeur 20) pèse **362 Mo** ; c'est lourd pour une
+image Docker. Correction : export compressé (`joblib.dump(..., compress=3)`) → **92 Mo**
+(−75 %), avec **exactement les mêmes prévisions** (33 823,2 kW avant et après pour la même
+requête) et les 6 tests toujours verts.
+
+### API (`api/main.py`) et tests (`tests/test_api.py`)
+
+API construite en six étapes (TP 10) : modèle chargé une seule fois ; schéma d'entrée `Mesure`
+(horodatage + 5 variables météo, bornes, champs inconnus refusés) ; schéma de sortie `Prevision` ;
+routes `/health`, `/v1/model-info`, `/v1/predict` ; journal sans données d'entrée ; tests.
+Le client envoie des données naturelles (date et météo) : l'API calcule elle-même les variables
+temporelles (heure, sinus/cosinus, jour, week-end), exactement comme `src/prepare.py`.
+
+```
+python -m pytest -q
+......                                                                   [100%]
+6 passed, 1 warning in 4.46s
+```
+
+```
+GET  /health          -> {"statut":"ok","modele_charge":true}
+GET  /v1/model-info   -> {"nom":"tetouan-power-zone1","version_modele":"4","type":"RandomForestRegressor",
+                          "variables_entree":["horodatage","temperature","humidity","wind_speed",
+                          "general_diffuse_flows","diffuse_flows"],"mae_test_kw":"3853.7"}
+POST /v1/predict      (15 juillet 2017, 14 h 30, 31,5 °C, 45 % d'humidité)
+                      -> {"consommation_kw":33823.2,"zone":"zone1","version_modele":"4","id_requete":"01b14ca4"}
+```
+
+- Les 6 tests passent : santé, prévision plausible, et 4 refus du schéma (température hors
+  bornes, champ manquant, champ inconnu, date invalide → 422). L'avertissement
+  `StarletteDeprecationWarning` (httpx) est sans effet.
+- Prévision d'un après-midi chaud de juillet : 33 823 kW, dans l'ordre de grandeur observé
+  (moyenne de juillet-août : 36 133 kW). La réponse indique la version du modèle (4) et un
+  identifiant de requête, que l'on retrouve dans le journal du serveur.
+
+Codes HTTP :
+
+```
+temperature 80            -> 422   (donnee refusee : hors bornes, le message dit pourquoi)
+GET sur /v1/predict       -> 405   (bonne adresse, mauvaise methode)
+ancienne route /predict   -> 404   (adresse inconnue : seules les routes /v1 existent)
+```
+
+Documentation automatique `http://localhost:8000/docs` (capture `images_report/api_docs.png`) :
+le contrat de l'API est généré à partir des schémas ; « Try it out » envoie une vraie requête
+(réponse 200, `consommation_kw` 34 182,1, version 4). L'exemple pré-rempli par la page utilise les
+valeurs limites des bornes (−10 °C, 100 % d'humidité…) : elles sont acceptées car les bornes sont
+incluses.
+
+### Mesure de charge (`tests/charge.py`, 400 requêtes, 20 clients simultanés)
+
+Premier essai :
+
+```
+1 processus  : 400 requetes, 20 clients : 9 req/s, mediane 2112.9 ms, p95 2403.5 ms
+2 processus  : 400 requetes, 20 clients : 9 req/s, mediane 2117.3 ms, p95 2339.7 ms
+```
+
+Problème : seulement 9 requêtes par seconde, 2 secondes par prévision, et le second processus ne
+change rien. Cause : la forêt a été entraînée avec `n_jobs=-1` (tous les cœurs). Dans l'API, chaque
+prévision d'une seule ligne répartit ses 200 arbres sur tous les cœurs : avec 20 clients
+simultanés, les requêtes se disputent les mêmes cœurs, le coût de coordination domine et ajouter
+un processus n'aide pas (les cœurs sont déjà saturés). Correction : `modele.n_jobs = 1` dans
+l'API ; le parallélisme vient des processus (`--workers`), pas de chaque requête.
+
+Deuxième essai, avec `n_jobs = 1` :
+
+```
+1 processus  : 400 requetes, 20 clients : 9 req/s,  mediane 2076.9 ms, p95 2328.0 ms
+2 processus  : 400 requetes, 20 clients : 10 req/s, mediane 2076.0 ms, p95 2184.5 ms
+```
+
+Diagnostic (mesure directe, hors API) : **une prévision de la forêt prend 50 ms**, même avec un seul
+cœur. Le modèle est très lourd : 200 arbres de profondeur 20, environ 25 000 nœuds par arbre. Un
+processus Python ne peut donc pas dépasser une vingtaine de prévisions par seconde ; avec 20
+clients simultanés, chaque requête attend son tour, d'où une médiane de 2 secondes (20 × ~100 ms
+avec le coût de l'API).
+
+Pourquoi `--workers 2` n'améliore rien ici : sous Windows, uvicorn lance bien 2 processus, mais le
+système ne répartit pas les connexions entre eux (pas de partage de port équilibré comme sous
+Linux) ; un seul processus reçoit en pratique la charge. La montée en charge se mesurera dans
+Kubernetes (partie 8), avec plusieurs répliques sous Linux.
+
+Conclusions :
+- Pour l'usage réel, la latence est suffisante : la zone 1 a besoin d'**une prévision toutes les
+  10 minutes**, pas de centaines par seconde ; 50 ms par prévision est largement acceptable.
+- Mais c'est un vrai **compromis précision / coût** (même constat qu'au TP 6, H2O contre FLAML) :
+  la forêt est la plus précise (MAE juillet 3 854 kW contre 4 049 kW pour FLAML), mais elle pèse
+  92 Mo compressée et coûte 50 ms par prévision. Pour un service à fort trafic, on choisirait un
+  modèle plus léger (LightGBM de FLAML, forêt moins profonde) en acceptant un peu plus d'erreur.

@@ -1,0 +1,19 @@
+{
+  "nom": "tetouan-power-zone1",
+  "version": "4",
+  "run_id": "1b8533c2d22b4d1997e13e9c19dc9a17",
+  "type": "RandomForestRegressor",
+  "variables": [
+    "temperature",
+    "humidity",
+    "wind_speed",
+    "general_diffuse_flows",
+    "diffuse_flows",
+    "hour",
+    "hour_sin",
+    "hour_cos",
+    "dayofweek",
+    "is_weekend"
+  ],
+  "test_mae": "3853.7"
+}

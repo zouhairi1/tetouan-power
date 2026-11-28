@@ -7,3 +7,4 @@ mlruns/
 mlartifacts/
 mlflow.db
 .pytest_cache/
+models/model.pkl
