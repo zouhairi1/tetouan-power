@@ -1,0 +1,1259 @@
+% =====================================================================
+%  Tetouan Power - Rapport de projet MLOps
+%  Compilation : pdflatex rapport_tetouan_power.tex (deux fois, pour la table des matieres)
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage[colorlinks=true,linkcolor=bleu,urlcolor=bleu]{hyperref}
+
+\graphicspath{{../../images_report/}{../../}{./}}
+
+% ---------------------------------------------------------------------
+%  A completer
+% ---------------------------------------------------------------------
+\newcommand{\auteur}{Nom et prénom de l'étudiant}
+\newcommand{\encadrant}{Nom de l'enseignant}
+\newcommand{\etablissement}{Module MLOps -- Déploiement d'applications intelligentes}
+
+% ---------------------------------------------------------------------
+%  Couleurs, encadres, code
+% ---------------------------------------------------------------------
+\definecolor{bleu}{HTML}{1F3A8A}
+\definecolor{vert}{HTML}{0E7A55}
+\definecolor{orange}{HTML}{B45309}
+\definecolor{fondcode}{HTML}{F3F4F8}
+\definecolor{fondsortie}{HTML}{EEF6F1}
+
+\newtcolorbox{verif}{colback=vert!6,colframe=vert,fonttitle=\bfseries,
+  title={Comment savoir que l'étape est correcte},breakable,left=4pt,right=4pt}
+\newtcolorbox{probleme}{colback=orange!7,colframe=orange,fonttitle=\bfseries,
+  title={Problème rencontré et correction},breakable,left=4pt,right=4pt}
+\newtcolorbox{simple}{colback=bleu!5,colframe=bleu,fonttitle=\bfseries,
+  title={En bref},left=4pt,right=4pt}
+
+\lstdefinestyle{code}{
+  backgroundcolor=\color{fondcode}, basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{bleu}\bfseries, commentstyle=\color{gray}\itshape,
+  stringstyle=\color{vert}, breaklines=true, frame=single, rulecolor=\color{gray!40},
+  columns=fullflexible, keepspaces=true, showstringspaces=false, tabsize=4,
+  aboveskip=6pt, belowskip=6pt}
+\lstdefinestyle{sortie}{
+  backgroundcolor=\color{fondsortie}, basicstyle=\ttfamily\scriptsize,
+  breaklines=true, frame=leftline, rulecolor=\color{vert}, framerule=2pt,
+  columns=fullflexible, keepspaces=true, aboveskip=6pt, belowskip=6pt}
+\lstnewenvironment{sortie}{\lstset{style=sortie}}{}
+\lstnewenvironment{pycode}{\lstset{style=code,language=Python}}{}
+\lstnewenvironment{shcode}{\lstset{style=code}}{}
+
+\newcommand{\fichier}[1]{\texttt{#1}}
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf}
+
+% =====================================================================
+\begin{document}
+
+% ---------------------------------------------------------------------
+%  Page de titre
+% ---------------------------------------------------------------------
+\begin{titlepage}
+\centering
+\vspace*{1.5cm}
+{\large \etablissement\par}
+\vspace{2cm}
+{\Huge\bfseries\color{bleu} Tétouan Power\par}
+\vspace{0.4cm}
+{\LARGE Prévision de la consommation électrique\\ de la ville de Tétouan\par}
+\vspace{0.6cm}
+{\large Une chaîne MLOps complète, des données au cluster Kubernetes\par}
+\vspace{2cm}
+\begin{tikzpicture}[node distance=0.25cm, every node/.style={font=\small\bfseries,text=white,minimum height=0.8cm,minimum width=1.55cm,rounded corners=3pt}]
+\node[fill=gray!70!blue] (a) {Code};
+\node[fill=blue!60, right=of a] (b) {Données};
+\node[fill=teal!80!black, right=of b] (c) {Expér.};
+\node[fill=blue!40!black, right=of c] (d) {Pipelines};
+\node[fill=orange!80!black, right=of d] (e) {Packaging};
+\node[fill=red!60!black, right=of e] (f) {Service};
+\node[fill=green!40!black, right=of f] (g) {Suivi};
+\node[fill=blue!30!black, right=of g] (h) {Infra};
+\end{tikzpicture}
+\vfill
+{\large Réalisé par : \textbf{\auteur}\par}
+\vspace{0.3cm}
+{\large Encadré par : \encadrant\par}
+\vspace{0.3cm}
+{\large Novembre 2026\par}
+\end{titlepage}
+
+% ---------------------------------------------------------------------
+\begin{abstract}
+Ce projet construit une chaîne MLOps de bout en bout pour prévoir, toutes les 10 minutes, la
+consommation électrique de la zone 1 de Tétouan à partir de la météo et de l'heure. Les données
+réelles (52\,416 mesures de 2017, Université Abdelmalek Essaadi) sont versionnées avec DVC et
+validées automatiquement ; les modèles sont comparés et enregistrés dans MLflow ; Prefect orchestre
+le réentraînement, chaque semaine et automatiquement lorsque Evidently détecte une dérive des
+données ; le meilleur modèle est servi par une API FastAPI sécurisée, conteneurisée avec Docker et
+déployée sur Kubernetes. Le scénario de démonstration entraîne le modèle sur l'hiver et le
+printemps, puis le confronte à l'été : la dérive est détectée, le modèle est réentraîné et
+remplacé sans intervention humaine. Chaque étape a été exécutée réellement ; ce rapport en donne
+les sorties, explique le code, et indique pour chacune comment vérifier qu'elle est correcte.
+\end{abstract}
+
+\tableofcontents
+\newpage
+\listoffigures
+\newpage
+
+% =====================================================================
+\section{Le projet en quelques mots}
+% =====================================================================
+
+\subsection{Le problème}
+
+Un gestionnaire de réseau électrique doit savoir \emph{à l'avance} combien d'électricité la ville
+va consommer, pour produire ou acheter juste ce qu'il faut. Le modèle répond à la question :
+\og{}quelle sera la consommation de la zone 1 de Tétouan à telle heure, avec telle météo ?\fg{}.
+
+\begin{simple}
+\begin{itemize}
+  \item \textbf{Entrée} : la date et l'heure, la température, l'humidité, le vent et deux mesures
+        de rayonnement solaire.
+  \item \textbf{Sortie} : la consommation prévue de la zone 1, en kW.
+  \item \textbf{Difficulté MLOps} : un modèle entraîné en hiver se trompe davantage en été ; il faut
+        le détecter et le réentraîner automatiquement.
+\end{itemize}
+\end{simple}
+
+\subsection{Les données}
+
+Jeu \og{}Power Consumption of Tetouan City\fg{} (UCI Machine Learning Repository,
+\url{https://archive.ics.uci.edu/dataset/849/power+consumption+of+tetouan+city}), publié par
+A.~Salam et A.~El~Hibaoui (Université Abdelmalek Essaadi, 2018) :
+52\,416 mesures toutes les 10 minutes sur l'année 2017, 9 colonnes, aucune valeur manquante.
+
+\subsection{Le scénario de démonstration}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Période & Rôle & Pourquoi \\
+\midrule
+Janvier -- mai & entraînement & le modèle apprend sur l'hiver et le printemps \\
+Juin & test & on mesure son erreur sur des données jamais vues \\
+Juillet -- août & production simulée & l'été arrive : la météo change (dérive) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Les technologies, par famille}
+
+Chaque outil est relié au TP du module où il a été pratiqué.
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}l l l X@{}}
+\toprule
+Famille & Outil & TP & Rôle dans le projet \\
+\midrule
+1 Code & Git & 1, 3, 4, 7--9 & versionner le code, les paramètres, les fichiers \fichier{.dvc} \\
+2 Données & DVC & 1, 4, 7 & versionner les données, rejouer le pipeline (\fichier{dvc repro}) \\
+3 Expériences & MLflow & 1--3, 6, 8 & suivre les essais, registre de modèles, alias \fichier{production} \\
+3 Expériences & FLAML & 5, 6 & AutoML : chercher le meilleur algorithme \\
+4 Pipelines & Prefect & 7, 8 & réentraînement planifié et sur dérive, règle de qualité \\
+4 Pipelines & Node-RED & 7 & commandes sans code (bouton, état de la dérive, surveillance) \\
+5 Packaging & Docker & 9, 10 & image reproductible, sans secret, non root \\
+6 Service & FastAPI, pytest & 9, 10 & API REST versionnée, tests, 8 pratiques de sécurité \\
+7 Suivi prod & Evidently & nouveau & détecter la dérive des données \\
+7 Suivi prod & SHAP & 8 & expliquer les prévisions \\
+8 Infra & Kubernetes (kind) & 9 & 2 répliques, Secret, sondes, auto-réparation \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Au TP~5, trois outils d'AutoML ou de \og{}low-code\fg{} avaient été pratiqués (FLAML, Orange,
+KNIME) ; le projet retient \textbf{FLAML}, car il s'intègre à un pipeline automatisé (code
+reproductible, suivi MLflow), ce qu'un outil manipulé à la souris ne permet pas. De même, du TP~7,
+le projet retient \textbf{Prefect} pour l'orchestration et utilise \textbf{Node-RED} pour des
+commandes simples destinées à un profil non développeur.
+
+\subsection{Architecture}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw,rounded corners=3pt,align=center,font=\footnotesize,minimum width=2.6cm,minimum height=1cm,fill=#1!12,draw=#1},
+  box/.default=bleu, fl/.style={-{Stealth[length=2.5mm]},thick,gray!70!black}]
+\node[box=gray] (csv) {CSV brut\\(UCI)};
+\node[box=blue, right=0.7cm of csv] (dvc) {DVC\\prepare + validate};
+\node[box=teal, right=0.7cm of dvc] (ml) {MLflow\\baseline, forêt,\\FLAML};
+\node[box=teal, right=0.7cm of ml] (reg) {Registre\\alias\\production};
+\node[box=orange, below=1.1cm of reg] (dock) {Export +\\Docker};
+\node[box=red, left=0.7cm of dock] (api) {API FastAPI\\sécurisée};
+\node[box=blue, left=0.7cm of api] (k8s) {Kubernetes\\2 répliques};
+\node[box=green, left=0.7cm of k8s] (ev) {Evidently\\dérive};
+\node[box=violet, above=1.1cm of ml] (pf) {Prefect : réentraînement\\hebdomadaire et sur dérive};
+\node[box=gray, right=0.7cm of pf] (nr) {Node-RED\\boutons};
+\draw[fl] (csv) -- (dvc); \draw[fl] (dvc) -- (ml); \draw[fl] (ml) -- (reg);
+\draw[fl] (reg) -- (dock); \draw[fl] (dock) -- (api); \draw[fl] (api) -- (k8s);
+\draw[fl] (ev.west) -- ++(-0.9,0) |- node[pos=0.25,left,font=\scriptsize,align=right]{dérive\\détectée} (pf.west);
+\draw[fl] (pf) -- (dvc); \draw[fl] (pf) -- (ml);
+\draw[fl] (nr) -- node[above,font=\scriptsize]{clic} (pf);
+\draw[fl,dashed] (k8s) -- node[above,font=\scriptsize]{données} (ev);
+\end{tikzpicture}
+\caption{Chaîne complète : les données passent par DVC et MLflow jusqu'au registre ; le modèle en
+production est exporté, conteneurisé et déployé ; Evidently surveille les données et déclenche
+Prefect, qui rejoue toute la chaîne.}
+\end{figure}
+
+\subsection{Arborescence du dépôt}
+\begin{shcode}
+tetouan-power/
+|-- data/raw/              donnees brutes (suivies par DVC)
+|-- data/prepared/         train.csv, test.csv, prod.csv (sorties du pipeline DVC)
+|-- src/                   prepare, validate, baseline, train, register, export_model, explain
+|-- flows/                 retrain.py (hebdomadaire), drift_retrain.py (sur derive)
+|-- monitoring/            drift.py et rapports Evidently HTML
+|-- api/                   main.py : API FastAPI securisee
+|-- tests/                 test_api.py (10 tests), charge.py (mesure de charge)
+|-- k8s/                   deployment.yaml, service.yaml
+|-- nodered/               flows_tetouan.json
+|-- reports/               metriques, images, rapport
+|-- Dockerfile, .dockerignore, requirements.txt, requirements-api.txt
+|-- params.yaml, dvc.yaml, dvc.lock
+\end{shcode}
+
+% =====================================================================
+\section{Le projet étape par étape : pourquoi, quel rôle, quel résultat}
+% =====================================================================
+
+Cette section résume tout le projet en une lecture. Chaque étape répond à trois questions :
+\textbf{pourquoi} on la fait, \textbf{quel rôle} elle joue dans la chaîne, et \textbf{quel
+résultat} on a obtenu. Les sections suivantes détaillent le code et les preuves.
+
+\newcommand{\etape}[5]{%
+  \begin{tcolorbox}[colback=white,colframe=bleu!70,boxrule=0.6pt,left=4pt,right=4pt,top=2pt,bottom=2pt,
+    title={\textbf{Étape #1 -- #2}},fonttitle=\small,coltitle=white,colbacktitle=bleu!80,breakable]
+  \small
+  \textbf{Pourquoi ?} #3\par\smallskip
+  \textbf{Rôle :} #4\par\smallskip
+  \textbf{Résultat :} #5
+  \end{tcolorbox}}
+
+\etape{1}{Préparer l'environnement (Git, DVC, .venv)}
+{Pour que le projet soit reproductible : n'importe qui doit pouvoir retrouver le même code, les
+mêmes données et les mêmes versions de bibliothèques.}
+{Git garde l'historique du code ; DVC garde l'historique des données (le CSV de 4\,Mo reste hors de
+Git) ; un environnement Python propre au projet fige les versions.}
+{Données sauvegardées dans \fichier{C:\textbackslash dvcstore}, toutes les bibliothèques installées
+sans conflit (après avoir figé pandas pour Evidently).}
+
+\etape{2}{Préparer les données}
+{Le fichier brut a des noms de colonnes peu pratiques et ne contient pas les variables de
+calendrier utiles au modèle (heure, jour).}
+{Nettoyer, ajouter l'heure et le jour, puis découper dans l'ordre du temps : hiver-printemps pour
+apprendre, juin pour tester, l'été pour simuler la production.}
+{21\,744 / 4\,320 / 8\,928 mesures ; on voit déjà que l'été est plus chaud (+11\,°C) et
+consomme davantage (+15\,\%).}
+
+\etape{3}{Valider les données}
+{Un modèle entraîné sur des données fausses (valeurs absurdes, trous) donne des prévisions fausses
+sans que personne ne s'en aperçoive.}
+{46 contrôles automatiques (colonnes, bornes, valeurs manquantes, pas de 10 minutes, ordre du
+temps). En cas d'échec, tout le pipeline s'arrête.}
+{46 contrôles réussis, 0 échec : les données peuvent être utilisées.}
+
+\etape{4}{Rejouer les données avec DVC}
+{Refaire à la main la préparation et la validation à chaque changement est long et source
+d'oublis.}
+{\fichier{dvc repro} rejoue seulement ce qui a changé (données, script ou paramètres).}
+{Une seule commande ; au second lancement, DVC indique que tout est à jour.}
+
+\etape{5}{Créer un modèle de référence}
+{Sans point de comparaison, on ne sait pas si un modèle \og{}intelligent\fg{} est vraiment utile.}
+{Prévoir simplement la consommation moyenne de chaque heure.}
+{12\,\% d'erreur moyenne en juin, 14\,\% en été : c'est le niveau à battre.}
+
+\etape{6}{Entraîner et comparer les modèles (MLflow, FLAML)}
+{Trouver le meilleur modèle et garder la trace de chaque essai (paramètres, scores, graphiques).}
+{Une forêt aléatoire et un AutoML (FLAML) sont entraînés et comparés dans MLflow sur les mêmes
+données et les mêmes métriques.}
+{La forêt gagne : 9,8\,\% d'erreur en juin, soit 21\,\% de mieux que la référence ; FLAML fait
+11\,\%. Tous les modèles se dégradent de 15\,\% en été (la dérive).}
+
+\etape{7}{Enregistrer le modèle en production (registre MLflow)}
+{Le service doit savoir \emph{quel} modèle utiliser, et on doit pouvoir revenir à une version
+précédente.}
+{Le meilleur modèle reçoit un numéro de version et l'étiquette \fichier{production}.}
+{\fichier{tetouan-power-zone1} en production, rechargeable par son étiquette.}
+
+\etape{8}{Automatiser le réentraînement (Prefect)}
+{Réentraîner à la main chaque semaine n'est pas fiable ; il faut aussi refuser un mauvais modèle.}
+{Un flux de 5 tâches (données, entraînement, règle de qualité, promotion, notification), lancé
+chaque lundi à 6\,h par un worker.}
+{Le flux tourne seul et termine en vert ; un modèle qui ne bat pas la référence serait refusé.}
+
+\etape{9}{Détecter la dérive des données (Evidently)}
+{En production, on ne connaît pas encore la vraie consommation : il faut un signal d'alerte
+précoce quand les données changent.}
+{Comparer la météo récente à celle de l'entraînement, variable par variable.}
+{Dérive détectée : 4 variables sur 5 en juin, les 5 en été (la température passe de 15 à 26\,°C).}
+
+\etape{10}{Réentraîner automatiquement en cas de dérive}
+{Si les données ont changé, le modèle doit apprendre sur les données récentes, mais seulement s'il
+devient vraiment meilleur.}
+{Le flux ajoute juin aux données d'entraînement, réentraîne, puis compare le nouveau modèle à
+l'ancien sur la même période (champion / challenger).}
+{Nouveau modèle 2,5\,\% plus précis, promu en version 4, sans aucune intervention humaine.}
+
+\etape{11}{Ajouter des commandes sans code (Node-RED)}
+{Un responsable non développeur doit pouvoir agir sans terminal.}
+{Un bouton \og{}Réentraîner\fg{}, un bouton \og{}État de la dérive\fg{} et une surveillance de
+l'API toutes les 30 secondes.}
+{Les 3 commandes fonctionnent ; elles ont même révélé un bogue du registre, corrigé (version 6).}
+
+\etape{12}{Expliquer les prévisions (SHAP)}
+{Un gestionnaire doit comprendre \emph{pourquoi} le modèle prévoit une forte consommation, et on
+doit vérifier que le modèle raisonne de façon sensée.}
+{Découper chaque prévision en contributions : heure, température, rayonnement\ldots}
+{L'heure explique 70\,\% des variations, la température 10\,\% ; moyenne + contributions = prévision
+exacte.}
+
+\etape{13}{Servir le modèle par une API (FastAPI)}
+{Les autres applications ont besoin d'une adresse simple à interroger, pas d'un script Python.}
+{Recevoir la date et la météo, vérifier les données, renvoyer la consommation prévue en kW.}
+{Prévision en environ 50\,ms ; 10 tests automatiques réussis ; codes 200, 422, 405, 404 corrects.}
+
+\etape{14}{Sécuriser l'API (8 pratiques du TP 10)}
+{Une API ouverte peut être espionnée, saturée ou utilisée par n'importe qui.}
+{HTTPS, clé d'API, secrets hors du code, validation, limite de débit, erreurs discrètes, conteneur
+non root, journal sans données personnelles.}
+{Sans clé : refus (401) ; au-delà de 60 requêtes/minute : refus (429) ; aucun secret dans le code
+ni dans Git.}
+
+\etape{15}{Mettre le service dans un conteneur (Docker)}
+{\og{}Ça marche sur ma machine\fg{} ne suffit pas : le service doit tourner partout de la même façon.}
+{Une image contenant Python, les bibliothèques aux versions exactes, le code et le modèle.}
+{Même prévision au kW près que sur Windows ; aucune clé dans l'image ; utilisateur sans privilèges.}
+
+\etape{16}{Déployer sur Kubernetes}
+{Un seul conteneur est un point de faiblesse : s'il tombe, le service s'arrête ; et il ne peut pas
+absorber plus de trafic.}
+{Deux copies du service derrière une adresse unique, avec redémarrage automatique.}
+{Les requêtes sont partagées à moitié (49/52) ; un conteneur supprimé est recréé seul en
+12 secondes.}
+
+% =====================================================================
+\section{Mise en place}
+% =====================================================================
+
+Le projet a son propre environnement Python 3.11 (\fichier{.venv}), séparé de celui des TP, pour que
+\fichier{requirements.txt} soit exact. Les données brutes sont suivies par DVC et sauvegardées dans
+un stockage local (\fichier{C:\textbackslash dvcstore}).
+
+\begin{shcode}
+python -m venv .venv ; .venv\Scripts\Activate.ps1 ; pip install -r requirements.txt
+git init ; dvc init ; dvc add data/raw/tetouan_power.csv
+dvc remote add -d local C:\dvcstore ; dvc push
+\end{shcode}
+
+\begin{sortie}
+1 file pushed
+Cache and remote 'local' are in sync.
+mlflow 3.18.0 | prefect 3.9.5 | evidently 0.7.23 | flaml 2.8.0 | sklearn 1.9.1 | shap 0.51.0
+\end{sortie}
+
+\begin{verif}
+\begin{itemize}
+  \item \fichier{python -m pip check} affiche \og{}No broken requirements found\fg{} et toutes les
+        bibliothèques s'importent ;
+  \item \fichier{dvc status -c} affiche \og{}Cache and remote are in sync\fg{} : les données sont
+        sauvegardées et récupérables par \fichier{dvc pull} ;
+  \item le fichier CSV n'est pas dans Git (seul son empreinte \fichier{.dvc} l'est).
+\end{itemize}
+\end{verif}
+
+\begin{probleme}
+Après installation, \fichier{import evidently} échouait
+(\fichier{cannot import name 'infer\_dtype\_from\_object'}) : pip avait installé pandas 3.1.1, qui
+a supprimé une fonction encore utilisée par Evidently 0.7.23. Correction : contrainte
+\fichier{pandas>=3.0,<3.1} dans \fichier{requirements.txt}.
+De plus, la première installation était partie par erreur dans l'environnement des TP (les deux
+invites affichent \fichier{(.venv)}) : on vérifie toujours avec \fichier{(Get-Command python).Source}.
+\end{probleme}
+
+% =====================================================================
+\section{Données : préparation, validation, pipeline DVC}
+% =====================================================================
+
+\subsection{Préparation (\fichier{src/prepare.py})}
+
+\begin{simple}
+Le script renomme les colonnes, lit les dates, ajoute des variables de calendrier et découpe les
+données \emph{dans l'ordre du temps} (jamais au hasard : on ne prédit pas le passé avec le futur).
+\end{simple}
+
+\begin{pycode}
+def ajouter_temps(df):
+    heure = df["datetime"].dt.hour + df["datetime"].dt.minute / 60   # 13:30 -> 13.5
+    df["hour"] = heure
+    df["hour_sin"] = np.sin(2 * np.pi * heure / 24)                  # 23 h et 0 h sont voisines
+    df["hour_cos"] = np.cos(2 * np.pi * heure / 24)
+    df["dayofweek"] = df["datetime"].dt.dayofweek
+    df["is_weekend"] = (df["dayofweek"] >= 5).astype(int)
+    return df
+\end{pycode}
+
+Le mois n'est volontairement pas une variable : le modèle ne doit pas apprendre \og{}juillet\fg{},
+qu'il n'a jamais vu à l'entraînement. Les dates de découpage sont dans \fichier{params.yaml}.
+
+\begin{sortie}
+nettoyage        : 52416 lignes -> 52416 (doublons et valeurs manquantes retires)
+train :  21744 lignes, du 2017-01-01 au 2017-05-31, temperature moyenne  15.4 C, zone1 moyenne    31356
+test  :   4320 lignes, du 2017-06-01 au 2017-06-30, temperature moyenne  22.1 C, zone1 moyenne    34606
+prod  :   8928 lignes, du 2017-07-01 au 2017-08-31, temperature moyenne  26.5 C, zone1 moyenne    36133
+\end{sortie}
+
+\begin{verif}
+\begin{itemize}
+  \item aucune ligne retirée (52\,416 \textrightarrow{} 52\,416) : données propres ;
+  \item les dates de fin et de début se suivent : 31 mai, 1\textsuperscript{er} juin, 30 juin, 1\textsuperscript{er} juillet ;
+  \item la température moyenne monte de 15,4 à 26,5\,°C et la consommation de 31\,356 à
+        36\,133\,kW (+15\,\%) : \textbf{la dérive est déjà visible}, c'est le cœur du scénario.
+\end{itemize}
+\end{verif}
+
+\subsection{Validation (\fichier{src/validate.py})}
+
+46 contrôles : colonnes attendues, valeurs manquantes, bornes physiques (température entre $-10$ et
+50\,°C, humidité entre 0 et 100\,\%, consommation positive\ldots), pas de temps régulier de 10
+minutes et ordre chronologique. Le script sort avec le code 1 en cas d'échec, ce qui arrête
+automatiquement DVC et Prefect.
+
+\begin{pycode}
+echecs = [r for r in resultats if not r["ok"]]
+json.dump({"valide": not echecs, "nb_controles": len(resultats), ...}, open("reports/validation.json", "w"))
+sys.exit(1 if echecs else 0)          # code 1 -> le pipeline s'arrete
+\end{pycode}
+
+\begin{sortie}
+OK    train  temperature dans [-10, 50]             min 3.25, max 35.46, 0 hors bornes
+OK    train  pas de temps regulier (10 min)         0 ecart(s) irregulier(s)
+OK    prod   temperature dans [-10, 50]             min 18.89, max 40.01, 0 hors bornes
+OK    toutes ordre chronologique train < test < prod sans chevauchement
+46 controles, 0 echec(s) -> DONNEES VALIDES
+code de sortie : 0
+\end{sortie}
+
+\begin{verif}
+Toutes les lignes commencent par \texttt{OK}, le bilan indique \og{}0 echec(s)\fg{} et le code de
+sortie vaut 0. La validation et la surveillance de dérive ont deux rôles différents : les données
+d'été sont \emph{correctes} (validation réussie) mais \emph{différentes} de l'entraînement
+(jusqu'à 40\,°C contre 35,5\,°C au maximum) : c'est Evidently qui mesurera cet écart.
+\end{verif}
+
+\subsection{Pipeline DVC (\fichier{dvc.yaml})}
+
+\begin{shcode}
+stages:
+  prepare:
+    cmd: python src/prepare.py
+    deps: [src/prepare.py, data/raw/tetouan_power.csv]
+    params: [prepare]
+    outs: [data/prepared]
+  validate:
+    cmd: python src/validate.py        # code 1 -> dvc repro s'arrete
+    deps: [src/validate.py, data/prepared]
+    metrics: [reports/validation.json]
+\end{shcode}
+
+\begin{sortie}
+(1er lancement)  Running stage 'prepare' ... Running stage 'validate' ... Generating lock file 'dvc.lock'
+(2e lancement)   Stage 'prepare' didn't change, skipping
+                 Stage 'validate' didn't change, skipping
+                 Data and pipelines are up to date.
+dvc metrics show : reports\validation.json   nb_controles 46   nb_echecs 0   valide True
+\end{sortie}
+
+\begin{verif}
+Au second lancement, DVC \og{}saute\fg{} les deux étapes : il ne rejoue que ce qui a changé
+(empreintes dans \fichier{dvc.lock}). Le résultat de validation devient une métrique versionnée.
+\end{verif}
+
+% =====================================================================
+\section{Expériences : baseline, forêt, FLAML et registre MLflow}
+% =====================================================================
+
+Tous les modèles utilisent le même module (\fichier{src/commun.py}) : mêmes variables et mêmes
+métriques (MAE et RMSE en kW, R², MAPE en \%), évaluées sur juin (test) \emph{et} sur l'été.
+Chaque modèle est un \og{}run\fg{} MLflow avec ses paramètres, ses métriques, ses graphiques et le
+modèle lui-même.
+
+\subsection{Modèle de référence : moyenne par heure}
+
+\begin{simple}
+Prévoir pour chaque heure la consommation moyenne de l'entraînement. Un vrai modèle doit faire
+mieux, sinon il ne sert à rien.
+\end{simple}
+
+\begin{sortie}
+test  : MAE  4435.9 kW | RMSE  6313.5 kW | R2 0.2553 | MAPE 12.15 %
+prod  : MAE  5079.0 kW | RMSE  5625.4 kW | R2 0.3589 | MAPE 13.97 %
+\end{sortie}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\textwidth]{figs/baseline_test_fenetre1.png}\hfill
+\includegraphics[width=0.49\textwidth]{figs/baseline_prod_fenetre1.png}
+\caption{Baseline, première semaine de juin (gauche) et de juillet (droite) : réel en bleu, prévu
+en orange. En juin, un second pic vers minuit (très probablement le Ramadan 2017) ; en juillet,
+l'après-midi dépasse la prévision de jusqu'à 5\,000\,kW (climatisation).}
+\end{figure}
+
+\subsection{Forêt aléatoire et FLAML (\fichier{src/train.py})}
+
+\begin{pycode}
+def foret():
+    return RandomForestRegressor(n_estimators=200, max_depth=20, random_state=42).fit(X_train, y_train)
+
+def flaml():
+    a = AutoML()
+    a.fit(X_train, y_train, task="regression", metric="mae", time_budget=-1,
+          max_iter=30, seed=42, mlflow_logging=False)    # budget en essais : reproductible
+    return a.model.estimator
+\end{pycode}
+
+\begin{sortie}
+foret    RandomForestRegressor        entraine en   2.6 s
+   test  : MAE  3504.3 kW | RMSE  4740.6 kW | R2 0.5802 | MAPE  9.81 %
+   prod  : MAE  4038.1 kW | RMSE  4625.3 kW | R2 0.5666 | MAPE 11.19 %
+flaml    FLAML (lgbm)                 entraine en  17.1 s
+   test  : MAE  3906.8 kW | RMSE  5276.8 kW | R2 0.4798 | MAPE 11.00 %
+   prod  : MAE  4047.3 kW | RMSE  4618.6 kW | R2 0.5678 | MAPE 11.27 %
+\end{sortie}
+
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+Modèle & MAE juin & MAPE juin & MAE été & Gain vs baseline \\
+\midrule
+Baseline & 4\,436 & 12,15\,\% & 5\,079 & -- \\
+\textbf{Forêt aléatoire} & \textbf{3\,504} & \textbf{9,81\,\%} & \textbf{4\,038} & $\mathbf{-21\,\%}$ \\
+FLAML (LightGBM) & 3\,907 & 11,00\,\% & 4\,047 & $-12\,\%$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{figs/foret_test_fenetre1.png}
+\caption{Forêt aléatoire, première semaine de juin : contrairement à la baseline, elle suit le pic
+du soir et les variations d'un jour à l'autre.}
+\end{figure}
+
+\begin{verif}
+\begin{itemize}
+  \item les deux modèles battent la baseline : la météo et le calendrier apportent de l'information ;
+  \item la forêt est la meilleure (9,8\,\% d'erreur moyenne en juin) et 6 fois plus rapide à
+        entraîner que FLAML : un AutoML n'est pas automatiquement meilleur (même constat qu'au TP~6) ;
+  \item \textbf{tous} les modèles se dégradent de 15\,\% en été : c'est la dérive que la suite
+        doit détecter et corriger ;
+  \item relancé, l'entraînement redonne exactement les mêmes chiffres (graines fixées).
+\end{itemize}
+\end{verif}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{matrics.png}
+\caption{Interface MLflow : les métriques du run de référence (test et production).}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{artifacts.png}
+\caption{Onglet \og{}Artifacts\fg{} du même run : les graphiques réel / prévu sont enregistrés avec
+le run, on les retrouve à tout moment sans relancer le calcul.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\textwidth]{figs/flaml_test_fenetre1.png}\hfill
+\includegraphics[width=0.49\textwidth]{figs/foret_prod_fenetre1.png}
+\caption{Gauche : FLAML (LightGBM), première semaine de juin, un peu moins précis que la forêt.
+Droite : la forêt sur la première semaine de juillet (production simulée) : les pics de
+l'après-midi chaud sont sous-estimés, c'est l'effet de la dérive.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{comparaison_runs.png}
+\caption{Vue \og{}Compare\fg{} de MLflow sur les 3 runs (baseline, forêt, FLAML). Les axes choisis
+par défaut par MLflow sont des paramètres propres à FLAML ; pour lire la comparaison, on
+sélectionne plutôt la métrique \fichier{test\_mae} : la forêt (3\,504) est la plus basse.}
+\end{figure}
+
+\begin{probleme}
+FLAML 2.8 détecte le run MLflow actif et journalise lui-même 30 runs enfants, puis son modèle au
+format \fichier{skops}, qui échoue (\fichier{could not be serialized in the skops serialization
+format}). Correction : \fichier{mlflow\_logging=False} ; le script journalise lui-même le modèle au
+format \fichier{cloudpickle} (contournement déjà vu au TP~6). Les runs ratés ont été supprimés.
+\end{probleme}
+
+\subsection{Registre de modèles (\fichier{src/register.py})}
+
+Le meilleur run est enregistré dans le registre MLflow sous le nom \fichier{tetouan-power-zone1}
+et reçoit l'alias \fichier{production}. Le script recharge ensuite le modèle par cet alias, comme le
+fera l'API, et fait une prévision de contrôle.
+
+\begin{sortie}
+meilleur : foret (MAE test 3504.3 kW)
+enregistre : tetouan-power-zone1 version 1, alias 'production'
+prevision de controle (1er juin 00:00) : 34043.7 kW, reel : 38145.7 kW
+\end{sortie}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{model_registry.png}
+\caption{Registre MLflow : le modèle \fichier{tetouan-power-zone1} et sa version en production.}
+\end{figure}
+
+\begin{verif}
+Le modèle se recharge par \fichier{models:/tetouan-power-zone1@production} et la prévision de
+contrôle donne une valeur plausible. L'avertissement MLflow \og{}has no artifacts at artifact path
+'model'\fg{} est normal avec MLflow 3 (les modèles sont des \og{}logged models\fg{}).
+\end{verif}
+
+% =====================================================================
+\section{Pipelines : Prefect et Node-RED}
+% =====================================================================
+
+\subsection{Le flux de réentraînement (\fichier{flows/retrain.py})}
+
+\begin{simple}
+Cinq tâches enchaînées et observables dans l'interface Prefect :
+\textbf{données} (\fichier{dvc repro} + 46 contrôles) \textrightarrow{} \textbf{entraîner}
+\textrightarrow{} \textbf{contrôler} (règle de qualité) \textrightarrow{} \textbf{promouvoir}
+\textrightarrow{} \textbf{notifier}. Si une étape échoue, le flux s'arrête et aucun modèle n'est promu.
+\end{simple}
+
+\begin{pycode}
+@task(retries=2, retry_delay_seconds=10)        # erreur passagere : on reessaie
+def donnees():
+    lancer(["dvc", "repro"])
+
+@task                                            # pas de reessai : une decision ne change pas
+def controler(meilleur):
+    nom, m = meilleur
+    if m["test_mae"] >= base["test_mae"]:
+        raise ValueError(f"{nom} ne bat pas la baseline")
+    if m["test_mape"] > seuil:                   # 11 % dans params.yaml
+        raise ValueError(f"{nom} : MAPE > seuil : modele refuse")
+
+@flow(name="reentrainement-tetouan")
+def reentrainement():
+    donnees(); meilleur = entrainer(); controler(meilleur)
+    promouvoir(meilleur); notifier(meilleur)
+\end{pycode}
+
+\begin{sortie}
+Flow run 'benign-magpie' - Beginning flow run 'benign-magpie' for flow 'reentrainement-tetouan'
+Task run 'donnees-056'    - validation : 46 controles, 0 echec(s)
+Task run 'controler-b51'  - foret : MAE 3504.3 kW < baseline 4435.9 kW et MAPE 9.81 % <= 11.0 % : modele accepte
+Task run 'promouvoir-aa0' - enregistre : tetouan-power-zone1 version 2, alias 'production'
+Task run 'notifier-52b'   - NOTIFICATION equipe : modele foret en production, MAE 3504.3 kW
+Flow run 'benign-magpie'  - Finished in state Completed()
+\end{sortie}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{perfect.png}
+\caption{Interface Prefect : les 5 tâches du run \fichier{benign-magpie}, toutes vertes.}
+\end{figure}
+
+\begin{probleme}
+Lancé par Prefect, \fichier{train.py} plantait avec
+\fichier{UnicodeEncodeError: 'charmap' codec can't encode character} : sous Windows, la sortie
+redirigée d'un sous-processus est encodée en cp1252 et MLflow y écrit un emoji. Correction : le
+flux lance les commandes en UTF-8 (\fichier{PYTHONUTF8=1}).
+\end{probleme}
+
+\subsection{Planification hebdomadaire et worker}
+
+\begin{shcode}
+prefect --no-prompt deploy flows/retrain.py:reentrainement --name tetouan-hebdomadaire \
+        --pool pool-tetouan --cron "0 6 * * 1"
+prefect worker start --pool pool-tetouan
+\end{shcode}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{prefect_deployment.png}
+\caption{Déploiement \fichier{tetouan-hebdomadaire} : statut Ready, planification \og{}At 06:00 AM,
+only on Monday\fg{}, prochaine exécution le lundi suivant, et une exécution lancée depuis
+l'interface (Quick run), terminée en vert.}
+\end{figure}
+
+\begin{verif}
+Le déploiement est \og{}Ready\fg{}, le prochain lundi 6\,h est planifié, et un clic sur
+\og{}Quick run\fg{} produit dans le terminal du worker la même suite de tâches terminée par
+\fichier{Finished in state Completed()} : le flux tourne sans aucune commande.
+\end{verif}
+
+\subsection{Réentraînement déclenché par la dérive (\fichier{flows/drift\_retrain.py})}
+
+\begin{simple}
+Si Evidently détecte une dérive, le flux élargit la fenêtre d'entraînement aux données récentes
+(entraînement janvier--juin, test juillet, production août), réentraîne, puis applique la règle
+\textbf{champion / challenger} : le nouveau modèle n'est promu que s'il fait mieux que le modèle en
+production \emph{sur la même période de test}.
+\end{simple}
+
+\begin{pycode}
+champion = mlflow.pyfunc.load_model("models:/tetouan-power-zone1@production")
+mae_champion = mean(abs(test[CIBLE] - champion.predict(test[FEATURES])))   # meme periode : juillet
+if m["test_mae"] >= mae_champion:
+    raise ValueError("ne bat pas le champion : on garde le modele en production")
+\end{pycode}
+
+\begin{sortie}
+derive avant : 5/5 variables (100%) -> DERIVE
+nouvelle fenetre : entrainement < 2017-07-01, test < 2017-08-01, production < 2017-09-01
+validation : 46 controles, 0 echec(s)
+meme periode de test : baseline 4431.8 kW | champion (production) 3952.9 kW | challenger foret 3853.7 kW
+challenger accepte : erreur reduite de 2.5 % par rapport au champion
+enregistre : tetouan-power-zone1 version 4, alias 'production'
+derive apres : 5/5 variables (100%) -> DERIVE
+Flow run 'generous-rooster' - Finished in state Completed()
+\end{sortie}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{prefect_derive.png}
+\caption{Le flux sur dérive : 8 tâches, de la détection à la nouvelle surveillance, toutes vertes.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{drift_prod.png}\\[3pt]
+\includegraphics[width=\textwidth]{drift_prod_apres.png}
+\caption{Dérive avant (haut : juillet--août contre janvier--mai) et après le réentraînement (bas :
+août contre janvier--juin). Les distributions orange et bleue se rapprochent : tous les scores
+baissent (température 2,60 \textrightarrow{} 1,94, humidité 0,59 \textrightarrow{} 0,31), mais
+restent au-dessus du seuil.}
+\end{figure}
+
+\begin{verif}
+\begin{itemize}
+  \item la chaîne complète a tourné \textbf{sans intervention} : détection \textrightarrow{} nouvelles
+        données \textrightarrow{} réentraînement \textrightarrow{} comparaison \textrightarrow{} promotion ;
+  \item sur juillet, le nouveau modèle fait 3\,854\,kW d'erreur contre 3\,953\,kW pour l'ancien
+        ($-2,5$\,\%) : gain modeste mais mesuré sur la même période ;
+  \item la dérive diminue (score de la température 2,60 \textrightarrow{} 1,94) sans disparaître : un
+        seul mois chaud ne suffit pas à représenter tout l'été ; le prochain réentraînement
+        intégrera juillet.
+\end{itemize}
+\end{verif}
+
+\subsection{Node-RED : des commandes sans code (\fichier{nodered/flows\_tetouan.json})}
+
+Trois chaînes dans un onglet \og{}Tetouan Power\fg{} : un bouton \og{}Réentraîner le modèle\fg{}
+qui appelle l'API de Prefect ; un bouton \og{}État de la dérive\fg{} qui lit le résultat
+d'Evidently ; une surveillance de l'API toutes les 30 secondes, qui écrit une alerte horodatée dans
+\fichier{reports/alertes\_api.log} si le service ne répond plus.
+
+\begin{sortie}
+surveillance : statut "ok" sous le noeud "API disponible" toutes les 30 s
+derive       : Derive (prod) : 5 variables meteo sur 5, REENTRAINEMENT CONSEILLE ; temperature score 1.94
+reentrainer  : run Prefect 'elfish-turkey' cree par Node-RED, execute par le worker -> Completed
+\end{sortie}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{nodered.png}
+\caption{Onglet \og{}Tetouan Power\fg{} dans Node-RED, après utilisation. Sous chaque chaîne, son
+dernier état : \og{}Reentrainement crazy-bear cree\fg{} (le bouton a créé une exécution Prefect),
+\og{}Derive (prod) : 5 variables\fg{} (verdict d'Evidently) et \og{}ok\fg{} (l'API dans Kubernetes
+répond). À gauche, les deux anciens onglets du TP~7 sont désactivés (symbole barré).}
+\end{figure}
+
+\begin{verif}
+Chaque chaîne affiche son résultat sous son dernier nœud ; la barre \og{}Debug\fg{} montre le
+message de Prefect (\og{}Reentrainement crazy-bear cree, etat : Scheduled\fg{}), et le worker
+termine ensuite l'exécution en vert. La surveillance passe à \og{}ok\fg{} toutes les 30 secondes ;
+si l'API tombe, le nœud \og{}API injoignable\fg{} écrit une alerte horodatée dans
+\fichier{reports/alertes\_api.log}.
+\end{verif}
+
+\begin{probleme}
+\textbf{Ce test a révélé un vrai bogue.} Le réentraînement lancé par le bouton avait promu la
+version 5, qui était l'\emph{ancien} modèle janvier--mai. Cause : \fichier{register.py} choisissait
+la plus petite erreur parmi \emph{tous} les runs, alors que les anciens étaient évalués sur juin et
+les nouveaux sur juillet : comparer des erreurs mesurées sur des périodes différentes n'a pas de
+sens. Correction : le flux enregistre exactement le run qu'il vient d'entraîner et de contrôler, et
+\fichier{register.py} ne compare plus que des runs évalués sur la même période. Après correction,
+un nouveau clic donne \fichier{production -> v6 : foret, train\_end=2017-07-01, MAE test 3853.7}.
+\end{probleme}
+
+% =====================================================================
+\section{Suivi en production : dérive (Evidently) et explications (SHAP)}
+% =====================================================================
+
+\subsection{Dérive des données (\fichier{monitoring/drift.py})}
+
+\begin{simple}
+Evidently compare la distribution des 5 variables météo d'une période à celle de l'entraînement
+(distance de Wasserstein). Une variable dérive si son score dépasse 0,1 ; le jeu dérive si au moins
+la moitié des variables dérivent. Le résultat est écrit en HTML interactif (Evidently), en image et
+en JSON (lu par Prefect et Node-RED).
+\end{simple}
+
+\begin{pycode}
+rapport = Report([DataDriftPreset(drift_share=0.5)])
+resultat = rapport.run(courant, reference)
+resultat.save_html(f"monitoring/drift_{periode}.html")
+\end{pycode}
+
+\begin{sortie}
+variable                moy. ref moy. prod    score  seuil  derive
+temperature                 15.4      26.5    2.595   0.10  OUI
+humidity                    70.0      61.8    0.586   0.10  OUI
+wind_speed                   1.1       4.6    1.801   0.10  OUI
+general_diffuse_flows      169.6     260.9    0.359   0.10  OUI
+diffuse_flows               92.4      71.3    0.202   0.10  OUI
+5/5 variables en derive (100%) -> DERIVE DETECTEE : reentrainement conseille
+\end{sortie}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{drift_test.png}\\[2pt]
+\includegraphics[width=\textwidth]{drift_prod.png}
+\caption{Distributions entraînement (bleu) contre juin (haut) et été (bas). La dérive est
+progressive : 4 variables sur 5 en juin, toutes en été. En été, les températures sont presque
+toutes au-delà de ce que le modèle a vu.}
+\end{figure}
+
+\begin{verif}
+La dérive détectée correspond exactement à la baisse de précision observée (+15\,\% d'erreur en
+été) : Evidently signale le problème \emph{sans attendre} de connaître la vraie consommation. Le
+fichier \fichier{drift\_prod.png} montre les mêmes données, scores et verdict que le rapport
+interactif \fichier{drift\_prod.html} ; seule l'interactivité diffère.
+\end{verif}
+
+\subsection{Explications SHAP (\fichier{src/explain.py})}
+
+\begin{simple}
+SHAP répond à \og{}pourquoi cette prévision ?\fg{} : il découpe chaque prévision en
+\emph{moyenne du modèle + contribution de chaque variable}. Les trois codages de l'heure sont
+additionnés en une seule variable \og{}heure\fg{} pour la lecture.
+\end{simple}
+
+\begin{sortie}
+--- pic : 2017-07-24 20:10:00  (29.1 C, reel 51540 kW)
+moyenne du modele   :     31894 kW
+   heure                     +11239 kW
+   general_diffuse_flows       +794 kW
+   temperature                 +742 kW
+   humidity                    +368 kW
+   ...
+base + contributions :     45222 kW = prevision 45222 kW
+
+--- importance globale (60 lignes de juillet)
+   heure                     6336 kW  (70%)
+   temperature                901 kW  (10%)
+   general_diffuse_flows      747 kW  (8%)
+\end{sortie}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.58\textwidth]{shap_pic.png}\hfill
+\includegraphics[width=0.40\textwidth]{shap_temperature.png}
+\caption{Gauche : décomposition de la prévision du pic du 24 juillet à 20\,h\,10. Droite : effet de
+la température selon l'heure ; les nuits chaudes ajoutent le plus (climatisation).}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{shap_global.png}
+\caption{Vue globale SHAP (60 instants de juillet) : chaque point est une prévision ; à droite il
+augmente la consommation prévue, à gauche il la diminue ; la couleur indique la valeur de la
+variable (rouge = élevée). L'heure (\fichier{hour}) a les effets les plus étendus : les heures
+basses (nuit, petit matin, en bleu) retirent jusqu'à 8\,000\,kW, les heures du soir (en rouge) en
+ajoutent jusqu'à 7\,000\,kW ; la température vient ensuite, avec des effets de l'ordre de
+$\pm$\,2\,000\,kW.}
+\end{figure}
+
+\begin{verif}
+\begin{itemize}
+  \item \textbf{propriété d'efficacité} : moyenne + contributions = prévision exacte
+        (45\,222\,kW), dans les deux cas étudiés ;
+  \item l'heure explique 70\,\% des écarts : la consommation suit d'abord le rythme quotidien ;
+  \item la température ne \og{}pèse\fg{} que 10\,\% à l'intérieur de juillet, mais c'est elle qui
+        change le plus d'une saison à l'autre : c'est pourquoi la dérive dégrade la précision ;
+  \item au-delà de 32\,°C, l'effet reste plat : un modèle à arbres ne sait pas extrapoler au-delà
+        des valeurs vues à l'entraînement.
+\end{itemize}
+\end{verif}
+
+% =====================================================================
+\section{Service : l'API REST et sa sécurité}
+% =====================================================================
+
+\subsection{Export du modèle et API (\fichier{api/main.py})}
+
+Le modèle \fichier{production} est exporté du registre vers \fichier{models/model.pkl} : l'API ne
+dépend pas du serveur MLflow (au TP~6, l'arrêt de la plateforme faisait tomber le service).
+L'API suit les six étapes du TP~10 :
+
+\begin{pycode}
+modele = joblib.load("models/model.pkl")     # (1) charge une seule fois, au demarrage
+
+class Mesure(BaseModel):                     # (2) ce que l'API accepte
+    model_config = ConfigDict(extra="forbid")          # champ inconnu = refus
+    horodatage: datetime
+    temperature: float = Field(ge=-10, le=50)
+    humidity: float = Field(ge=0, le=100)
+    ...
+
+@app.post("/v1/predict", response_model=Prevision,      # (3) sortie fixe, (4) route versionnee
+          dependencies=[Depends(limiter_debit)])
+def predict(m: Mesure):
+    kw = float(modele.predict(variables(m))[0])
+    journal.info("prevision id=%s version=%s kw=%.0f", rid, VERSION_MODELE, kw)   # (5) journal
+\end{pycode}
+
+Le client envoie la date et la météo ; l'API calcule elle-même les variables de calendrier, comme
+\fichier{prepare.py}.
+
+\begin{sortie}
+GET  /health         -> {"statut":"ok","modele_charge":true}
+POST /v1/predict     -> {"consommation_kw":33823.2,"zone":"zone1","version_modele":"4","id_requete":"01b14ca4"}
+temperature 80       -> 422      GET sur /v1/predict -> 405      ancienne route /predict -> 404
+python -m pytest -q  -> 10 passed
+\end{sortie}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{api_docs.png}
+\caption{Documentation automatique \fichier{/docs} : le contrat de l'API est généré à partir des
+schémas, et \og{}Try it out\fg{} envoie une vraie requête (réponse 200).}
+\end{figure}
+
+\begin{verif}
+La prévision d'un après-midi chaud de juillet (33\,823\,kW) est plausible (moyenne de l'été :
+36\,133\,kW). Chaque code HTTP correspond à son cas : 200 succès, 422 donnée refusée (le message
+dit pourquoi), 405 mauvaise méthode, 404 adresse inconnue. Les 10 tests passent.
+\end{verif}
+
+\begin{probleme}
+\begin{itemize}
+  \item \textbf{Taille} : la forêt (200 arbres de profondeur 20) pesait 362\,Mo. Export compressé
+        (\fichier{compress=3}) : 92\,Mo, avec exactement les mêmes prévisions.
+  \item \textbf{Latence} : la mesure de charge donnait 9 requêtes/s et 2 secondes de médiane.
+        Diagnostic : une prévision de cette forêt coûte 50\,ms (environ 25\,000 nœuds par arbre), et
+        sous Windows \fichier{-{}-workers 2} ne répartit pas les connexions. Pour l'usage réel (une
+        prévision toutes les 10 minutes) c'est suffisant ; pour un fort trafic, on choisirait un
+        modèle plus léger : c'est un compromis précision / coût. La vraie montée en charge est
+        mesurée dans Kubernetes (section~\ref{sec:k8s}).
+\end{itemize}
+\end{probleme}
+
+\subsection{Les 8 pratiques de sécurité du TP 10}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}c l X@{}}
+\toprule
+\# & Pratique & Mise en œuvre \\
+\midrule
+1 & HTTPS & certificat local (\fichier{trustme}), \fichier{uvicorn -{}-ssl-certfile} \\
+2 & Clé d'API & en-tête \fichier{X-API-Key}, comparaison à temps constant (\fichier{secrets.compare\_digest}) \\
+3 & Secrets hors du code & clé aléatoire de 43 caractères dans \fichier{.env}, exclu de Git et de l'image \\
+4 & Validation & schéma \fichier{Mesure} : types, bornes, champs inconnus refusés \\
+5 & Limite de débit & 60 requêtes par minute et par clé, puis 429 \\
+6 & Erreurs discrètes & aucune trace renvoyée au client, seulement \og{}erreur interne\fg{} et un identifiant \\
+7 & Conteneur non root & utilisateur \fichier{app} dans le Dockerfile, \fichier{runAsNonRoot} dans Kubernetes \\
+8 & Journal sans données & seulement identifiant, version, prévision et durée \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{sortie}
+sans cle          -> 401
+cle 'admin'       -> 401
+bonne cle         -> {"consommation_kw":33823.2,...}
+HTTP sur 8443     -> 000   (non chiffre : refuse)
+70 requetes       -> 200 : 59   429 : 11
+cle dans le code  : False      fichiers ignores par Git : .env, certs
+journal           : INFO prevision id=472f96ef version=4 kw=33823 duree_ms=99.9
+                    donnees sensibles trouvees dans le journal : aucune
+\end{sortie}
+
+\begin{verif}
+Sans clé ou avec une clé devinée, l'accès est refusé (401) ; la limite de 60 par minute coupe
+bien après 60 requêtes (11 refus) ; la clé n'apparaît ni dans le code ni dans Git ; le journal ne
+contient aucune donnée du client.
+\end{verif}
+
+\begin{probleme}
+\fichier{curl} de Windows refusait le certificat local (\fichier{CERT\_TRUST\_REVOCATION\_STATUS\_UNKNOWN}),
+car il tente une vérification de révocation en ligne, impossible pour un certificat local. Option
+\fichier{-{}-ssl-no-revoke} (le certificat reste vérifié avec \fichier{-{}-cacert}).
+\end{probleme}
+
+% =====================================================================
+\section{Packaging : l'image Docker}
+% =====================================================================
+
+\begin{shcode}
+FROM python:3.11-slim                       # meme Python que l'entrainement
+WORKDIR /app
+COPY requirements-api.txt .                 # bibliotheques d'abord : couche mise en cache
+RUN pip install --no-cache-dir -r requirements-api.txt
+COPY api/ ./api/
+COPY models/model.pkl models/model_info.json ./models/
+RUN useradd --create-home app               # pratique 7 : jamais root
+USER app
+EXPOSE 8000
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+\end{shcode}
+
+\fichier{requirements-api.txt} ne contient que les 7 bibliothèques du service, aux versions exactes
+de l'entraînement ; \fichier{.dockerignore} écarte \fichier{.env}, \fichier{certs}, les données, la
+base MLflow et l'environnement virtuel.
+
+\begin{sortie}
+docker.exe build -t tetouan-power:1.0 .            -> FINISHED (497.6 s)
+docker.exe images tetouan-power                    -> 886 MB sur disque, 251 MB compresses
+docker.exe history ... | Select-String API_KEY     -> (aucune ligne)
+docker.exe run -d --name tetouan-api -p 8081:8000 --env-file .env tetouan-power:1.0
+curl http://localhost:8081/v1/predict ...          -> {"consommation_kw":33823.2,...}
+docker.exe exec tetouan-api whoami                 -> app
+docker.exe exec tetouan-api touch models/pirate    -> Permission denied
+\end{sortie}
+
+\begin{verif}
+\begin{itemize}
+  \item \textbf{même prévision au kW près} (33\,823,2) sous Windows et dans le conteneur Linux :
+        grâce aux versions figées, le modèle se comporte à l'identique ;
+  \item aucune couche de l'image ne contient la clé : elle n'est fournie qu'au lancement ;
+  \item le service tourne avec l'utilisateur \fichier{app} et ne peut pas remplacer le modèle.
+\end{itemize}
+\end{verif}
+
+\begin{probleme}
+\fichier{docker build} ne produisait aucune sortie : un fichier vide nommé \fichier{docker} (sans
+extension) dans \fichier{C:\textbackslash Windows\textbackslash system32} était trouvé avant le vrai
+programme. Contournement : taper \fichier{docker.exe}.
+\end{probleme}
+
+% =====================================================================
+\section{Infra : déploiement sur Kubernetes}\label{sec:k8s}
+% =====================================================================
+
+\begin{shcode}
+spec:
+  replicas: 2                                # deux copies : si une tombe, l'autre repond
+  template:
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 1000}
+      containers:
+        - image: tetouan-power:1.0
+          env:
+            - name: API_KEY                  # la cle vient d'un Secret Kubernetes
+              valueFrom: {secretKeyRef: {name: tetouan-api-key, key: API_KEY}}
+          readinessProbe: {httpGet: {path: /health, port: 8000}}   # trafic seulement si pret
+          livenessProbe:  {httpGet: {path: /health, port: 8000}}   # redemarre si bloque
+\end{shcode}
+
+\begin{shcode}
+kind create cluster --name tetouan
+kind load docker-image tetouan-power:1.0 --name tetouan
+kubectl create secret generic tetouan-api-key --from-env-file=.env
+kubectl apply -f k8s/
+\end{shcode}
+
+\begin{sortie}
+NAME                           READY   STATUS    RESTARTS   AGE
+tetouan-api-7997895985-4l9lp   1/1     Running   0          18s
+tetouan-api-7997895985-sfnzz   1/1     Running   0          18s
+
+100 requetes vers http://tetouan-api depuis le cluster -> reponses : {200: 100}
+pod/tetouan-api-...-4l9lp : 49 previsions      pod/tetouan-api-...-sfnzz : 52 previsions
+
+kubectl delete pod tetouan-api-...-4l9lp       (panne simulee)
+tetouan-api-7997895985-rpfxr   1/1     Running   0          12s     <- recree automatiquement
+tetouan-api-7997895985-sfnzz   1/1     Running   0          6m23s
+\end{sortie}
+
+\begin{verif}
+\begin{itemize}
+  \item les 2 répliques sont prêtes en 18 secondes, la sonde n'envoyant du trafic qu'une fois le
+        modèle chargé ;
+  \item le Service répartit les requêtes \textbf{à peu près à moitié} (49 et 52) : c'est la montée
+        en charge que Windows ne permettait pas ;
+  \item un pod supprimé est \textbf{recréé seul en 12 secondes} pendant que l'autre continue de
+        répondre : contrairement au TP~6, une panne de conteneur est réparée sans intervention ;
+  \item la prévision est encore 33\,823,2\,kW : identique sous Windows, Docker et Kubernetes.
+\end{itemize}
+\end{verif}
+
+% =====================================================================
+\section{Bilan des vérifications}
+% =====================================================================
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}l X l@{}}
+\toprule
+Étape & Preuve observée & Résultat \\
+\midrule
+Données & 52\,416 lignes conservées ; 46 contrôles, 0 échec, code 0 & \textcolor{vert}{\textbf{OK}} \\
+Pipeline DVC & second \fichier{dvc repro} : \og{}up to date\fg{} & \textcolor{vert}{\textbf{OK}} \\
+Modèles & forêt : 9,8\,\% d'erreur, $-21$\,\% vs baseline ; chiffres reproductibles & \textcolor{vert}{\textbf{OK}} \\
+Registre & rechargement par l'alias \fichier{production} & \textcolor{vert}{\textbf{OK}} \\
+Prefect & flux Completed, 5 tâches ; planification lundi 6\,h Ready & \textcolor{vert}{\textbf{OK}} \\
+Dérive & 5/5 variables détectées en été, cohérent avec +15\,\% d'erreur & \textcolor{vert}{\textbf{OK}} \\
+Réentraînement sur dérive & challenger accepté ($-2,5$\,\%), version 4 promue, sans intervention & \textcolor{vert}{\textbf{OK}} \\
+Node-RED & 3 chaînes fonctionnelles ; bogue du registre révélé et corrigé (v6) & \textcolor{vert}{\textbf{OK}} \\
+SHAP & moyenne + contributions = prévision exacte & \textcolor{vert}{\textbf{OK}} \\
+API & 200 / 422 / 405 / 404 ; 10 tests verts & \textcolor{vert}{\textbf{OK}} \\
+Sécurité & 401 sans clé, 429 au-delà de 60/min, aucun secret, journal propre & \textcolor{vert}{\textbf{OK}} \\
+Docker & même prévision ; aucune clé dans l'image ; utilisateur \fichier{app} & \textcolor{vert}{\textbf{OK}} \\
+Kubernetes & 2 répliques, répartition 49/52, pod recréé en 12\,s & \textcolor{vert}{\textbf{OK}} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{Problèmes rencontrés : ce qu'ils nous ont appris}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}l X X@{}}
+\toprule
+Symptôme & Cause & Leçon \\
+\midrule
+\fichier{import evidently} échoue & pandas 3.1 incompatible & figer les versions \\
+FLAML crée 30 runs et plante & journalisation automatique au format skops & désactiver ce qu'on maîtrise soi-même \\
+Prefect : \fichier{UnicodeEncodeError} & encodage cp1252 des sous-processus Windows & forcer l'UTF-8 \\
+Ancien modèle promu (v5) & erreurs comparées sur des périodes différentes & ne comparer que du comparable \\
+Modèle de 362\,Mo & forêt très profonde & compresser ; penser au coût de service \\
+2\,s par requête & 50\,ms par prévision, pas de répartition sous Windows & mesurer, puis passer à plusieurs répliques \\
+\fichier{docker} silencieux & fichier vide dans \fichier{system32} & \fichier{docker.exe} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% =====================================================================
+\section{Conclusion et perspectives}
+% =====================================================================
+
+Le projet couvre les huit familles du cours avec des outils pratiqués en TP, sur des données
+réelles marocaines. Sa démonstration principale est une boucle complète et automatique :
+\textbf{Evidently détecte que l'été ne ressemble plus à l'hiver, Prefect élargit les données,
+réentraîne, compare le nouveau modèle à celui en production sur la même période, et le promeut
+seulement s'il est meilleur}. Le modèle est servi par une API sécurisée, identique sous Windows,
+dans Docker et dans Kubernetes, où il est répliqué et réparé automatiquement.
+
+\paragraph{Limites.}
+\begin{itemize}
+  \item le modèle sous-estime les pics exceptionnels (record du 24 juillet sous-estimé de 12\,\%) ;
+  \item les périodes particulières (Ramadan) ne sont pas représentées par une variable dédiée ;
+  \item la forêt est précise mais lourde (92\,Mo, 50\,ms par prévision).
+\end{itemize}
+
+\paragraph{Perspectives.}
+Ajouter une variable de calendrier pour les fêtes ; tester un modèle plus léger pour un fort
+trafic ; lancer les tests à chaque modification avec GitHub Actions ; exposer les métriques du
+service à Prometheus et les suivre dans Grafana.
+
+% =====================================================================
+\appendix
+\section{Aide-mémoire : lancer la démonstration}
+% =====================================================================
+
+Dans chaque terminal : \fichier{cd tetouan-power ; .\textbackslash .venv\textbackslash Scripts\textbackslash Activate.ps1}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+Service & Port & Commande \\
+\midrule
+MLflow & 5000 & \fichier{mlflow server -{}-host 127.0.0.1 -{}-port 5000} (depuis \fichier{tetouan-power}) \\
+Prefect & 4200 & \fichier{prefect server start} \\
+Worker & -- & \fichier{prefect worker start -{}-pool pool-tetouan} \\
+API (HTTPS) & 8443 & \fichier{uvicorn api.main:app -{}-port 8443 -{}-env-file .env -{}-ssl-certfile certs/server.pem -{}-ssl-keyfile certs/server.key} \\
+Kubernetes & 8082 & \fichier{kubectl port-forward service/tetouan-api 8082:80} \\
+Node-RED & 1880 & \fichier{node-red} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{shcode}
+python flows/retrain.py            # reentrainement complet
+python flows/drift_retrain.py      # boucle derive -> reentrainement (modifie params.yaml)
+python monitoring/drift.py prod    # rapport de derive
+python src/explain.py              # explications SHAP
+python -m pytest -q                # 10 tests de l'API
+\end{shcode}
+
+% =====================================================================
+\section{Index de toutes les images}
+% =====================================================================
+
+Toutes les images du projet, d'où elles viennent et ce qu'elles montrent.
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+Fichier & Origine & Ce qu'il montre \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Captures d'écran (dossier \fichier{images\_report/})}} \\
+\fichier{matrics.png} & MLflow & métriques du run de référence \\
+\fichier{artifacts.png} & MLflow & graphiques enregistrés avec un run \\
+\fichier{comparaison\_runs.png} & MLflow & vue de comparaison des 3 runs \\
+\fichier{model\_registry.png} & MLflow & registre, modèle en production \\
+\fichier{perfect.png} & Prefect & les 5 tâches du flux de réentraînement \\
+\fichier{prefect\_deployment.png} & Prefect & déploiement hebdomadaire et exécution depuis l'interface \\
+\fichier{prefect\_derive.png} & Prefect & les 8 tâches du flux sur dérive \\
+\fichier{nodered.png} & Node-RED & les 3 chaînes et leur état \\
+\fichier{api\_docs.png} & FastAPI & documentation \fichier{/docs} et requête réelle \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Images produites par les scripts du projet}} \\
+\fichier{baseline\_test / prod} & \fichier{src/baseline.py} & réel contre prévu, première semaine \\
+\fichier{foret\_test / prod} & \fichier{src/train.py} & idem pour la forêt aléatoire \\
+\fichier{flaml\_test / prod} & \fichier{src/train.py} & idem pour FLAML (LightGBM) \\
+\fichier{drift\_test.png} & \fichier{monitoring/drift.py} & dérive juin contre entraînement \\
+\fichier{drift\_prod.png} & \fichier{monitoring/drift.py} & dérive été contre entraînement \\
+\fichier{drift\_prod\_apres.png} & \fichier{monitoring/drift.py} & dérive après réentraînement \\
+\fichier{shap\_pic.png} & \fichier{src/explain.py} & décomposition de la prévision du pic \\
+\fichier{shap\_global.png} & \fichier{src/explain.py} & effet de chaque variable (vue globale) \\
+\fichier{shap\_temperature.png} & \fichier{src/explain.py} & effet de la température selon l'heure \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Les courbes réel / prévu de la fenêtre d'origine (entraînement janvier--mai) ont été écrasées
+lorsque le flux sur dérive a réentraîné les modèles sur janvier--juin ; les versions d'origine
+utilisées dans ce rapport ont été récupérées depuis l'historique Git (commit \fichier{76b61ee}) et
+placées dans \fichier{reports/latex/figs/}. Les rapports de dérive interactifs d'Evidently
+(dossier \fichier{monitoring/}, fichiers \fichier{drift\_test.html} et \fichier{drift\_prod.html})
+s'ouvrent dans un navigateur et contiennent les mêmes résultats que les images.
+
+\end{document}
