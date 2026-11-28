@@ -15,5 +15,9 @@ monitoring:                     # surveillance de la derive (Evidently)
   columns: [temperature, humidity, wind_speed, general_diffuse_flows, diffuse_flows]
   drift_share: 0.5              # derive du jeu si au moins 50 % des colonnes derivent
 
+explain:                        # explications SHAP (src/explain.py)
+  n_global: 60                  # lignes de test expliquees (~2 s par ligne : arbres tres profonds)
+  seed: 0
+
 quality:                        # regle de qualite du workflow Prefect
   max_test_mape: 11.0           # erreur moyenne maximale acceptee sur juin (%)

@@ -768,3 +768,86 @@ tetouan-api-7997895985-sfnzz   1/1     Running   0          7m
 - Pendant ce temps, l'autre réplique (`sfnzz`) continuait de servir : le service n'a jamais été
   totalement indisponible. C'est la différence avec le TP 6, où l'arrêt du serveur H2O faisait
   tomber le service : ici, la panne d'un conteneur est réparée sans intervention.
+
+## Partie 7 (suite) — Explicabilité (SHAP, `src/explain.py`)
+
+Modèle expliqué : `tetouan-power-zone1` version 4 (forêt), TreeExplainer (exact pour les arbres).
+Les 3 codages de l'heure (`hour`, `hour_sin`, `hour_cos`) sont additionnés en une variable
+« heure » dans les tableaux. Une explication prend environ 2 s (arbres très profonds) : la vue
+globale porte sur 60 lignes de juillet (paramètre `explain.n_global`).
+
+### Explications locales : le pic et le creux de juillet
+
+```
+--- pic : 2017-07-24 20:10:00  (29.1 C, reel 51540 kW)
+moyenne du modele   :     31894 kW
+   heure                     +11239 kW
+   general_diffuse_flows       +794 kW
+   temperature                 +742 kW
+   humidity                    +368 kW
+   dayofweek                   +123 kW
+   wind_speed                   +77 kW
+   diffuse_flows                -33 kW
+   is_weekend                   +18 kW
+base + contributions :     45222 kW = prevision 45222 kW
+--- creux : 2017-07-01 06:10:00  (19.7 C, reel 20304 kW)
+moyenne du modele   :     31894 kW
+   heure                     -11411 kW
+   temperature                 +869 kW
+   general_diffuse_flows       +280 kW
+   dayofweek                   +272 kW
+   wind_speed                  -124 kW
+   diffuse_flows               -121 kW
+   is_weekend                   -11 kW
+   humidity                      -2 kW
+base + contributions :     21645 kW = prevision 21645 kW
+```
+
+- **Propriété d'efficacité vérifiée** dans les deux cas : moyenne du modèle (31 894 kW) + somme
+  des contributions = prévision exacte (45 222 kW et 21 645 kW).
+- **Pic du lundi 24 juillet à 20 h 10** (consommation réelle record de 51 540 kW) : l'heure de la
+  soirée explique à elle seule +11 239 kW ; la météo n'ajoute qu'environ +2 000 kW (rayonnement,
+  29 °C, air sec). Le modèle prévoit 45 222 kW : il **sous-estime ce pic exceptionnel de 12 %**
+  (−6 318 kW) ; les records sont difficiles à prévoir avec seulement la météo et l'heure.
+- **Creux du 1er juillet à 6 h 10** : l'heure du petit matin retire −11 411 kW ; la température,
+  déjà de 19,7 °C à l'aube, remonte un peu la prévision (+869 kW). Prévision 21 645 kW pour
+  20 304 kW réels (+7 %).
+- Phrase pour un gestionnaire du réseau : « Le 24 juillet à 20 h, la forte consommation s'explique
+  surtout par l'heure du pic du soir ; la chaleur et l'ensoleillement de la journée l'augmentent
+  encore d'environ 2 000 kW. »
+
+### Importance globale (60 lignes de juillet, 42 s)
+
+```
+   heure                     6336 kW  (70%)
+   temperature                901 kW  (10%)
+   general_diffuse_flows      747 kW  (8%)
+   humidity                   337 kW  (4%)
+   dayofweek                  334 kW  (4%)
+   diffuse_flows              227 kW  (3%)
+   wind_speed                 125 kW  (1%)
+   is_weekend                  16 kW  (0%)
+```
+
+- **L'heure de la journée explique 70 %** des écarts à la moyenne : la consommation de la zone 1
+  suit avant tout le rythme quotidien (creux à l'aube, pic du soir).
+- La **température arrive en 2e position (10 %)**, devant le rayonnement (8 %) ; le week-end
+  n'a presque aucun effet en été.
+- Lien avec la dérive : à l'intérieur de juillet, la température ne déplace la prévision que d'un
+  à trois milliers de kW ; mais d'une saison à l'autre, c'est elle qui change le plus (15 °C → 26 °C,
+  partie 7), et le modèle n'avait jamais vu ces valeurs : c'est pourquoi la dérive dégrade la
+  précision alors que la température ne « pèse » que 10 %.
+
+### Effet de la température selon l'heure (`reports/shap_temperature.png`)
+
+- Les contributions les plus fortes de la température (+1 500 à +3 000 kW) apparaissent **la nuit
+  et tôt le matin** (couleurs claires, 22-25 °C) : une nuit chaude fait consommer davantage
+  (climatisation, ventilation), alors qu'habituellement la nuit est fraîche.
+- En journée, l'effet est plus dispersé (de −1 700 à +1 700 kW) : l'heure et le rayonnement
+  portent déjà l'essentiel du signal, et la température s'y ajoute de façon variable.
+- Au-delà de 32 °C, la contribution reste modérée (+200 à +800 kW) : avec seulement janvier-juin à
+  l'entraînement, le modèle a vu très peu de journées aussi chaudes et ne sait pas extrapoler
+  (un modèle à arbres reste plat au-delà des valeurs connues).
+
+Images : `reports/shap_pic.png` (cascade du pic), `reports/shap_global.png` (beeswarm),
+`reports/shap_temperature.png` (dépendance). Résultats : `reports/shap.json`.

@@ -1,0 +1,62 @@
+{
+  "modele": "tetouan-power-zone1 version 4",
+  "cas": {
+    "pic": {
+      "horodatage": "2017-07-24 20:10:00",
+      "temperature": 29.13,
+      "reel_kw": 51540.19934,
+      "prevision_kw": 45222.1,
+      "base_kw": 31894.0,
+      "contributions_kw": {
+        "heure": 11239.0,
+        "general_diffuse_flows": 794.2,
+        "temperature": 742.3,
+        "humidity": 368.0,
+        "dayofweek": 123.3,
+        "wind_speed": 77.0,
+        "diffuse_flows": -33.2,
+        "is_weekend": 17.7
+      }
+    },
+    "creux": {
+      "horodatage": "2017-07-01 06:10:00",
+      "temperature": 19.74,
+      "reel_kw": 20303.52159,
+      "prevision_kw": 21644.9,
+      "base_kw": 31894.0,
+      "contributions_kw": {
+        "heure": -11411.2,
+        "temperature": 868.6,
+        "general_diffuse_flows": 279.7,
+        "dayofweek": 272.2,
+        "wind_speed": -124.4,
+        "diffuse_flows": -120.8,
+        "is_weekend": -11.0,
+        "humidity": -2.4
+      }
+    }
+  },
+  "global": {
+    "n_lignes": 60,
+    "importance_kw": {
+      "heure": 6336.5,
+      "temperature": 901.1,
+      "general_diffuse_flows": 746.7,
+      "humidity": 337.2,
+      "dayofweek": 334.4,
+      "diffuse_flows": 226.6,
+      "wind_speed": 124.7,
+      "is_weekend": 16.0
+    },
+    "part": {
+      "heure": 0.702,
+      "temperature": 0.1,
+      "general_diffuse_flows": 0.083,
+      "humidity": 0.037,
+      "dayofweek": 0.037,
+      "diffuse_flows": 0.025,
+      "wind_speed": 0.014,
+      "is_weekend": 0.002
+    }
+  }
+}

@@ -108,7 +108,8 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
 
 ### 7. Suivi prod — Evidently + SHAP (TP 8)
 - [x] `monitoring/drift.py` : rapport Evidently référence vs juin et vs été (HTML + image PNG)
-- [ ] `src/explain.py` : explication SHAP des prévisions
+- [x] `src/explain.py` : explication SHAP des prévisions (pic et creux de juillet, importance
+      globale, effet de la température)
 - [x] Alerte de dérive → réentraînement (`flows/drift_retrain.py`)
 - [ ] (bonus) métriques du service exposées à Prometheus
 - [ ] (bonus) tableau de bord Grafana : prévision, erreur, dérive
