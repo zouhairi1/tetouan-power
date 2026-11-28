@@ -214,3 +214,133 @@ prevision de controle (1er juin 00:00) : 34043.7 kW, reel : 38145.7 kW
 - Prévision de contrôle pour le 1er juin à minuit : 34 044 kW contre 38 146 kW réels ; l'écart
   correspond au pic nocturne de Ramadan déjà observé.
 - Capture : `images_report/model_registry.png`.
+
+## Partie 4 — Pipelines (Prefect)
+
+### Workflow de réentraînement (`flows/retrain.py`)
+
+Flow `reentrainement-tetouan`, 5 tâches observables : `donnees` (`dvc repro` : préparation +
+46 contrôles, 2 réessais) → `entrainer` (`src/train.py`) → `controler` (règle de qualité :
+battre la baseline et MAPE juin ≤ 11 %, seuil dans `params.yaml`) → `promouvoir`
+(`src/register.py`, alias `production`) → `notifier`.
+
+Problème rencontré : lancé par Prefect, `src/train.py` plantait avec
+`UnicodeEncodeError: 'charmap' codec can't encode character '\U0001f3c3'` : sous Windows, la sortie
+d'un sous-processus redirigée est en cp1252 et MLflow y écrit un emoji. Correction : le flow lance
+les commandes en UTF-8 (`PYTHONUTF8=1`, `PYTHONIOENCODING=utf-8`).
+
+```
+Flow run 'benign-magpie' - Beginning flow run 'benign-magpie' for flow 'reentrainement-tetouan'
+Task run 'donnees-056' - validation : 46 controles, 0 echec(s)
+Task run 'entrainer-641' - foret 3504.3 / 4038.1 ; flaml 3906.8 / 4047.3 (MAE test / prod)
+Task run 'controler-b51' - foret : MAE 3504.3 kW < baseline 4435.9 kW et MAPE 9.81 % <= 11.0 % : modele accepte
+Task run 'promouvoir-aa0' - enregistre : tetouan-power-zone1 version 2, alias 'production'
+Task run 'notifier-52b' - NOTIFICATION equipe : modele foret en production, MAE juin 3504.3 kW, MAPE 9.81 %
+Flow run 'benign-magpie' - Finished in state Completed()
+```
+
+- Toute la chaîne (données → modèle en production) tourne en une commande, en environ 80 s.
+- Grâce à la graine fixe, le réentraînement redonne exactement le même modèle (MAE 3 504,3 kW) ;
+  chaque réentraînement crée pourtant une nouvelle version traçable dans le registre (version 2).
+- Capture : `images_report/perfect.png` (graphe des 5 tâches du run `benign-magpie`).
+
+### Déploiement planifié et worker
+
+```powershell
+prefect --no-prompt deploy flows/retrain.py:reentrainement `
+  --name tetouan-hebdomadaire --pool pool-tetouan --cron "0 6 * * 1"
+prefect worker start --pool pool-tetouan
+```
+
+- Déploiement `reentrainement-tetouan/tetouan-hebdomadaire`, pool `pool-tetouan`, statut
+  **Ready**, planification « At 06:00 AM, only on Monday » ; prochaine exécution automatique :
+  `vehement-avocet`, lundi 30/11/2026 à 06:00. Identifiant du déploiement :
+  `c1af317d-a34b-4edb-ad72-6645a6e54dfc`.
+- Le worker (`ProcessWorker 65fad2ca…`) exécute les runs planifiés ; il a créé lui-même le pool
+  `pool-tetouan` (type process).
+- Exécution déclenchée depuis l'interface (Run → Quick run), sans aucune commande :
+
+```
+Worker 'ProcessWorker 65fad2ca-...' submitting flow run '96723274-...'
+Flow run 'crystal-seagull' - Executing deployment step: set_working_directory
+Flow run 'crystal-seagull' - Beginning flow run 'crystal-seagull' for flow 'reentrainement-tetouan'
+Task run 'donnees-453' - validation : 46 controles, 0 echec(s)
+Task run 'controler-d96' - foret : MAE 3504.3 kW < baseline 4435.9 kW et MAPE 9.81 % <= 11.0 % : modele accepte
+Task run 'promouvoir-f00' - enregistre : tetouan-power-zone1 version 3, alias 'production'
+Task run 'notifier-407' - NOTIFICATION equipe : modele foret en production, MAE juin 3504.3 kW, MAPE 9.81 %
+Flow run 'crystal-seagull' - Finished in state Completed()
+```
+
+- Run `crystal-seagull` : Completed, 5 tâches, 1 min 18 s. Le modèle en production passe en
+  version 3 (même forêt, nouvelle version traçable).
+- Dans la sortie du worker, l'emoji de MLflow s'affiche `\U0001f3c3` au lieu de planter : la
+  correction UTF-8 fonctionne aussi quand c'est le worker qui exécute le flow.
+- Le serveur Prefect montre aussi l'ancien déploiement du TP 7 (`reentrainement-fraude`,
+  `pool-tp`) : on distingue les deux par le nom du flow et du pool.
+- Capture : `images_report/prefect_deployment.png` (page du déploiement, planification et run
+  vert).
+
+## Partie 7 — Suivi en production
+
+### Dérive des données (`monitoring/drift.py`, Evidently 0.7)
+
+Référence : entraînement (janvier-mai). Variables surveillées : les 5 variables météo (le
+calendrier a toujours la même distribution). Méthode Evidently : distance de Wasserstein
+normalisée, dérive d'une variable si score ≥ 0,1 ; dérive du jeu si ≥ 50 % des variables dérivent
+(`params.yaml`, section `monitoring`). Sorties : rapport interactif
+`monitoring/drift_<periode>.html`, image `reports/drift_<periode>.png`, résultat
+`reports/drift_<periode>.json` (lu par Prefect).
+
+Deux formats pour le même résultat :
+
+| Fichier | Contenu | Usage |
+|---|---|---|
+| `monitoring/drift_test.html`, `monitoring/drift_prod.html` | rapport Evidently interactif (zoom, survol, détail par variable) | exploration, à ouvrir dans un navigateur |
+| `reports/drift_test.png`, `reports/drift_prod.png` | même comparaison en image fixe : distributions entraînement vs période, score et verdict par variable | présentation (diapositives), enregistrée directement dans le dépôt |
+
+Le fichier `drift_prod.png` montre la même chose que `drift_prod.html` (mêmes données, mêmes
+scores, même verdict) ; le HTML ajoute seulement l'interactivité et les détails d'Evidently.
+
+Juin (test) :
+
+```
+variable                moy. ref moy. test    score  seuil  derive
+temperature                 15.4      22.1    1.582   0.10  OUI
+humidity                    70.0      68.6    0.098   0.10  non
+wind_speed                   1.1       1.6    0.258   0.10  OUI
+general_diffuse_flows      169.6     279.6    0.430   0.10  OUI
+diffuse_flows               92.4     103.8    0.107   0.10  OUI
+4/5 variables en derive (80%) -> DERIVE DETECTEE : reentrainement conseille
+```
+
+Été (production simulée) :
+
+```
+variable                moy. ref moy. prod    score  seuil  derive
+temperature                 15.4      26.5    2.595   0.10  OUI
+humidity                    70.0      61.8    0.586   0.10  OUI
+wind_speed                   1.1       4.6    1.801   0.10  OUI
+general_diffuse_flows      169.6     260.9    0.359   0.10  OUI
+diffuse_flows               92.4      71.3    0.202   0.10  OUI
+5/5 variables en derive (100%) -> DERIVE DETECTEE : reentrainement conseille
+```
+
+Lecture :
+- La dérive est **progressive** : 4 variables sur 5 dérivent dès juin, toutes en été.
+- **La température est la plus touchée** : score 1,58 en juin puis 2,60 en été (moyenne
+  15,4 → 26,5 °C) ; c'est elle qui fait monter la consommation (climatisation).
+- Le **vent** change aussi fortement en été (moyenne 1,1 → 4,6 m/s, score 1,80), et l'humidité
+  baisse (70 → 62 %) : l'été de Tétouan est plus sec et plus venteux que l'hiver-printemps.
+- Lien avec les performances : c'est exactement sur ces périodes que l'erreur des modèles
+  augmente (MAE de la forêt +15 % en été). Evidently détecte le problème **sans attendre de
+  connaître la vraie consommation** : la dérive des entrées est un signal précoce.
+
+Images (`reports/drift_test.png`, `reports/drift_prod.png`, copiées dans `images_report/`) :
+- **Température** : en été, les deux distributions sont presque disjointes (entraînement centré
+  sur 15 °C, été sur 25-27 °C, jusqu'à 40 °C) : le modèle n'a quasiment jamais vu ces valeurs.
+- **Vent** : le capteur ne prend en pratique que deux niveaux (≈ 0,1 et ≈ 4,9 m/s). En hiver-printemps
+  la valeur basse domine ; en été c'est presque toujours la valeur haute, d'où le score élevé.
+- **Humidité** : stable en juin (score 0,10, juste sous le seuil : verdict « stable » en vert),
+  plus sèche en été.
+- **Rayonnement** (deux variables) : plus de valeurs élevées en été (journées plus longues et plus
+  ensoleillées).

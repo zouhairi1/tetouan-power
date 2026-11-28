@@ -1,5 +1,5 @@
 {
-  "run_id": "07c60f2f9c6845118e5638a35b8c063a",
+  "run_id": "6ddbef3fb61b4231bbcd9ba2fcc8beae",
   "modele": "FLAML (lgbm)",
   "flaml_max_iter": 30,
   "flaml_metric": "mae",
@@ -12,7 +12,7 @@
   "hp_colsample_bytree": 0.871435071208942,
   "hp_reg_alpha": 0.0009765625,
   "hp_reg_lambda": 3.6390935988249353,
-  "duree_entrainement_s": 17.1,
+  "duree_entrainement_s": 20.4,
   "test_mae": 3906.8,
   "test_rmse": 5276.8,
   "test_r2": 0.4798,

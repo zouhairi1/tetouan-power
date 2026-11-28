@@ -2,7 +2,10 @@
 et lui donne l'alias "production".
 
 Lancer depuis le dossier tetouan-power : python src/register.py
+Ou, pour enregistrer un run precis (utilise par le flow de derive) : python src/register.py <run_id>
 """
+import sys
+
 import mlflow
 from mlflow import MlflowClient
 
@@ -21,6 +24,16 @@ for r in runs:
     print(f"   {r.info.run_name:6s} {r.data.metrics['test_mae']:8.1f}   run {r.info.run_id}")
 
 meilleur = runs[0]
+if len(sys.argv) > 1:                                    # run impose (fenetre d'entrainement changee :
+    meilleur = client.get_run(sys.argv[1])               # les MAE d'autres periodes ne se comparent pas)
+    print(f"run impose : {meilleur.info.run_name} {sys.argv[1]}")
+try:                                                     # deja en production ? on ne reenregistre pas
+    actuel = client.get_model_version_by_alias(NOM_MODELE, "production")
+    if actuel.run_id == meilleur.info.run_id:
+        print(f"\ndeja en production : {NOM_MODELE} version {actuel.version} (run {actuel.run_id})")
+        raise SystemExit(0)
+except mlflow.exceptions.MlflowException:
+    pass                                                 # pas encore de modele en production
 version = mlflow.register_model(f"runs:/{meilleur.info.run_id}/model", NOM_MODELE)
 client.set_registered_model_alias(NOM_MODELE, "production", version.version)
 client.set_model_version_tag(NOM_MODELE, version.version, "test_mae", meilleur.data.metrics["test_mae"])
@@ -34,5 +47,5 @@ modele = mlflow.pyfunc.load_model(f"models:/{NOM_MODELE}@production")
 import pandas as pd
 exemple = pd.read_csv("data/prepared/test.csv").head(1)
 from commun import FEATURES
-print("prevision de controle (1er juin 00:00) :", round(float(modele.predict(exemple[FEATURES])[0]), 1),
+print(f"prevision de controle ({exemple['datetime'].iloc[0]}) :", round(float(modele.predict(exemple[FEATURES])[0]), 1),
       "kW, reel :", round(float(exemple['zone1'].iloc[0]), 1), "kW")

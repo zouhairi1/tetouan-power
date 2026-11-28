@@ -1,9 +1,9 @@
 {
-  "run_id": "80b9b1e3bb174d25991d2bc4b28006d6",
+  "run_id": "bdce053561814e0395e9a25f2f1829df",
   "modele": "RandomForestRegressor",
   "n_estimators": 200,
   "max_depth": 20,
-  "duree_entrainement_s": 2.6,
+  "duree_entrainement_s": 2.3,
   "test_mae": 3504.3,
   "test_rmse": 4740.6,
   "test_r2": 0.5802,

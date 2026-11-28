@@ -16,6 +16,7 @@ from sklearn.ensemble import RandomForestRegressor
 from commun import CIBLE, FEATURES, charger, connecter_mlflow, graphique_semaine, metriques
 
 P = yaml.safe_load(open("params.yaml"))["train"]
+FENETRE = yaml.safe_load(open("params.yaml"))["prepare"]          # dates de decoupage utilisees
 _, X_train, y_train = charger("train")
 
 
@@ -41,7 +42,8 @@ def entrainer(nom, fabrique):
         debut = time.perf_counter()
         modele, params = fabrique()
         duree = time.perf_counter() - debut
-        mlflow.log_params({**params, "cible": CIBLE, "train": "janvier-mai", "seed": P["seed"]})
+        mlflow.log_params({**params, "cible": CIBLE, "train_end": FENETRE["train_end"],
+                           "test_end": FENETRE["test_end"], "seed": P["seed"]})
         mets = {"duree_entrainement_s": round(duree, 1)}
         for partie in ["test", "prod"]:
             df, X, y = charger(partie)

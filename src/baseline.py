@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 import mlflow
+import yaml
 
 from commun import CIBLE, charger, connecter_mlflow, graphique_semaine, metriques
 
@@ -22,7 +23,9 @@ def predire(df):
 
 connecter_mlflow()
 with mlflow.start_run(run_name="baseline-moyenne-par-heure"):
-    mlflow.log_params({"modele": "moyenne par heure", "cible": CIBLE, "train": "janvier-mai"})
+    fenetre = yaml.safe_load(open("params.yaml"))["prepare"]
+    mlflow.log_params({"modele": "moyenne par heure", "cible": CIBLE,
+                       "train_end": fenetre["train_end"], "test_end": fenetre["test_end"]})
     mets = {}
     for partie in ["test", "prod"]:
         df, _, y = charger(partie)

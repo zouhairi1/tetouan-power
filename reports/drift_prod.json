@@ -1,0 +1,38 @@
+{
+  "periode": "prod",
+  "derive": true,
+  "part_derive": 1.0,
+  "nb_colonnes_derive": 5,
+  "colonnes": {
+    "temperature": {
+      "methode": "Wasserstein distance (normed)",
+      "seuil": 0.1,
+      "score": 2.5946,
+      "derive": true
+    },
+    "humidity": {
+      "methode": "Wasserstein distance (normed)",
+      "seuil": 0.1,
+      "score": 0.5855,
+      "derive": true
+    },
+    "wind_speed": {
+      "methode": "Wasserstein distance (normed)",
+      "seuil": 0.1,
+      "score": 1.8007,
+      "derive": true
+    },
+    "general_diffuse_flows": {
+      "methode": "Wasserstein distance (normed)",
+      "seuil": 0.1,
+      "score": 0.359,
+      "derive": true
+    },
+    "diffuse_flows": {
+      "methode": "Wasserstein distance (normed)",
+      "seuil": 0.1,
+      "score": 0.2018,
+      "derive": true
+    }
+  }
+}

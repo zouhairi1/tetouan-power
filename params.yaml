@@ -10,3 +10,10 @@ train:
   rf_max_depth: 20
   flaml_max_iter: 30            # FLAML : budget en nombre d'essais (reproductible), pas en secondes
   flaml_metric: mae
+
+monitoring:                     # surveillance de la derive (Evidently)
+  columns: [temperature, humidity, wind_speed, general_diffuse_flows, diffuse_flows]
+  drift_share: 0.5              # derive du jeu si au moins 50 % des colonnes derivent
+
+quality:                        # regle de qualite du workflow Prefect
+  max_test_mape: 11.0           # erreur moyenne maximale acceptee sur juin (%)

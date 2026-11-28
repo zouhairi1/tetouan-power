@@ -72,9 +72,11 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
 - [x] Meilleur modèle enregistré dans le registre, alias `production` — `src/register.py`
 
 ### 4. Pipelines — Prefect (TP 7)
-- [ ] `flows/retrain.py` : valider → entraîner → règle de qualité → promouvoir
-- [ ] Déploiement planifié (cron hebdomadaire) + worker
-- [ ] Réentraînement déclenché par la dérive
+- [x] `flows/retrain.py` : valider → entraîner → règle de qualité → promouvoir
+      (règle : battre la baseline et MAPE juin ≤ 11 %, dans `params.yaml`)
+- [x] Déploiement planifié (cron hebdomadaire) + worker — pool `pool-tetouan`, déploiement `tetouan-hebdomadaire`
+- [ ] Réentraînement déclenché par la dérive — `flows/drift_retrain.py` (fenêtre élargie,
+      règle champion / challenger)
 
 ### 5. Packaging — Docker (TP 9, 10)
 - [ ] `Dockerfile` + `.dockerignore` (exclut `.env`, `certs`, `tests`)
@@ -101,7 +103,7 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
 - [ ] 8 · Journal sans données sensibles (id, version, prévision, durée)
 
 ### 7. Suivi prod — Evidently + SHAP (TP 8)
-- [ ] `monitoring/drift.py` : rapport Evidently référence vs été
+- [x] `monitoring/drift.py` : rapport Evidently référence vs juin et vs été (HTML + image PNG)
 - [ ] `src/explain.py` : explication SHAP des prévisions
 - [ ] Alerte de dérive → réentraînement
 - [ ] (bonus) métriques du service exposées à Prometheus
