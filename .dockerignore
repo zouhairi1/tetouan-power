@@ -1,0 +1,16 @@
+.venv
+.env
+certs
+.git
+.dvc
+data
+mlartifacts
+mlflow.db
+monitoring
+reports
+images_report
+flows
+src
+tests
+**/__pycache__
+.pytest_cache

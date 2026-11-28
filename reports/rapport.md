@@ -564,7 +564,207 @@ Lecture :
   donnée est prouvé par les tests automatiques (`test_temperature_hors_bornes`).
 - **Secrets** : la clé n'apparaît dans aucun fichier de code, et `.env` / `certs` sont ignorés par
   Git.
+- **Journal (pratique 8)** : lignes réellement écrites par l'API pour une prévision réussie et
+  pour une erreur interne provoquée :
+
+  ```
+  INFO prevision id=472f96ef version=4 kw=33823 duree_ms=99.9
+  ERROR erreur id=b13455c7 AttributeError
+  donnees sensibles trouvees dans le journal : aucune
+  ```
+
+  Le journal contient l'identifiant de requête, la version, la prévision et la durée ; ni la clé,
+  ni la date, ni les mesures météo envoyées. En cas d'erreur, seul le type d'erreur est journalisé
+  côté serveur, et le client reçoit le même identifiant (`id_requete`) pour signaler le problème.
 - Problème rencontré : `curl` de Windows (Schannel) refusait le certificat local
   (`CERT_TRUST_REVOCATION_STATUS_UNKNOWN`) car il tente une vérification de révocation en ligne,
   impossible pour un certificat local ; option `--ssl-no-revoke` (le certificat reste vérifié avec
   `--cacert`).
+
+## Partie 5 — Packaging (Docker)
+
+Fichiers : `Dockerfile` (Python 3.11 slim, bibliothèques d'abord puis code et modèle, utilisateur
+non root `app`, aucune clé dans l'image), `.dockerignore` (exclut `.env`, `certs`, `.venv`,
+`data`, `mlflow.db`, `tests`…), `requirements-api.txt` (seulement les 7 bibliothèques du service,
+aux versions exactes de l'entraînement : scikit-learn 1.9.1, pandas 3.0.6, numpy 2.4.6,
+FastAPI 0.150.0, uvicorn 0.54.0, joblib 1.6.0, pydantic 2.14.4).
+
+Problème rencontré : `docker build` ne produisait **aucune sortie**. Cause : un fichier vide nommé
+`docker` (0 octet, sans extension, créé le 02/03/2026) dans `C:\WINDOWS\system32` ; PowerShell le
+trouve avant le vrai `docker.exe` et « ouvre » ce fichier vide. Contournement : taper
+`docker.exe` (ou supprimer ce fichier en administrateur).
+
+### Construction de l'image
+
+```
+docker.exe build -t tetouan-power:1.0 .
+[+] Building 497.6s (12/12) FINISHED
+ => [1/7] FROM docker.io/library/python:3.11-slim                       12.7s
+ => [internal] load build context  transferring context: 92.00MB        4.8s
+ => [4/7] RUN pip install --no-cache-dir -r requirements-api.txt        450.3s
+ => [5/7] COPY api/ ./api/                                               0.3s
+ => [6/7] COPY models/model.pkl models/model_info.json ./models/         2.1s
+ => [7/7] RUN useradd --create-home app                                  0.8s
+ => => naming to docker.io/library/tetouan-power:1.0
+
+docker.exe images tetouan-power
+IMAGE               ID             DISK USAGE   CONTENT SIZE
+tetouan-power:1.0   ee0fc87fda2a        886MB          251MB
+```
+
+- Image `tetouan-power:1.0` : 886 Mo sur le disque, 251 Mo compressés (taille à transférer vers un
+  registre).
+- Contexte envoyé à Docker : 92 Mo, c'est-à-dire presque uniquement le modèle compressé : le
+  `.dockerignore` a bien écarté les données, l'environnement virtuel et la base MLflow.
+- L'installation des bibliothèques prend 7 min 30 la première fois (scikit-learn, pandas, numpy) ;
+  grâce à l'ordre des couches, une nouvelle version du code ou du modèle ne la refait pas : seules
+  les étapes 5 à 7 sont rejouées (quelques secondes).
+
+### Aucun secret dans l'image (pratique 3)
+
+```
+docker.exe history --no-trunc tetouan-power:1.0 | Select-String API_KEY
+(aucune ligne)
+docker.exe run --rm tetouan-power:1.0 printenv API_KEY
+(aucune valeur ; Docker affiche seulement "Debug this container error with Gordon")
+```
+
+- Aucune couche de l'image ne contient `API_KEY` (contrairement au `Dockerfile.mauvais` du TP 10,
+  où `docker history` révélait la clé).
+- Dans un conteneur lancé sans `--env-file`, la variable n'existe pas : `printenv` ne renvoie rien
+  et sort avec le code 1, ce que Docker signale comme une « erreur du conteneur ». C'est le résultat
+  attendu : la clé n'est fournie qu'au lancement.
+
+### Conteneur en marche
+
+```
+docker.exe run -d --name tetouan-api -p 8081:8000 --env-file .env tetouan-power:1.0
+83610f3022af7d593b87f58c33f2fbeb8337824dac375f542c44abcdfe30343b
+
+docker.exe ps --filter name=tetouan-api
+CONTAINER ID   IMAGE               COMMAND                  STATUS          PORTS                    NAMES
+83610f3022af   tetouan-power:1.0   "uvicorn api.main:ap…"   Up 14 seconds   0.0.0.0:8081->8000/tcp   tetouan-api
+
+curl.exe -s http://localhost:8081/health
+{"statut":"ok","modele_charge":true}
+
+curl.exe -s -X POST http://localhost:8081/v1/predict ... -H "X-API-Key: $CLE"
+{"consommation_kw":33823.2,"zone":"zone1","version_modele":"4","id_requete":"f7ae1424"}
+```
+
+- Le conteneur démarre, charge le modèle et répond sur le port 8081 de la machine (port 8000 dans
+  le conteneur).
+- La clé est fournie **au lancement** (`--env-file .env`) et non dans l'image.
+- **Même prévision au kW près (33 823,2 kW)** que l'API lancée directement sous Windows : grâce aux
+  versions figées de `requirements-api.txt`, le modèle se comporte à l'identique dans l'image
+  Linux. C'est la reproductibilité que l'on attend du packaging.
+
+### Conteneur sans privilèges (pratique 7) et journal
+
+```
+docker.exe exec tetouan-api whoami
+app
+docker.exe exec tetouan-api touch models/modele_pirate.pkl
+touch: cannot touch 'models/modele_pirate.pkl': Permission denied
+docker.exe logs tetouan-api --tail 5
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     172.17.0.1:39012 - "GET /health HTTP/1.1" 200 OK
+2026-11-28 16:50:45,551 INFO prevision id=f7ae1424 version=4 kw=33823 duree_ms=48.9
+INFO:     172.17.0.1:46682 - "POST /v1/predict HTTP/1.1" 200 OK
+```
+
+- Le service tourne avec l'utilisateur ordinaire `app`, pas `root` (lignes `useradd` et
+  `USER app` du `Dockerfile`).
+- Un attaquant qui prendrait la main dans le conteneur ne pourrait pas déposer un faux modèle à
+  côté du vrai : **Permission denied**. Le modèle de production ne peut pas être remplacé depuis
+  l'intérieur du conteneur.
+- Le journal du conteneur montre la prévision (`id=f7ae1424`, la même que la réponse reçue par le
+  client) avec sa version, sa valeur et sa durée (48,9 ms, cohérent avec la mesure de 50 ms), sans
+  aucune donnée envoyée par le client ni la clé.
+- Bilan : les **8 pratiques de sécurité du TP 10** sont en place dans le service conteneurisé.
+
+## Partie 8 — Infra (Kubernetes avec kind)
+
+Manifestes : `k8s/deployment.yaml` (2 répliques ; clé lue dans un Secret Kubernetes ;
+`runAsNonRoot` + `runAsUser: 1000` ; ressources 512 Mi réservés / 1 Gi maximum ; sonde de
+disponibilité et sonde de vie sur `/health`) et `k8s/service.yaml` (adresse stable, port 80 →
+8000, répartition des requêtes entre les répliques).
+
+```
+kind create cluster --name tetouan
+ ✓ Ensuring node image (kindest/node:v1.37.0)
+ ✓ Preparing nodes  ✓ Writing configuration  ✓ Starting control-plane
+ ✓ Installing CNI   ✓ Installing StorageClass
+Set kubectl context to "kind-tetouan"
+
+kind load docker-image tetouan-power:1.0 --name tetouan
+Image: "tetouan-power:1.0" ... not yet present on node "tetouan-control-plane", loading...
+
+kubectl create secret generic tetouan-api-key --from-env-file=.env
+secret/tetouan-api-key created
+
+kubectl apply -f k8s/
+deployment.apps/tetouan-api created
+service/tetouan-api created
+
+kubectl get pods -w
+NAME                           READY   STATUS    RESTARTS   AGE
+tetouan-api-7997895985-4l9lp   1/1     Running   0          18s
+tetouan-api-7997895985-sfnzz   1/1     Running   0          18s
+```
+
+- Cluster local `tetouan` (Kubernetes v1.37 dans Docker), distinct d'un ancien cluster kind déjà
+  présent sur le poste.
+- L'image est chargée directement dans le nœud (`imagePullPolicy: IfNotPresent`) : pas besoin de
+  registre en ligne.
+- La clé d'API passe du fichier `.env` à un **Secret Kubernetes** : elle n'apparaît dans aucun
+  manifeste versionné.
+- Les **2 répliques** sont prêtes (`1/1 Running`) en 18 s : la sonde de disponibilité n'a laissé
+  passer le trafic qu'une fois le modèle chargé.
+
+### Tests dans le cluster
+
+Prévision via le Service (tunnel `kubectl port-forward service/tetouan-api 8082:80`) :
+
+```
+curl.exe -s -X POST http://localhost:8082/v1/predict ... -H "X-API-Key: $CLE"
+{"consommation_kw":33823.2,"zone":"zone1","version_modele":"4","id_requete":"c1babad9"}
+```
+
+Répartition de la charge : 100 requêtes envoyées depuis l'intérieur du cluster vers l'adresse du
+Service (`http://tetouan-api`), comme le ferait un autre service interne :
+
+```
+reponses : {200: 100}
+pod/tetouan-api-7997895985-4l9lp : 49 previsions
+pod/tetouan-api-7997895985-sfnzz : 52 previsions
+```
+
+- Même prévision (33 823,2 kW) sous Windows, dans Docker et dans Kubernetes.
+- Les 100 requêtes ont réussi et **le Service les a réparties à peu près à moitié** entre les deux
+  répliques (49 et 52 ; le total de 101 inclut la requête du tunnel). C'est la montée en charge
+  que `--workers 2` ne permettait pas sous Windows (partie 6) : chaque réplique ajoutée sert sa
+  part du trafic.
+
+Auto-réparation : un pod est supprimé à la main, comme s'il était tombé en panne.
+
+```
+kubectl delete (kubectl get pods -o name | Select-Object -First 1)
+pod "tetouan-api-7997895985-4l9lp" deleted from default namespace
+
+kubectl get pods            (immediatement)
+NAME                           READY   STATUS    RESTARTS   AGE
+tetouan-api-7997895985-rpfxr   1/1     Running   0          12s
+tetouan-api-7997895985-sfnzz   1/1     Running   0          6m23s
+
+kubectl get pods            (40 s plus tard)
+tetouan-api-7997895985-rpfxr   1/1     Running   0          49s
+tetouan-api-7997895985-sfnzz   1/1     Running   0          7m
+```
+
+- Kubernetes a **recréé automatiquement** un nouveau pod (`rpfxr`) pour revenir aux 2 répliques
+  demandées ; il était prêt en 12 s.
+- Pendant ce temps, l'autre réplique (`sfnzz`) continuait de servir : le service n'a jamais été
+  totalement indisponible. C'est la différence avec le TP 6, où l'arrêt du serveur H2O faisait
+  tomber le service : ici, la panne d'un conteneur est réparée sans intervention.

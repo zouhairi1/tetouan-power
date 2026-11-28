@@ -1,0 +1,11 @@
+# Service : une adresse stable devant les repliques ; Kubernetes repartit les requetes entre elles.
+apiVersion: v1
+kind: Service
+metadata:
+  name: tetouan-api
+spec:
+  selector:
+    app: tetouan-api
+  ports:
+    - port: 80                                  # port du Service dans le cluster
+      targetPort: 8000                          # port du conteneur

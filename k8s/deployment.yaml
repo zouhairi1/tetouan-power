@@ -1,0 +1,53 @@
+# Deploiement de l'API Tetouan Power sur Kubernetes (TP 9) : 2 repliques du meme conteneur.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tetouan-api
+  labels:
+    app: tetouan-api
+spec:
+  replicas: 2                                   # deux copies du service : si une tombe, l'autre repond
+  selector:
+    matchLabels:
+      app: tetouan-api
+  template:
+    metadata:
+      labels:
+        app: tetouan-api
+    spec:
+      securityContext:
+        runAsNonRoot: true                      # pratique 7 : Kubernetes refuse un conteneur root
+        runAsUser: 1000                         # uid de l'utilisateur "app" (un nom ne suffit pas a la verification)
+      containers:
+        - name: api
+          image: tetouan-power:1.0
+          imagePullPolicy: IfNotPresent         # image chargee dans kind, pas de registre en ligne
+          ports:
+            - containerPort: 8000
+          env:
+            - name: API_KEY                     # pratique 3 : la cle vient d'un Secret Kubernetes
+              valueFrom:
+                secretKeyRef:
+                  name: tetouan-api-key
+                  key: API_KEY
+            - name: LIMITE_PAR_MINUTE
+              value: "600"
+          resources:
+            requests:                           # ce que le pod reserve
+              cpu: "250m"
+              memory: "512Mi"
+            limits:                             # ce qu'il ne peut pas depasser (foret en memoire)
+              cpu: "1"
+              memory: "1Gi"
+          readinessProbe:                       # le pod ne recoit du trafic qu'une fois le modele charge
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:                        # un pod qui ne repond plus est redemarre
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 10

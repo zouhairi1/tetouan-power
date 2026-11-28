@@ -79,10 +79,11 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
       règle champion / challenger)
 
 ### 5. Packaging — Docker (TP 9, 10)
-- [ ] `Dockerfile` + `.dockerignore` (exclut `.env`, `certs`, `tests`)
-- [ ] Image `tetouan-power:1.0` construite et testée
-- [ ] Aucun secret dans l'image (`docker history` vide de clé) — pratique 3
-- [ ] Utilisateur non root (`USER app`) — pratique 7
+- [x] `Dockerfile` + `.dockerignore` (exclut `.env`, `certs`, `tests`) + `requirements-api.txt`
+      (seulement les bibliothèques du service, versions figées)
+- [x] Image `tetouan-power:1.0` construite et testée
+- [x] Aucun secret dans l'image (`docker history` vide de clé) — pratique 3
+- [x] Utilisateur non root (`USER app`) — pratique 7
 
 ### 6. Service — API REST FastAPI (TP 9, 10)
 - [x] `src/export_model.py` : modèle `production` du registre → `models/model.pkl` (l'API ne
@@ -102,8 +103,8 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
 - [x] 4 · Validation stricte des entrées (422 sur données piégées)
 - [x] 5 · Limite de débit par clé (429 au-delà de N requêtes/minute)
 - [x] 6 · Erreurs discrètes (pas de trace renvoyée au client)
-- [ ] 7 · Conteneur sans privilèges
-- [ ] 8 · Journal sans données sensibles (id, version, prévision, durée)
+- [x] 7 · Conteneur sans privilèges
+- [x] 8 · Journal sans données sensibles (id, version, prévision, durée)
 
 ### 7. Suivi prod — Evidently + SHAP (TP 8)
 - [x] `monitoring/drift.py` : rapport Evidently référence vs juin et vs été (HTML + image PNG)
@@ -113,8 +114,10 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
 - [ ] (bonus) tableau de bord Grafana : prévision, erreur, dérive
 
 ### 8. Infra — Kubernetes (TP 9)
-- [ ] `k8s/deployment.yaml` + `k8s/service.yaml`
-- [ ] Déploiement sur un cluster kind, 2 répliques
+- [x] `k8s/deployment.yaml` + `k8s/service.yaml` (2 répliques, clé dans un Secret, sondes `/health`,
+      utilisateur non root imposé)
+- [x] Déploiement sur un cluster kind, 2 répliques
+- [x] Tests dans le cluster : prévision via le Service, répartition entre les pods, auto-réparation
 
 ### 9. Rendu
 - [ ] Rapport `reports/rapport.md` (résultats, captures)
