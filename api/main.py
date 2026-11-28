@@ -3,27 +3,66 @@
 Construite en six etapes (TP 10) : (1) modele charge une seule fois, (2) schema d'entree avec
 types et bornes, champs inconnus refuses, (3) schema de sortie fixe, (4) routes versionnees /v1,
 (5) journal sans donnees sensibles, (6) tests dans tests/test_api.py.
-Lancer depuis le dossier tetouan-power : uvicorn api.main:app --port 8000
+Securisee selon les 8 pratiques du TP 10 : HTTPS (au lancement), cle d'API, secret lu dans
+l'environnement, validation, limite de debit, erreurs discretes, conteneur non root (Dockerfile),
+journal sans donnees sensibles.
+Lancer depuis le dossier tetouan-power :
+  uvicorn api.main:app --port 8443 --env-file .env --ssl-certfile certs/server.pem --ssl-keyfile certs/server.key
 """
 import json
 import logging
 import math
+import os
+import secrets
 import time
 import uuid
+from collections import defaultdict, deque
 from datetime import datetime
 
 import joblib
 import pandas as pd
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException, Request, Security
+from fastapi.responses import JSONResponse
+from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, ConfigDict, Field
 
 INFO = json.load(open("models/model_info.json"))
 VERSION_MODELE = str(INFO["version"])
+CLE_API = os.environ["API_KEY"]                          # pratiques 2 et 3 : secret lu dans l'environnement
+LIMITE = int(os.getenv("LIMITE_PAR_MINUTE", "60"))       # pratique 5 : requetes par minute et par cle
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 journal = logging.getLogger("tetouan-api")
 modele = joblib.load("models/model.pkl")                 # (1) charge une seule fois, au demarrage
 modele.n_jobs = 1   # une requete = 1 coeur ; le parallelisme vient des processus (--workers), pas de chaque requete
 app = FastAPI(title="API Tetouan Power - prevision de consommation (zone 1)", version=VERSION_MODELE)
+
+
+@app.exception_handler(Exception)                        # pratique 6 : erreurs discretes
+async def erreur_interne(request: Request, exc: Exception):
+    rid = uuid.uuid4().hex[:8]
+    journal.error("erreur id=%s %s", rid, type(exc).__name__)   # le detail reste dans le journal du serveur
+    return JSONResponse(status_code=500, content={"detail": "erreur interne", "id_requete": rid})
+
+
+schema_cle = APIKeyHeader(name="X-API-Key", auto_error=False)    # cle dans l'en-tete X-API-Key
+
+
+def verifier_cle(cle: str | None = Security(schema_cle)):
+    if not cle or not secrets.compare_digest(cle, CLE_API):      # comparaison a temps constant
+        raise HTTPException(status_code=401, detail="cle d'API absente ou invalide")
+    return cle
+
+
+appels = defaultdict(deque)                              # heures des derniers appels, par cle
+
+
+def limiter_debit(cle: str = Depends(verifier_cle)):
+    maintenant, fenetre = time.time(), appels[cle]
+    while fenetre and maintenant - fenetre[0] > 60:      # on oublie les appels de plus d'une minute
+        fenetre.popleft()
+    if len(fenetre) >= LIMITE:
+        raise HTTPException(status_code=429, detail="trop de requetes, reessayez dans une minute")
+    fenetre.append(maintenant)
 
 
 class Mesure(BaseModel):                                 # (2) ce que l'API accepte
@@ -54,18 +93,18 @@ def variables(m: Mesure) -> pd.DataFrame:
     return pd.DataFrame([ligne])[INFO["variables"]]
 
 
-@app.get("/health")                                      # (4) le service est-il pret ?
+@app.get("/health")                                      # (4) le service est-il pret ? (sans cle : sondes Kubernetes)
 def health():
     return {"statut": "ok", "modele_charge": modele is not None}
 
 
-@app.get("/v1/model-info")
+@app.get("/v1/model-info", dependencies=[Depends(limiter_debit)])
 def model_info():
     return {"nom": INFO["nom"], "version_modele": VERSION_MODELE, "type": INFO["type"],
             "variables_entree": list(Mesure.model_fields), "mae_test_kw": INFO["test_mae"]}
 
 
-@app.post("/v1/predict", response_model=Prevision)
+@app.post("/v1/predict", response_model=Prevision, dependencies=[Depends(limiter_debit)])
 def predict(m: Mesure):
     debut = time.perf_counter()
     kw = float(modele.predict(variables(m))[0])

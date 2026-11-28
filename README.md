@@ -96,12 +96,12 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
 - [x] Mesure de charge (`tests/charge.py`) : 1 processus vs `--workers 2` (req/s, médiane, p95)
 
 ### 6 bis. Sécurité de l'API — les 8 pratiques (TP 10)
-- [ ] 1 · HTTPS (certificat local `trustme`, `--ssl-certfile`)
-- [ ] 2 · Clé d'API forte (`X-API-Key`, `secrets.compare_digest`)
-- [ ] 3 · Secrets hors du code : clé dans `.env`, jamais commitée
-- [ ] 4 · Validation stricte des entrées (422 sur données piégées)
-- [ ] 5 · Limite de débit par clé (429 au-delà de N requêtes/minute)
-- [ ] 6 · Erreurs discrètes (pas de trace renvoyée au client)
+- [x] 1 · HTTPS (certificat local `trustme`, `--ssl-certfile`)
+- [x] 2 · Clé d'API forte (`X-API-Key`, `secrets.compare_digest`)
+- [x] 3 · Secrets hors du code : clé dans `.env`, jamais commitée
+- [x] 4 · Validation stricte des entrées (422 sur données piégées)
+- [x] 5 · Limite de débit par clé (429 au-delà de N requêtes/minute)
+- [x] 6 · Erreurs discrètes (pas de trace renvoyée au client)
 - [ ] 7 · Conteneur sans privilèges
 - [ ] 8 · Journal sans données sensibles (id, version, prévision, durée)
 

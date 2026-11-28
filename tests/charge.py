@@ -17,7 +17,8 @@ CORPS = {"horodatage": "2017-07-15T14:30:00", "temperature": 31.5, "humidity": 4
 
 def une():
     t = time.perf_counter()
-    requests.post(URL, json=CORPS, headers=H, timeout=30, verify=False).raise_for_status()
+    verif = "certs/client.pem" if URL.startswith("https") else True    # certificat local (HTTPS)
+    requests.post(URL, json=CORPS, headers=H, timeout=30, verify=verif).raise_for_status()
     return (time.perf_counter() - t) * 1000
 
 

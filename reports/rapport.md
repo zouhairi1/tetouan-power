@@ -505,3 +505,66 @@ Conclusions :
   la forêt est la plus précise (MAE juillet 3 854 kW contre 4 049 kW pour FLAML), mais elle pèse
   92 Mo compressée et coûte 50 ms par prévision. Pour un service à fort trafic, on choisirait un
   modèle plus léger (LightGBM de FLAML, forêt moins profonde) en acceptant un peu plus d'erreur.
+
+## Partie 6 bis — Sécurité de l'API (les 8 pratiques du TP 10)
+
+| # | Pratique | Mise en œuvre |
+|---|---|---|
+| 1 | HTTPS | certificat local `trustme` (`certs/`), `uvicorn --ssl-certfile/--ssl-keyfile`, port 8443 |
+| 2 | Clé d'API | en-tête `X-API-Key`, `secrets.compare_digest` (temps constant) ; `/health` reste sans clé pour les sondes |
+| 3 | Secrets hors du code | clé de 43 caractères aléatoires (`secrets.token_urlsafe(32)`) dans `.env`, lue par `os.environ`, `.env` et `certs` exclus de Git |
+| 4 | Validation | schéma `Mesure` (types, bornes, champs inconnus refusés) |
+| 5 | Limite de débit | 60 requêtes par minute et par clé, puis 429 |
+| 6 | Erreurs discrètes | gestionnaire global : `{"detail": "erreur interne", "id_requete": ...}`, détail seulement dans le journal |
+| 7 | Conteneur non root | Dockerfile (partie 5) |
+| 8 | Journal sans données | seulement id, version, kW et durée |
+
+Lancement : `uvicorn api.main:app --port 8443 --env-file .env --ssl-certfile certs/server.pem --ssl-keyfile certs/server.key`
+
+Tests automatiques (10, dont 4 de sécurité : sans clé, mauvaise clé, limite de débit, erreur
+discrète) :
+
+```
+python -m pytest -q
+..........                                                               [100%]
+10 passed, 1 warning in 6.49s
+```
+
+Vérifications sur le serveur HTTPS :
+
+```
+--- 1. HTTPS, /health
+{"statut":"ok","modele_charge":true}
+--- 2. cle d'API
+sans cle          -> 401
+cle 'admin'       -> 401
+{"consommation_kw":33823.2,"zone":"zone1","version_modele":"4","id_requete":"e065f285"}  <- bonne cle
+--- 1 bis. HTTP non chiffre refuse
+HTTP sur port 8443 -> 000
+--- 5. limite de debit (70 requetes)
+Name Count
+200     59
+429     11
+--- 4. validation
+temperature 80    -> 429
+--- 3. secret hors du code et de Git
+cle dans le code : False
+fichiers ignores par Git : .env, certs
+```
+
+Lecture :
+- **HTTPS** : le service répond en HTTPS ; une requête en HTTP non chiffré sur le même port est
+  refusée (`000` : aucune réponse).
+- **Clé d'API** : sans clé ou avec une clé devinée (`admin`) → 401 ; avec la vraie clé → 200 et la
+  même prévision qu'avant la sécurisation (33 823,2 kW).
+- **Limite de débit** : sur 70 requêtes rapides, 59 acceptées puis **11 refusées (429)** : la
+  limite de 60 par minute est respectée (la requête « bonne clé » juste avant comptait déjà).
+- La requête « température 80 » a reçu **429 et non 422** : elle est arrivée pendant la même minute,
+  la limite de débit est donc vérifiée avant même de regarder les données. Le refus 422 de cette
+  donnée est prouvé par les tests automatiques (`test_temperature_hors_bornes`).
+- **Secrets** : la clé n'apparaît dans aucun fichier de code, et `.env` / `certs` sont ignorés par
+  Git.
+- Problème rencontré : `curl` de Windows (Schannel) refusait le certificat local
+  (`CERT_TRUST_REVOCATION_STATUS_UNKNOWN`) car il tente une vérification de révocation en ligne,
+  impossible pour un certificat local ; option `--ssl-no-revoke` (le certificat reste vérifié avec
+  `--cacert`).
