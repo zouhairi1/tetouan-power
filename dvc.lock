@@ -9,38 +9,38 @@ stages:
       size: 4222390
     - path: src/prepare.py
       hash: md5
-      md5: 432dce7f382f9dbb8cb855ad7c9041ea
-      size: 3155
+      md5: be62994ad40e363ab4da52d479c9f99e
+      size: 2613
+    - path: src/variables.py
+      hash: md5
+      md5: f43f4be8e9c3056d9a5101de8e5b9c80
+      size: 2976
     params:
       params.yaml:
         prepare:
-          target: zone1
           train_end: '2017-07-01'
           test_end: '2017-08-01'
           prod_end: '2017-09-01'
     outs:
     - path: data/prepared
       hash: md5
-      md5: 57d5d8fa7824344efa5cf3bb370419a3.dir
-      size: 4151625
+      md5: b0973eda28c17394f047ba2987b9c9a2.dir
+      size: 25272440
       nfiles: 3
   validate:
     cmd: python src/validate.py
     deps:
     - path: data/prepared
       hash: md5
-      md5: 57d5d8fa7824344efa5cf3bb370419a3.dir
-      size: 4151625
+      md5: b0973eda28c17394f047ba2987b9c9a2.dir
+      size: 25272440
       nfiles: 3
     - path: src/validate.py
       hash: md5
-      md5: ddae7cce4f25195dbcceab4796740e80
-      size: 3658
-    params:
-      params.yaml:
-        prepare.target: zone1
+      md5: 311cc147f76e3f09b4bf206d21a12a58
+      size: 3478
     outs:
     - path: reports/validation.json
       hash: md5
-      md5: d25e2777729c62ca8084e97eb6c5501e
-      size: 7197
+      md5: 1c70de243c4215a9b3e9347b72d3fa16
+      size: 8657

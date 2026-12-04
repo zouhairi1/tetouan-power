@@ -1,7 +1,7 @@
 """Detection de derive des donnees avec Evidently : compare une periode a l'entrainement.
 
 Reference : donnees d'entrainement (janvier-mai). Periode surveillee : "test" (juin) ou "prod"
-(juillet-aout, par defaut). Seules les variables meteo sont surveillees : le calendrier (heure,
+(juillet-aout, par defaut). On surveille la consommation vue par le modele : le calendrier (heure,
 jour) a toujours la meme distribution.
 Sorties : monitoring/drift_<periode>.html (rapport visuel) et reports/drift_<periode>.json.
 Lancer depuis le dossier tetouan-power : python monitoring/drift.py prod
@@ -19,7 +19,7 @@ from evidently import Report
 from evidently.presets import DataDriftPreset
 
 periode = sys.argv[1] if len(sys.argv) > 1 else "prod"
-P = yaml.safe_load(open("params.yaml"))["monitoring"]
+P = yaml.safe_load(open("params.yaml", encoding="utf-8"))["monitoring"]
 cols = P["columns"]
 
 reference = pd.read_csv("data/prepared/train.csv")[cols]
@@ -48,12 +48,12 @@ nb = sum(c["derive"] for c in colonnes.values())
 part = nb / len(colonnes)
 derive = part >= P["drift_share"]
 
-fin_train = yaml.safe_load(open("params.yaml"))["prepare"]["train_end"]
+fin_train = yaml.safe_load(open("params.yaml", encoding="utf-8"))["prepare"]["train_end"]
 print(f"reference : entrainement (jusqu'au {fin_train} exclu), {len(reference)} lignes")
 print(f"surveille : {periode}, {len(courant)} lignes\n")
 print(f"{'variable':22s} {'moy. ref':>9s} {'moy. ' + periode:>9s} {'score':>8s} {'seuil':>6s}  derive")
 for col, c in colonnes.items():
-    print(f"{col:22s} {reference[col].mean():9.1f} {courant[col].mean():9.1f} {c['score']:8.3f} "
+    print(f"{col:22s} {reference[col].mean():9.3f} {courant[col].mean():9.3f} {c['score']:8.3f} "
           f"{c['seuil']:6.2f}  {'OUI' if c['derive'] else 'non'}")
 print(f"\nmethode : {next(iter(colonnes.values()))['methode']}")
 print(f"{nb}/{len(colonnes)} variables en derive ({part:.0%}) -> "
@@ -70,7 +70,7 @@ for ax, col in zip(axes, cols):
                  color="crimson" if c["derive"] else "seagreen", fontsize=10)
     ax.set_yticks([])
 axes[0].legend(fontsize=8)
-fig.suptitle(f"Derive des donnees meteo : {periode} vs entrainement ({nb}/{len(cols)} variables en derive)")
+fig.suptitle(f"Derive de la consommation : {periode} vs entrainement ({nb}/{len(cols)} variables en derive)")
 fig.tight_layout()
 fig.savefig(f"reports/drift_{periode}.png", dpi=110)
 plt.close(fig)

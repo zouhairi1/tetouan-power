@@ -1,23 +1,24 @@
-"""API REST de prevision de la consommation electrique (zone 1 de Tetouan).
+"""API REST de prevision de la consommation electrique (trois zones de Tetouan et total de la ville).
 
 Construite en six etapes (TP 10) : (1) modele charge une seule fois, (2) schema d'entree avec
-types et bornes, champs inconnus refuses, (3) schema de sortie fixe, (4) routes versionnees /v1,
+types et bornes, champs inconnus refuses, (3) schema de sortie fixe, (4) routes versionnees /v2,
 (5) journal sans donnees sensibles, (6) tests dans tests/test_api.py.
 Securisee selon les 8 pratiques du TP 10 : HTTPS (au lancement), cle d'API, secret lu dans
 l'environnement, validation, limite de debit, erreurs discretes, conteneur non root (Dockerfile),
 journal sans donnees sensibles.
+La version 1 demandait la meteo. La version 2 prevoit a partir de la consommation des 7 derniers jours.
 Lancer depuis le dossier tetouan-power :
   uvicorn api.main:app --port 8443 --env-file .env --ssl-certfile certs/server.pem --ssl-keyfile certs/server.key
 """
 import json
 import logging
-import math
 import os
 import secrets
 import time
 import uuid
 from collections import defaultdict, deque
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
+from typing import Literal
 
 import joblib
 import pandas as pd
@@ -27,6 +28,9 @@ from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, ConfigDict, Field
 
+from api import mesures
+from api.prevision import HistoriqueInsuffisant, calculer
+
 INFO = json.load(open("models/model_info.json"))
 VERSION_MODELE = str(INFO["version"])
 CLE_API = os.environ["API_KEY"]                          # pratiques 2 et 3 : secret lu dans l'environnement
@@ -35,16 +39,14 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 journal = logging.getLogger("tetouan-api")
 modele = joblib.load("models/model.pkl")                 # (1) charge une seule fois, au demarrage
 modele.n_jobs = 1   # une requete = 1 coeur ; le parallelisme vient des processus (--workers), pas de chaque requete
-app = FastAPI(title="API Tetouan Power - prevision de consommation (zone 1)", version=VERSION_MODELE)
-
+mesures.initialiser()
+app = FastAPI(title="API Tetouan Power - prevision de consommation", version=VERSION_MODELE)
 
 # CORS (TP 11) : seules les pages web de ORIGINES_WEB (.env, separees par des virgules) peuvent appeler l'API
 ORIGINES = [o.strip() for o in os.getenv("ORIGINES_WEB", "").split(",") if o.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINES, allow_methods=["GET", "POST"],
                    allow_headers=["Content-Type", "X-API-Key"])
 journal.info("origines web autorisees (CORS) : %s", ORIGINES or "AUCUNE")
-
-JOURNEES = pd.read_csv("models/journees.csv", parse_dates=["datetime"])   # journees rejouees (src/export_journees.py)
 
 
 @app.exception_handler(Exception)                        # pratique 6 : erreurs discretes
@@ -75,108 +77,119 @@ def limiter_debit(cle: str = Depends(verifier_cle)):
     fenetre.append(maintenant)
 
 
-class Mesure(BaseModel):                                 # (2) ce que l'API accepte
+# --- (2) ce que l'API accepte, (3) ce qu'elle renvoie ---
+Zone = Literal["ville", "zone1", "zone2", "zone3"]
+
+
+class Demande(BaseModel):
     model_config = ConfigDict(extra="forbid")            # champ inconnu = requete refusee
-    horodatage: datetime = Field(description="date et heure de la prevision, ex. 2017-07-15T14:30:00")
-    temperature: float = Field(ge=-10, le=50, description="temperature en degres C")
-    humidity: float = Field(ge=0, le=100, description="humidite en %")
-    wind_speed: float = Field(ge=0, le=30, description="vitesse du vent en m/s")
-    general_diffuse_flows: float = Field(ge=0, le=1500, description="rayonnement general diffus")
-    diffuse_flows: float = Field(ge=0, le=1500, description="rayonnement diffus")
-
-
-class Prevision(BaseModel):                              # (3) ce que l'API renvoie, toujours pareil
-    consommation_kw: float
-    zone: str
-    version_modele: str
-    id_requete: str
-
-
-def variables(m: Mesure) -> pd.DataFrame:
-    """Calcule les variables temporelles comme src/prepare.py : le client n'a pas a les connaitre."""
-    heure = m.horodatage.hour + m.horodatage.minute / 60
-    ligne = {"temperature": m.temperature, "humidity": m.humidity, "wind_speed": m.wind_speed,
-             "general_diffuse_flows": m.general_diffuse_flows, "diffuse_flows": m.diffuse_flows,
-             "hour": heure, "hour_sin": math.sin(2 * math.pi * heure / 24),
-             "hour_cos": math.cos(2 * math.pi * heure / 24),
-             "dayofweek": m.horodatage.weekday(), "is_weekend": int(m.horodatage.weekday() >= 5)}
-    return pd.DataFrame([ligne])[INFO["variables"]]
-
-
-@app.get("/health")                                      # (4) le service est-il pret ? (sans cle : sondes Kubernetes)
-def health():
-    return {"statut": "ok", "modele_charge": modele is not None}
-
-
-@app.get("/v1/model-info", dependencies=[Depends(limiter_debit)])
-def model_info():
-    return {"nom": INFO["nom"], "version_modele": VERSION_MODELE, "type": INFO["type"],
-            "variables_entree": list(Mesure.model_fields), "mae_test_kw": INFO["test_mae"]}
-
-
-@app.post("/v1/predict", response_model=Prevision, dependencies=[Depends(limiter_debit)])
-def predict(m: Mesure):
-    debut = time.perf_counter()
-    kw = float(modele.predict(variables(m))[0])
-    rid = uuid.uuid4().hex[:8]
-    duree = (time.perf_counter() - debut) * 1000
-    journal.info("prevision id=%s version=%s kw=%.0f duree_ms=%.1f",
-                 rid, VERSION_MODELE, kw, duree)         # (5) aucune donnee d'entree au journal
-    return Prevision(consommation_kw=round(kw, 1), zone="zone1", version_modele=VERSION_MODELE,
-                     id_requete=rid)
-
-
-# --- journee complete, pour le site web et l'application mobile (TP 11) ---
-class DemandeJournee(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    jour: date = Field(description="journee a prevoir, ex. 2017-08-24")
-    ecart_temperature: float = Field(0, ge=-15, le=15, description="degres ajoutes a la meteo du jour")
-    ecart_humidite: float = Field(0, ge=-40, le=40, description="points d'humidite ajoutes")
-    ecart_vent: float = Field(0, ge=-5, le=10, description="m/s ajoutes au vent")
+    zone: Zone = Field("ville", description="une zone, ou le total de la ville")
+    jour: date | None = Field(None, description="journee a prevoir ; par defaut, la journee en cours")
+    maintenant: str | None = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$",
+                                   description="heure actuelle : la suite de la journee est corrigee avec les mesures recues")
+    ecart_hier: float = Field(0, ge=-30, le=30, description="scenario : % ajoute a la consommation de la veille")
+    jour_ferie: bool = Field(False, description="scenario : la journee est feriee")
 
 
 class Point(BaseModel):
     heure: str
-    prevision_kw: float
-    reel_kw: float
-    temperature: float
-    humidite: float
-    vent: float
-    rayonnement: float
-    rayonnement_diffus: float
+    prevision_kw: float                                  # faite a minuit
+    actuelle_kw: float                                   # corrigee avec les mesures de la journee
+    marge_kw: float                                      # 90 % des erreurs sont plus petites
+    reel_kw: float | None                                # None : pas encore mesure
+
+
+class Pic(BaseModel):
+    zone: Zone
+    pic_kw: float
+    pic_heure: str
 
 
 class Journee(BaseModel):
+    zone: Zone
     jour: date
+    jour_courant: date                                   # la journee en cours, ou celle que l'on rejoue
+    rejeu: bool                                          # True : les mesures ne vont pas jusqu'a aujourd'hui
     premier_jour: date
     dernier_jour: date
-    marge_kw: float                                      # erreur moyenne du modele sur la periode de test
     points: list[Point]
+    pics: list[Pic]
     version_modele: str
     id_requete: str
 
 
-@app.post("/v1/journee", response_model=Journee, dependencies=[Depends(limiter_debit)])
-def journee(d: DemandeJournee):
+class Mesure(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    horodatage: datetime
+    zone1: float = Field(gt=0, le=1_000_000, description="kW")
+    zone2: float = Field(gt=0, le=1_000_000, description="kW")
+    zone3: float = Field(gt=0, le=1_000_000, description="kW")
+
+
+class Envoi(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mesures: list[Mesure] = Field(min_length=1, max_length=5000)
+
+
+class Recu(BaseModel):
+    enregistrees: int
+    premier_jour: date
+    dernier_jour: date
+
+
+# --- (4) routes ---
+@app.get("/health")                                      # le service est-il pret ? (sans cle : sondes Kubernetes)
+def health():
+    return {"statut": "ok", "modele_charge": modele is not None}
+
+
+@app.get("/v2/modele", dependencies=[Depends(limiter_debit)])
+def infos_modele():
+    return {"nom": INFO["nom"], "version_modele": VERSION_MODELE, "type": INFO["type"],
+            "erreur_moyenne_kw": INFO["test_mae"], "erreur_moyenne_pourcent": INFO["test_mape"]}
+
+
+def jour_courant(premier, dernier):
+    """Aujourd'hui si les mesures sont a jour. Sinon on rejoue le meme jour du dernier mois mesure."""
+    aujourdhui = date.today()
+    if premier <= aujourdhui <= dernier:
+        return aujourdhui, False
+    fin = dernier - timedelta(1)                         # derniere journee entierement mesuree
+    candidats = [fin - timedelta(k) for k in range(31)]
+    return next((j for j in candidats if j.day == aujourdhui.day and j >= premier), fin), True
+
+
+@app.post("/v2/journee", response_model=Journee, dependencies=[Depends(limiter_debit)])
+def journee(d: Demande):
     debut = time.perf_counter()
-    jours = JOURNEES["datetime"].dt.date
-    j = JOURNEES[jours == d.jour].reset_index(drop=True)
-    if j.empty:
-        raise HTTPException(status_code=404, detail="aucune donnee pour cette journee")
-    j["temperature"] += d.ecart_temperature
-    j["humidity"] = (j["humidity"] + d.ecart_humidite).clip(0, 100)
-    j["wind_speed"] = (j["wind_speed"] + d.ecart_vent).clip(0, 30)
-    X = pd.concat([variables(Mesure(horodatage=l.datetime, temperature=l.temperature, humidity=l.humidity,
-                                    wind_speed=l.wind_speed, general_diffuse_flows=l.general_diffuse_flows,
-                                    diffuse_flows=l.diffuse_flows)) for l in j.itertuples()])
-    kw = modele.predict(X)                               # une seule prediction pour les 144 mesures
+    premier, dernier = mesures.jours_previsibles()
+    courant, rejeu = jour_courant(premier, dernier)
+    jour = d.jour or courant
+    if not premier <= jour <= dernier:
+        raise HTTPException(status_code=404, detail="aucune prevision possible pour cette journee")
+    connues = 0 if d.maintenant is None else int(d.maintenant[:2]) * 6 + int(d.maintenant[3:]) // 10
+    try:
+        tables = calculer(modele, INFO, mesures.lire(jour), d.ecart_hier, d.jour_ferie, connues)
+    except HistoriqueInsuffisant:
+        raise HTTPException(status_code=409, detail="il manque des mesures dans les 7 jours precedents") from None
+    heures = [f"{i // 6:02d}:{i % 6}0" for i in range(144)]
+    points = [Point(heure=h, prevision_kw=round(l.prevision, 1), actuelle_kw=round(l.actuelle, 1),
+                    marge_kw=round(l.marge, 1), reel_kw=None if pd.isna(l.reel) else round(l.reel, 1))
+              for h, l in zip(heures, tables[d.zone].itertuples())]
+    pics = [Pic(zone=z, pic_kw=round(t["actuelle"].max(), 1), pic_heure=heures[int(t["actuelle"].argmax())])
+            for z, t in tables.items()]
     rid = uuid.uuid4().hex[:8]
-    journal.info("journee id=%s version=%s pic_kw=%.0f duree_ms=%.1f",
-                 rid, VERSION_MODELE, kw.max(), (time.perf_counter() - debut) * 1000)
-    points = [Point(heure=f"{l.datetime:%H:%M}", prevision_kw=round(float(p), 1), reel_kw=l.zone1,
-                    temperature=round(l.temperature, 1), humidite=round(l.humidity, 1),
-                    vent=round(l.wind_speed, 1), rayonnement=l.general_diffuse_flows,
-                    rayonnement_diffus=l.diffuse_flows)
-              for l, p in zip(j.itertuples(), kw)]
-    return Journee(jour=d.jour, premier_jour=jours.min(), dernier_jour=jours.max(),
-                   marge_kw=float(INFO["test_mae"]), points=points, version_modele=VERSION_MODELE, id_requete=rid)
+    journal.info("journee id=%s version=%s zone=%s duree_ms=%.1f",
+                 rid, VERSION_MODELE, d.zone, (time.perf_counter() - debut) * 1000)     # (5) aucune consommation au journal
+    return Journee(zone=d.zone, jour=jour, jour_courant=courant, rejeu=rejeu, premier_jour=premier, dernier_jour=dernier,
+                   points=points, pics=pics, version_modele=VERSION_MODELE, id_requete=rid)
+
+
+@app.post("/v2/mesures", response_model=Recu, dependencies=[Depends(limiter_debit)])
+def recevoir(envoi: Envoi):
+    df = pd.DataFrame([m.model_dump() for m in envoi.mesures]).rename(columns={"horodatage": "datetime"})
+    df["datetime"] = [h.replace(tzinfo=None) for h in df["datetime"]]    # heure locale du reseau
+    mesures.ajouter(df)
+    premier, dernier = mesures.jours_previsibles()
+    journal.info("mesures recues : %d", len(df))
+    return Recu(enregistrees=len(df), premier_jour=premier, dernier_jour=dernier)

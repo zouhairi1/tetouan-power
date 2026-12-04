@@ -9,9 +9,11 @@ COPY requirements-api.txt .
 RUN pip install --no-cache-dir -r requirements-api.txt
 # 4. Puis le code et le modele (ils changent a chaque nouvelle version)
 COPY api/ ./api/
-COPY models/model.pkl models/model_info.json models/journees.csv ./models/
+COPY src/variables.py ./src/
+COPY models/model.pkl models/model_info.json models/mesures_demo.csv ./models/
 # 5. Pratique 7 : un utilisateur sans privileges, jamais root
-RUN useradd --create-home app
+#    Il peut seulement ecrire dans donnees/ (mesures recues) : a monter sur un volume pour les conserver
+RUN useradd --create-home app && mkdir donnees && chown app donnees
 USER app
 # 6. Le port du service et la commande de demarrage
 #    Pratique 3 : aucune cle dans l'image, elle est fournie au lancement (--env-file .env)

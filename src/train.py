@@ -1,7 +1,7 @@
-"""Entraine une foret aleatoire et un modele FLAML (AutoML), les compare dans MLflow.
+"""Entraine un modele d'extra-arbres et un modele FLAML (AutoML), les compare dans MLflow.
 
-Chaque modele : un run MLflow avec ses parametres, ses metriques sur juin (test) et sur
-juillet-aout (production simulee), deux graphiques et le modele lui-meme (pret a etre enregistre).
+Chaque modele prevoit les trois zones. Un run MLflow par modele, avec ses parametres, ses metriques
+sur la periode de test et sur la production simulee, deux graphiques et le modele lui-meme.
 Lancer depuis le dossier tetouan-power : python src/train.py
 """
 import json
@@ -11,26 +11,28 @@ import mlflow
 import mlflow.sklearn
 import yaml
 from flaml import AutoML
-from sklearn.ensemble import RandomForestRegressor
+from sklearn.ensemble import ExtraTreesRegressor
 
-from commun import CIBLE, FEATURES, charger, connecter_mlflow, graphique_semaine, metriques
+from commun import FEATURES, afficher, charger, connecter_mlflow, en_kw, graphique_semaine, metriques
 
-P = yaml.safe_load(open("params.yaml"))["train"]
-FENETRE = yaml.safe_load(open("params.yaml"))["prepare"]          # dates de decoupage utilisees
-_, X_train, y_train = charger("train")
+PARAMS = yaml.safe_load(open("params.yaml", encoding="utf-8"))
+P, FENETRE = PARAMS["train"], PARAMS["prepare"]          # dates de decoupage utilisees
+train, X_train, y_train = charger("train")
 
 
-def foret():
-    m = RandomForestRegressor(n_estimators=P["rf_n_estimators"], max_depth=P["rf_max_depth"],
-                              n_jobs=-1, random_state=P["seed"]).fit(X_train, y_train)
-    return m, {"modele": "RandomForestRegressor", "n_estimators": P["rf_n_estimators"],
-               "max_depth": P["rf_max_depth"]}
+def extra_arbres():
+    m = ExtraTreesRegressor(n_estimators=P["et_n_estimators"], min_samples_leaf=P["et_min_samples_leaf"],
+                            max_features=P["et_max_features"], n_jobs=-1, random_state=P["seed"]).fit(X_train, y_train)
+    return m, {"modele": "ExtraTreesRegressor", "n_estimators": P["et_n_estimators"],
+               "min_samples_leaf": P["et_min_samples_leaf"], "max_features": P["et_max_features"]}
 
 
 def flaml():
+    ordre = train["datetime"].argsort(kind="stable")     # du passe vers le futur : pas de melange des dates
     a = AutoML()
-    a.fit(X_train, y_train, task="regression", metric=P["flaml_metric"], time_budget=-1,
-          max_iter=P["flaml_max_iter"], seed=P["seed"], verbose=0,
+    a.fit(X_train.iloc[ordre], y_train.iloc[ordre], task="regression", metric=P["flaml_metric"], time_budget=-1,
+          max_iter=P["flaml_max_iter"], seed=P["seed"], verbose=0, eval_method="cv", split_type="time", n_splits=3,
+          estimator_list=["lgbm", "extra_tree", "rf", "xgboost"],
           mlflow_logging=False)   # sinon FLAML cree 30 runs enfants et logue son modele en skops (echec)
     return a.model.estimator, {"modele": f"FLAML ({a.best_estimator})", "flaml_max_iter": P["flaml_max_iter"],
                                "flaml_metric": P["flaml_metric"], "meilleur_estimateur": a.best_estimator,
@@ -42,13 +44,13 @@ def entrainer(nom, fabrique):
         debut = time.perf_counter()
         modele, params = fabrique()
         duree = time.perf_counter() - debut
-        mlflow.log_params({**params, "cible": CIBLE, "train_end": FENETRE["train_end"],
+        mlflow.log_params({**params, "cible": "ecart a la veille, 3 zones", "train_end": FENETRE["train_end"],
                            "test_end": FENETRE["test_end"], "seed": P["seed"]})
         mets = {"duree_entrainement_s": round(duree, 1)}
         for partie in ["test", "prod"]:
-            df, X, y = charger(partie)
-            pred = modele.predict(X)
-            mets.update(metriques(y, pred, partie))
+            df, X, _ = charger(partie)
+            pred = en_kw(df, modele.predict(X))
+            mets.update(metriques(df, pred, partie))
             png = f"reports/{nom}_{partie}.png"
             graphique_semaine(df, pred, f"{nom} - premiere semaine ({partie})", png)
             mlflow.log_artifact(png)
@@ -57,20 +59,16 @@ def entrainer(nom, fabrique):
                                  serialization_format="cloudpickle")   # skops refuse LightGBM (TP 6)
         json.dump({"run_id": run.info.run_id, **params, **mets},
                   open(f"reports/metrics_{nom}.json", "w"), indent=2, default=str)
-        print(f"{nom:8s} {params['modele']:28s} entraine en {duree:5.1f} s")
-        for partie in ["test", "prod"]:
-            print(f"   {partie:5s} : MAE {mets[partie + '_mae']:7.1f} kW | RMSE {mets[partie + '_rmse']:7.1f} kW | "
-                  f"R2 {mets[partie + '_r2']:.4f} | MAPE {mets[partie + '_mape']:5.2f} %")
-        print(f"   run MLflow : {run.info.run_id}")
+        print(f"{nom:12s} {params['modele']:22s} entraine en {duree:5.1f} s, run {run.info.run_id}")
+        afficher(mets)
         return mets
 
 
-connecter_mlflow()
-print("variables :", FEATURES)
-resultats = {nom: entrainer(nom, f) for nom, f in [("foret", foret), ("flaml", flaml)]}
-base = json.load(open("reports/metrics_baseline.json"))
-print("\nComparaison (MAE en kW, plus petit = meilleur)")
-print(f"   {'modele':10s} {'test':>8s} {'prod':>8s}")
-print(f"   {'baseline':10s} {base['test_mae']:8.1f} {base['prod_mae']:8.1f}")
-for nom, m in resultats.items():
-    print(f"   {nom:10s} {m['test_mae']:8.1f} {m['prod_mae']:8.1f}")
+if __name__ == "__main__":
+    connecter_mlflow()
+    print("variables :", FEATURES)
+    resultats = {f.__name__: entrainer(f.__name__, f) for f in (extra_arbres, flaml)}
+    base = json.load(open("reports/metrics_baseline.json"))
+    print("\nComparaison (MAE en kW, plus petit = meilleur)")
+    for nom, m in {"copier hier": base, **resultats}.items():
+        print(f"   {nom:13s} test {m['test_mae']:7.1f}   prod {m['prod_mae']:7.1f}")

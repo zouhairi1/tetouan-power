@@ -1,14 +1,15 @@
-"""Preparation des donnees Tetouan : nettoyage, variables temporelles, decoupage chronologique.
+"""Preparation des donnees Tetouan : nettoyage, variables, decoupage chronologique.
 
 Entree  : data/raw/tetouan_power.csv
-Sorties : data/prepared/train.csv (janvier-mai), test.csv (juin), prod.csv (juillet-aout)
+Sorties : data/prepared/train.csv, test.csv, prod.csv (dates dans params.yaml), une ligne par instant et par zone
 Lancer depuis le dossier tetouan-power : python src/prepare.py
 """
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import yaml
+
+from variables import FEATURES, ajouter_temps, construire  # noqa: F401  (ajouter_temps sert aussi a comparer.py)
 
 RAW = Path("data/raw/tetouan_power.csv")
 OUT = Path("data/prepared")
@@ -25,10 +26,6 @@ COLONNES = {
     "Zone 2  Power Consumption": "zone2",
     "Zone 3  Power Consumption": "zone3",
 }
-# variables connues au moment de la prevision : meteo + calendrier (pas le mois :
-# le modele ne doit pas apprendre "juillet" qu'il n'a jamais vu)
-FEATURES = ["temperature", "humidity", "wind_speed", "general_diffuse_flows", "diffuse_flows",
-            "hour", "hour_sin", "hour_cos", "dayofweek", "is_weekend"]
 
 
 def charger(chemin):
@@ -47,16 +44,6 @@ def nettoyer(df):
     return df
 
 
-def ajouter_temps(df):
-    heure = df["datetime"].dt.hour + df["datetime"].dt.minute / 60   # 13:30 -> 13.5
-    df["hour"] = heure
-    df["hour_sin"] = np.sin(2 * np.pi * heure / 24)                  # 23 h et 0 h sont voisines
-    df["hour_cos"] = np.cos(2 * np.pi * heure / 24)
-    df["dayofweek"] = df["datetime"].dt.dayofweek                    # 0 = lundi
-    df["is_weekend"] = (df["dayofweek"] >= 5).astype(int)
-    return df
-
-
 def decouper(df, p):
     t = df["datetime"]
     return {
@@ -67,17 +54,15 @@ def decouper(df, p):
 
 
 def main():
-    p = yaml.safe_load(open("params.yaml"))["prepare"]
-    df = ajouter_temps(nettoyer(charger(RAW)))
+    p = yaml.safe_load(open("params.yaml", encoding="utf-8"))["prepare"]
+    df = construire(nettoyer(charger(RAW))).dropna()             # la premiere semaine n'a pas de passe : retiree
+    df["ecart"] = (df["conso"] - df["hier"]) / df["niveau"]      # ce que le modele apprend
     OUT.mkdir(parents=True, exist_ok=True)
-    garder = ["datetime"] + FEATURES + [p["target"]]
     for nom, part in decouper(df, p).items():
-        part[garder].to_csv(OUT / f"{nom}.csv", index=False)
-        print(f"{nom:5s} : {len(part):6d} lignes, du {part['datetime'].min():%Y-%m-%d} "
-              f"au {part['datetime'].max():%Y-%m-%d}, temperature moyenne "
-              f"{part['temperature'].mean():5.1f} C, {p['target']} moyenne {part[p['target']].mean():8.0f}")
+        part[["datetime"] + FEATURES + ["hier", "niveau", "conso", "ecart"]].to_csv(OUT / f"{nom}.csv", index=False)
+        print(f"{nom:5s} : {len(part):6d} lignes, du {part['datetime'].min():%Y-%m-%d} au {part['datetime'].max():%Y-%m-%d}, "
+              f"consommation moyenne {part.groupby('zone')['conso'].mean().round(0).astype(int).to_dict()} kW")
     print(f"variables        : {FEATURES}")
-    print(f"cible            : {p['target']}")
 
 
 if __name__ == "__main__":

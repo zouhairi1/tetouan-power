@@ -10,7 +10,9 @@ monitoring
 reports
 images_report
 flows
-src
+src/*
+!src/variables.py
+donnees
 tests
 **/__pycache__
 .pytest_cache

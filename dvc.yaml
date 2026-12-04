@@ -3,9 +3,10 @@ stages:
     cmd: python src/prepare.py
     deps:                                   # si l'un change, l'etape est rejouee
       - src/prepare.py
+      - src/variables.py
       - data/raw/tetouan_power.csv
     params:
-      - prepare                             # cible et dates de decoupage
+      - prepare                             # dates de decoupage
     outs:
       - data/prepared                       # train.csv, test.csv, prod.csv (suivis par DVC)
 
@@ -14,8 +15,6 @@ stages:
     deps:
       - src/validate.py
       - data/prepared
-    params:
-      - prepare.target
     metrics:
       - reports/validation.json:
           cache: false                      # petit fichier suivi par Git, pas par DVC

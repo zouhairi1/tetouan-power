@@ -11,17 +11,20 @@ import sys
 from pathlib import Path
 
 import pandas as pd
-import yaml
 
 DOSSIER = Path("data/prepared")
 PARTIES = ["train", "test", "prod"]
-# bornes physiquement plausibles pour Tetouan (larges : on cherche les valeurs absurdes)
+# bornes plausibles (larges : on cherche les valeurs absurdes)
 BORNES = {
-    "temperature": (-10, 50),            # degres C
-    "humidity": (0, 100),                # %
-    "wind_speed": (0, 30),               # m/s
-    "general_diffuse_flows": (0, 1500),  # rayonnement, W/m2
-    "diffuse_flows": (0, 1500),
+    "zone": (1, 3),
+    "conso": (1000, 100000),             # kW
+    "hier": (1000, 100000),
+    "niveau": (1000, 100000),
+    "r_2j": (-1.5, 1.5),                 # ecarts, en proportion de la consommation habituelle
+    "r_7j": (-1.5, 1.5),
+    "r_moy7": (-1.5, 1.5),
+    "d_niveau": (-1, 1),
+    "d_minuit": (-1, 1),
     "hour": (0, 24),
     "hour_sin": (-1, 1),
     "hour_cos": (-1, 1),
@@ -30,9 +33,9 @@ BORNES = {
 }
 
 
-def controler(nom, df, cible):
+def controler(nom, df):
     res = []                                         # liste de (controle, ok, detail)
-    attendues = ["datetime"] + list(BORNES) + [cible]
+    attendues = ["datetime"] + list(BORNES) + ["ecart"]
     manquantes = [c for c in attendues if c not in df.columns]
     res.append(("colonnes attendues", not manquantes, f"manquantes : {manquantes}" if manquantes else "toutes presentes"))
     res.append(("au moins 1 000 lignes", len(df) >= 1000, f"{len(df)} lignes"))
@@ -43,21 +46,17 @@ def controler(nom, df, cible):
             hors = int(((df[col] < bas) | (df[col] > haut)).sum())
             res.append((f"{col} dans [{bas}, {haut}]", hors == 0,
                         f"min {df[col].min():.2f}, max {df[col].max():.2f}, {hors} hors bornes"))
-    if cible in df:
-        neg = int((df[cible] <= 0).sum())
-        res.append((f"{cible} > 0", neg == 0, f"min {df[cible].min():.0f}, {neg} valeur(s) <= 0"))
-    pas = df["datetime"].diff().dropna()
+    pas = df.groupby("zone")["datetime"].diff().dropna()
     irreg = int((pas != pd.Timedelta(minutes=10)).sum())
     res.append(("pas de temps regulier (10 min)", irreg == 0, f"{irreg} ecart(s) irregulier(s)"))
     return [{"partie": nom, "controle": c, "ok": bool(ok), "detail": d} for c, ok, d in res]
 
 
 def main():
-    cible = yaml.safe_load(open("params.yaml"))["prepare"]["target"]
     donnees = {p: pd.read_csv(DOSSIER / f"{p}.csv", parse_dates=["datetime"]) for p in PARTIES}
     resultats = []
     for nom, df in donnees.items():
-        resultats += controler(nom, df, cible)
+        resultats += controler(nom, df)
     # les trois parties se suivent sans se chevaucher (pas de fuite du futur vers le passe)
     ordre = all(donnees[a]["datetime"].max() < donnees[b]["datetime"].min()
                 for a, b in zip(PARTIES, PARTIES[1:]))

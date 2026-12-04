@@ -31,17 +31,18 @@ def donnees():
     get_run_logger().info(f"validation : {v['nb_controles']} controles, {v['nb_echecs']} echec(s)")
 
 
-@task
+@task(retries=1, retry_delay_seconds=15)                # MLflow peut tarder a repondre juste apres son demarrage
 def entrainer():
-    lancer([sys.executable, "src/train.py"])            # foret + FLAML, journalises dans MLflow
-    mets = {nom: json.load(open(f"reports/metrics_{nom}.json")) for nom in ["foret", "flaml"]}
+    lancer([sys.executable, "src/baseline.py"])         # copier la veille : l'erreur a battre
+    lancer([sys.executable, "src/train.py"])            # extra-arbres + FLAML, journalises dans MLflow
+    mets = {nom: json.load(open(f"reports/metrics_{nom}.json")) for nom in ["extra_arbres", "flaml"]}
     return min(mets.items(), key=lambda kv: kv[1]["test_mae"])   # (nom, metriques) du meilleur
 
 
 @task
 def controler(meilleur):                                 # pas de reessai : une decision ne change pas
     nom, m = meilleur
-    seuil = yaml.safe_load(open("params.yaml"))["quality"]["max_test_mape"]
+    seuil = yaml.safe_load(open("params.yaml", encoding="utf-8"))["quality"]["max_test_mape"]
     base = json.load(open("reports/metrics_baseline.json"))
     log = get_run_logger()
     if m["test_mae"] >= base["test_mae"]:
@@ -57,6 +58,7 @@ def promouvoir(meilleur):
     # on enregistre EXACTEMENT le run qui vient d'etre entraine et controle (pas le "meilleur de tous
     # les temps", dont l'erreur a pu etre mesuree sur une autre periode de test)
     lancer([sys.executable, "src/register.py", meilleur[1]["run_id"]])
+    lancer([sys.executable, "src/export_model.py"])    # fichiers lus par l'API a son prochain demarrage
 
 
 @task

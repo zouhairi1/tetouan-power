@@ -16,14 +16,11 @@ import sys
 
 import mlflow
 import numpy as np
-import pandas as pd
 from prefect import flow, get_run_logger, task
 
 sys.path.insert(0, "src")
-from commun import CIBLE, FEATURES, connecter_mlflow   # noqa: E402
+from commun import CANDIDATS, NOM_MODELE, charger, connecter_mlflow, en_kw   # noqa: E402
 from retrain import donnees, lancer, notifier          # noqa: E402  (taches du flow de reentrainement)
-
-NOM_MODELE = "tetouan-power-zone1"
 
 
 @task
@@ -48,8 +45,8 @@ def elargir_fenetre(train_end, test_end, prod_end):
 @task
 def entrainer_challenger():
     lancer([sys.executable, "src/baseline.py"])          # baseline recalculee sur la nouvelle fenetre
-    lancer([sys.executable, "src/train.py"])             # foret + FLAML
-    mets = {nom: json.load(open(f"reports/metrics_{nom}.json")) for nom in ["foret", "flaml"]}
+    lancer([sys.executable, "src/train.py"])             # extra-arbres + FLAML
+    mets = {nom: json.load(open(f"reports/metrics_{nom}.json")) for nom in CANDIDATS}
     return min(mets.items(), key=lambda kv: kv[1]["test_mae"])
 
 
@@ -57,10 +54,10 @@ def entrainer_challenger():
 def comparer_champion(challenger):
     nom, m = challenger
     log = get_run_logger()
-    test = pd.read_csv("data/prepared/test.csv")
+    test, X, _ = charger("test")
     connecter_mlflow()
     champion = mlflow.pyfunc.load_model(f"models:/{NOM_MODELE}@production")
-    mae_champion = round(float(np.mean(np.abs(test[CIBLE] - champion.predict(test[FEATURES])))), 1)
+    mae_champion = round(float(np.mean(np.abs(test["conso"] - en_kw(test, champion.predict(X))))), 1)
     base = json.load(open("reports/metrics_baseline.json"))["test_mae"]
     log.info(f"meme periode de test : baseline {base} kW | champion (production) {mae_champion} kW | "
              f"challenger {nom} {m['test_mae']} kW")
@@ -77,6 +74,7 @@ def comparer_champion(challenger):
 @task
 def promouvoir_run(run_id):
     lancer([sys.executable, "src/register.py", run_id])
+    lancer([sys.executable, "src/export_model.py"])
 
 
 @flow(name="reentrainement-sur-derive", log_prints=True)

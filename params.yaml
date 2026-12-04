@@ -1,23 +1,27 @@
 prepare:
-  target: zone1                 # consommation a prevoir : zone 1 de Tetouan
   train_end: "2017-07-01"       # fin de l'entrainement (exclue) ; au depart 2017-06-01 (janvier-mai)
   test_end: "2017-08-01"        # fin du test ; au depart 2017-07-01 (juin)
   prod_end: "2017-09-01"        # fin de la production simulee (ete)
 
 train:
   seed: 42
-  rf_n_estimators: 200          # foret aleatoire
-  rf_max_depth: 20
+  et_n_estimators: 200          # extra-arbres (choisis par src/comparer.py)
+  et_min_samples_leaf: 30
+  et_max_features: 0.6
   flaml_max_iter: 30            # FLAML : budget en nombre d'essais (reproductible), pas en secondes
   flaml_metric: mae
 
-monitoring:                     # surveillance de la derive (Evidently)
-  columns: [temperature, humidity, wind_speed, general_diffuse_flows, diffuse_flows]
+service:                        # reglages de l'API
+  correction: 0.97              # part de l'erreur observee qui reste 10 minutes plus tard (correction en journee)
+  confiance: 0.9                # la marge affichee contient 90 % des erreurs
+
+monitoring:                     # surveillance de la derive (Evidently) : ce que voit le modele
+  columns: [niveau, r_2j, r_7j, r_moy7, d_niveau]
   drift_share: 0.5              # derive du jeu si au moins 50 % des colonnes derivent
 
 explain:                        # explications SHAP (src/explain.py)
-  n_global: 60                  # lignes de test expliquees (~2 s par ligne : arbres tres profonds)
+  n_global: 1500                # mesures de test expliquees
   seed: 0
 
 quality:                        # regle de qualite du workflow Prefect
-  max_test_mape: 11.0           # erreur moyenne maximale acceptee sur juin (%)
+  max_test_mape: 5.0            # erreur moyenne maximale acceptee sur la periode de test (%)
