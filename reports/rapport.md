@@ -2,6 +2,8 @@
 
 Ce fichier garde les sorties réelles de chaque étape, au fur et à mesure.
 
+**À savoir** : Les parties 0 à 8 décrivent la construction de la chaîne avec le premier modèle (version 1), avec ses sorties réelles. Le modèle et l'API ont ensuite été améliorés : la partie 9 donne les résultats actuels.
+
 ## Partie 0 — Mise en place
 
 - Projet `tetouan-power`, environnement `.venv` dédié (Python 3.11) : pandas 3.0.6,
@@ -903,138 +905,126 @@ modèles doit comparer des choses comparables, et il faut tester la chaîne de b
 le clic Node-RED qui a révélé le problème). L'API n'a pas été touchée : elle sert le fichier exporté
 de la version 4, identique en performance à la version 6.
 
-## Partie 9 — Applications web et mobile (TP 11)
+## Partie 9 — Version 2 : un modèle plus fort pour un vrai produit
 
-Le site Django et l'application React Native (Expo) appellent la même API FastAPI : le modèle n'existe
-qu'à un seul endroit. La nouvelle route `POST /v1/journee` renvoie les 144 points d'une journée.
-Les données datant de 2017, la page « Aujourd'hui » rejoue le même jour du mois d'août 2017.
+### Pourquoi un nouveau modèle ?
 
-**Architecture Django** : l'application `previsions` (modèle, formulaires, vues, gabarits) et l'application
-`supervision` (qualité du modèle). Seul `previsions/services.py` appelle l'API ; la clé reste sur le serveur.
-**Architecture Expo** : écrans dans `src/app`, composants dans `src/components`, appels à l'API dans `src/services`.
+La première version prévoyait la zone 1 à partir de l'heure et de la météo. Nous l'avons comparée à la méthode la plus simple possible : **copier la consommation de la veille**. La copie gagnait largement : 4,4 % d'erreur en juillet et 3,7 % en août, contre 10,7 % et 12,2 % pour notre modèle. Nous l'avons donc remplacé.
 
-### Connexion
+### Comment fonctionne le nouveau modèle
+
+La prévision part de la consommation de la veille à la même heure. Un seul modèle (arbres extrêmement aléatoires), commun aux trois zones, prévoit **de combien la journée va s'en écarter**. Il utilise les 7 derniers jours, l'heure et le jour de la semaine. La météo n'est plus utilisée : une fois la veille connue, elle n'apportait aucun gain.
+
+Nous avons comparé 15 méthodes (`src/comparer.py`) et choisi la meilleure sur avril à juin. Les mois de septembre à décembre 2017, jamais utilisés par le projet, ont ensuite servi de contrôle. Erreur moyenne sur ces mois :
+
+| Zone | Ancien modèle | Copier la veille | Nouveau modèle |
+| --- | --- | --- | --- |
+| Zone 1 | 10,4 % | 3,8 % | **2,7 %** |
+| Zone 2 | 15,6 % | 6,0 % | **3,6 %** |
+| Zone 3 | 45,8 % | 5,5 % | 5,5 % |
+
+**Limite** : en zone 3, le modèle fait seulement aussi bien que la copie de la veille, et moins bien en août (5,3 % contre 4,0 %). La page « Modèle » du site l'affiche.
+
+### Correction en cours de journée
+
+À minuit, le modèle prévoit toute la journée. Ensuite, chaque nouvelle mesure corrige la suite : l'erreur de la dernière heure est ajoutée aux heures suivantes, de moins en moins fort. À 14 h, l'erreur sur l'heure suivante passe ainsi de 4,5 % à 1,8 %.
+
+### Marge d'erreur
+
+La marge affichée contient 90 % des erreurs de juillet, heure par heure. Vérifiée sur d'autres mois, elle contient la consommation réelle de la ville 85 % du temps en août et 94 % de septembre à décembre. Pour la zone 3, seulement 73 % et 76 %.
+
+### Jours fériés
+
+Un jour férié peut être traité comme un dimanche. Sur 6 jours fériés de 2017, cela réduit l'erreur 5 fois. Exemple : le 1er mai, de 7,5 % à 3,6 %.
+
+### Un client peut utiliser ses propres données
+
+L'API garde les mesures dans une base (`api/mesures.py`). Au départ, elle contient une démonstration : juillet et août 2017. Un client envoie ensuite ses mesures avec `POST /v2/mesures`, ou avec la page « Données » du site. Après 7 jours de mesures, les prévisions portent sur la journée en cours. Nous l'avons essayé avec un réseau fictif 5 fois plus petit, mesuré toutes les heures jusqu'au 4 décembre 2026.
+
+**Important** : la précision n'a pas été mesurée sur de vraies données récentes. Pour un nouveau client, il faut la vérifier pendant quelques semaines, puis réentraîner le modèle sur ses données.
+
+### Déploiement
+
+L'image Docker `tetouan-power:2.0` est déployée sur Kubernetes. Les deux répliques partagent un volume : une mesure reçue par l'une est lue par l'autre (vérifié). Avec plusieurs serveurs, il faudrait une base PostgreSQL.
+
+## Partie 10 — Applications web et mobile (TP 11)
+
+Côté Django, l'application `previsions` contient le modèle, les formulaires, les vues et les gabarits ; `supervision` affiche la qualité du modèle ; `mesures` importe les données du client. Seul `previsions/services.py` appelle l'API, et la clé reste sur le serveur. L'administration garde l'apparence standard de Django. Côté mobile, les écrans (`src/app`), les composants (`src/components`) et les appels à l'API (`src/services`) sont séparés.
+
+Sans données récentes, la page « Aujourd'hui » rejoue le même jour du mois d'août 2017, et l'indique à l'utilisateur. La route `POST /v2/journee` renvoie les 144 points d'une journée.
+
+### Le site web (Django)
 
 <img src="../images_report/web_connexion.png" width="800">
 
-Page de connexion. L'utilisateur entre son identifiant et son mot de passe Django ; sans compte, aucune page du site n'est accessible. Le relief du bas est la vraie courbe de consommation du 24 août 2017, et l'étoile marque son pic, à 19 h 50.
-
-### Aujourd'hui
+Page de connexion. Sans compte Django, aucune page du site n'est accessible. Le relief du bas est la vraie courbe de consommation du 24 août 2017, et l'étoile marque son pic.
 
 <img src="../images_report/web_aujourdhui.png" width="800">
 
-Page « Aujourd'hui ». Le titre donne la réponse : pic prévu à 21 h 30, à 41 367 kW. La courbe verte est la prévision, la zone claire son erreur moyenne (± 3 854 kW) et la courbe noire la consommation mesurée, connue jusqu'à l'heure actuelle (trait vertical). Les zones grises sont la nuit. En bas : le pic, le creux et l'énergie de la journée, puis la température.
-
-### Simulateur
+Page « Aujourd'hui ». Le titre donne la réponse : pic prévu à 20 h 20, à 125 182 kW pour toute la ville. La courbe verte est la prévision, la zone claire la marge d'erreur habituelle et la courbe noire la consommation mesurée jusqu'à l'heure actuelle (trait vertical). On choisit la zone et la journée en haut à droite. En bas : le pic, le creux et l'énergie, puis le pic de chaque zone.
 
 <img src="../images_report/web_simulateur.png" width="800">
 
-Page « Simulateur ». Trois curseurs changent la température, l'humidité et le vent. Ici, avec 8 °C de moins le 24 août 2017, le pic passe à 44 457 kW à 20 h, soit 185 kW de moins qu'avec la météo du jour. La courbe verte suit les réglages, la noire garde la météo du jour. Le scénario peut être nommé et enregistré.
-
-### Historique
+Page « Simulateur ». Ici, la consommation de la veille est augmentée de 15 % : le pic du 24 août 2017 passe à 128 640 kW, soit 8 286 kW de plus qu'une journée normale. La case « jour férié » traite la journée comme un dimanche. La courbe verte suit les hypothèses, la noire est la journée normale. Le scénario peut être enregistré.
 
 <img src="../images_report/web_historique.png" width="800">
 
-Page « Historique ». Chaque ligne est une prévision enregistrée : journée, météo modifiée, pic prévu, auteur, date et référence de la requête dans l'API. On peut filtrer par type et par date, exporter la liste en CSV, et cliquer sur un nom pour rouvrir la prévision dans le simulateur.
-
-### Modèle
+Page « Historique ». Chaque ligne est une prévision enregistrée : zone, journée, hypothèse, pic prévu, auteur, date et référence de la requête dans l'API. On peut filtrer la liste, l'exporter en CSV et rouvrir une prévision. Les deux lignes du bas datent de l'ancien modèle.
 
 <img src="../images_report/web_modele.png" width="800">
 
-Page « Modèle ». En haut, les trois modèles comparés : la forêt aléatoire est retenue, avec 10,6 % d'erreur en juillet. À gauche, la dérive : les 5 variables météo dépassent le seuil de 0,1, donc août ne ressemble pas aux données d'apprentissage. À droite, l'influence de chaque variable : l'heure compte pour 70 %, la température pour 10 %.
+Page « Modèle ». Le nouveau modèle fait 3,5 % d'erreur en juillet, contre 4,6 % pour la copie de la veille. Le deuxième tableau détaille août zone par zone, y compris la zone 3, où la copie reste meilleure. En bas : la dérive des données et l'influence de chaque famille de variables (les jours précédents comptent pour 40 %).
 
-### Administration Django
+<img src="../images_report/web_donnees.png" width="800">
+
+Page « Données », réservée à l'équipe. Le client dépose un fichier CSV de ses mesures ; le format attendu est montré à droite. Une erreur dans le fichier est expliquée avec le numéro de la ligne, et rien n'est envoyé.
 
 <img src="../images_report/web_admin.png" width="800">
 
-Administration Django, avec son apparence standard. L'administrateur gère les utilisateurs et les groupes, et retrouve les prévisions enregistrées. Il peut les rechercher, les trier, et les filtrer par version du modèle ou par journée.
+Administration Django, avec son apparence standard. L'administrateur gère les utilisateurs et retrouve les prévisions enregistrées, avec recherche et filtres par zone, version du modèle ou journée.
 
-### Mobile : Aujourd'hui
+### L'application mobile (React Native, Expo)
 
 <img src="../images_report/mobile_aujourdhui.png" width="300">
 
-Écran « Aujourd'hui ». Il donne l'heure et le niveau du prochain pic, la courbe de la journée et les prévisions des prochaines heures. En glissant le doigt sur la courbe, on lit la valeur de chaque heure.
-
-### Mobile : Prévoir
+Écran « Aujourd'hui ». Il donne l'heure et le niveau du prochain pic, la courbe de la journée et les prochaines heures, pour la ville ou pour une zone. En glissant le doigt sur la courbe, on lit chaque heure.
 
 <img src="../images_report/mobile_prevoir.png" width="300">
 
-Écran « Prévoir ». L'utilisateur choisit l'heure, la température, l'humidité et le vent avec les boutons − et +, puis lance le calcul. Ici, 41 186 kW sont prévus à 20 h.
+Écran « Simuler ». Avec une veille plus forte de 15 %, le pic du 4 août passe à 129 595 kW, soit 5 832 kW de plus que la normale. L'interrupteur « Jour férié » traite la journée comme un dimanche.
 
-### Mobile : Météo actuelle
+### Tests
 
-**Météo actuelle** : ce bouton de l'écran « Prévoir » remplit la météo du moment à Tétouan (Open-Meteo).
+API : 20 tests réussis. Site : 10 tests réussis. Site et application mobile : parcours complet dans un navigateur, sans erreur. L'application mobile a été testée à la taille d'un téléphone (390 x 844).
 
-<img src="../images_report/mobile_meteo_actuelle.png" width="300">
+## Partie 11 — Questions et réponses
 
-Écran « Prévoir » après un appui sur « Météo actuelle ». La météo du moment à Tétouan est remplie automatiquement (17 °C, 78 % d'humidité). L'estimation est de 33 737 kW à 17 h, et l'écran rappelle que le modèle a été entraîné sur 2017.
+### Peut-on prévoir la consommation de 2026 ou 2027 ?
 
-Avant de l'ajouter, nous avons comparé Open-Meteo aux mesures du projet, heure par heure (janvier à août 2017) :
+Oui, un jour à l'avance, si l'on importe les mesures des 7 derniers jours. Le modèle part de ces mesures, donc il suit la croissance de la ville. Il ne peut pas prévoir aujourd'hui une journée de 2027. Sa précision en 2026 reste à mesurer sur de vraies données : celles que nous avons s'arrêtent en 2017.
 
-| Variable | Corrélation | Décision |
-|---|---|---|
-| Rayonnement général | 0,90 | utilisé |
-| Température | 0,85 | utilisée |
-| Rayonnement diffus | 0,57 | utilisé |
-| Humidité | 0,33 | utilisée (même échelle, ressemblance faible) |
-| Vent | -0,12 | non repris : aucune ressemblance |
+### Et pour 2024 et 2025 ?
 
-Sans internet, seul ce bouton est indisponible ; les autres prévisions fonctionnent.
+La réponse est la même : il faut les mesures des 7 jours qui précèdent la journée.
 
-**Résultats des tests**
-
-```
-API    : pytest              16 passed
-Site   : manage.py test      Ran 7 tests, OK
-Mobile : expo-doctor         20/20 checks passed
-API arrêtée, site            « Prévision indisponible. L'API de prévision ne répond pas. »
-API injoignable, mobile      « Hors connexion », la dernière prévision reçue reste affichée
-Image Docker de l'API        /v1/journee répond (24 août 2017, 00:00 : 35 648,1 kW)
-```
-
-L'application mobile a été testée dans un navigateur à la taille d'un téléphone (390 x 844).
-
-**Limite montrée à l'utilisateur** : le modèle a appris de janvier à juin et connaît mal les fortes chaleurs.
-Dans le simulateur, augmenter la température change donc peu la courbe. L'écran le dit clairement.
-
-## Partie 10 — Questions et réponses
-
-**Peut-on prévoir la consommation de 2026 ou 2027 ?**
-Techniquement oui, l'API accepte ces dates, mais le résultat n'est pas fiable. Pour la même heure (20 h) et la même météo (26 °C) :
-
-| Date | Prévision |
-|---|---|
-| 24 août 2017 | 42 816 kW |
-| 24 août 2026 | 42 457 kW |
-| 24 août 2027 | 42 526 kW |
-
-Le modèle n'utilise pas l'année, seulement l'heure, le jour de la semaine et la météo. Il a appris de janvier à juin 2017
-et ne connaît pas la croissance de la ville depuis. Son erreur passait déjà de 10,6 % en juillet à 12,1 % en août 2017.
-
-**Et pour 2024 et 2025 ?**
-La réponse est la même : l'API donne un nombre, mais il reflète la consommation de 2017.
-
-**Que faire pour obtenir de bons résultats en 2026 et 2027 ?**
-Il faut surtout des données récentes ; changer d'algorithme ne suffit pas.
-1. Obtenir au moins un an de consommation récente auprès du distributeur d'électricité.
-2. Récupérer la météo des mêmes dates.
-3. Ajouter la consommation de la veille et de la semaine précédente, la saison, le Ramadan et les jours fériés.
-4. Réentraîner, puis tester sur les mois les plus récents.
-5. Réentraîner régulièrement avec Prefect et la détection de dérive, déjà en place.
-
-Même ainsi, la prévision serait bonne pour les prochains jours seulement : la météo de 2027 n'est pas encore connue.
-
-**Ces données existent-elles ?**
+### Ces données existent-elles ?
 
 | Données | Disponibles ? | Détail |
-|---|---|---|
+| --- | --- | --- |
 | Tétouan, 2017 | Oui | [Jeu de données UCI](https://archive.ics.uci.edu/dataset/849/power+consumption+of+tetouan+city) utilisé dans ce projet |
-| Tétouan, après 2017 | Non trouvées | À demander au distributeur |
-| Autres villes du Maroc | Oui | [Laâyoune, Boujdour, Foum Eloued, Marrakech](https://archive.ics.uci.edu/dataset/1158) : quelques quartiers, surtout en ampères |
-| Météo récente | Oui | [Open-Meteo](https://open-meteo.com/en/docs/historical-weather-api), gratuit pour un usage non commercial |
+| Tétouan, après 2017 | Non trouvées | À demander au distributeur d'électricité |
+| Autres villes du Maroc | Oui | [Laâyoune, Boujdour, Foum Eloued, Marrakech](https://archive.ics.uci.edu/dataset/1158) |
 
 Inventer des données de 2026 pour entraîner le modèle n'aurait aucun sens.
 
-**Est-il utile d'ajouter la météo récente ?**
-Oui pour faire une estimation, non pour réentraîner : pour apprendre, le modèle a besoin de la météo **et** de la consommation
-aux mêmes dates. Nous avons donc ajouté le bouton « Météo actuelle », avec la mention « Modèle entraîné sur 2017 ».
+### Est-il utile d'ajouter la météo récente ?
+
+Non. Nous l'avions d'abord ajoutée (bouton « Météo actuelle »), puis nous avons mesuré son effet : une fois la consommation de la veille connue, la météo n'améliore pas la prévision. Le bouton a été retiré.
+
+### Pourquoi le premier modèle ne prévoyait-il qu'une seule zone ?
+
+C'était un choix de départ, pour construire la chaîne simplement. La version 2 prévoit les trois zones et le total de la ville.
+
+### Comment savoir que le modèle est bon et qu'il sert à quelque chose ?
+
+En le comparant à la copie de la veille, sur des mois qu'il n'a jamais vus. De septembre à décembre, il fait nettement mieux en zones 1 et 2, et aussi bien en zone 3. Il sert à connaître à l'avance l'heure et le niveau du pic.

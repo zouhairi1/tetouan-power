@@ -1,7 +1,7 @@
 # Tétouan Power — Prévision de la consommation électrique
 
-Chaîne MLOps complète pour prévoir la consommation électrique de la **zone 1** de Tétouan
-(toutes les 10 minutes), détecter la dérive des données en production et déclencher un
+Chaîne MLOps complète pour prévoir la consommation électrique de Tétouan (3 zones et total de la ville,
+toutes les 10 minutes), détecter la dérive des données en production et déclencher un
 réentraînement.
 
 Données : [Power Consumption of Tetouan City](https://archive.ics.uci.edu/dataset/849/power+consumption+of+tetouan+city)
@@ -24,7 +24,7 @@ Chaque outil est relié au TP du module où il a été pratiqué.
 | 4 · Pipelines | [Prefect](https://www.prefect.io/) | TP7, TP8 | réentraînement planifié, règle de qualité, réaction à la dérive |
 | 4 · Pipelines | [Node-RED](https://nodered.org/) | TP7 | commandes low-code : bouton « Réentraîner » (API Prefect), état de la dérive, surveillance de l'API |
 | 5 · Packaging | [Docker](https://www.docker.com/) | TP9, TP10 | image reproductible du service, sans secret, utilisateur non root |
-| 6 · Service | [FastAPI](https://fastapi.tiangolo.com/) + [Uvicorn](https://www.uvicorn.org/) | TP9, TP10 | API REST de prévision (`/health`, `/v1/model-info`, `/v1/predict`), schémas Pydantic, plusieurs processus |
+| 6 · Service | [FastAPI](https://fastapi.tiangolo.com/) + [Uvicorn](https://www.uvicorn.org/) | TP9, TP10 | API REST de prévision (`/health`, `/v2/modele`, `/v2/journee`, `/v2/mesures`), schémas Pydantic, plusieurs processus |
 | 6 · Service | [pytest](https://docs.pytest.org/) | TP10 | tests automatiques de l'API (`TestClient`) |
 | 6 · Service | Sécurité de l'API : HTTPS ([trustme](https://trustme.readthedocs.io/)), clé d'API, [python-dotenv](https://pypi.org/project/python-dotenv/) | TP10 | les 8 bonnes pratiques : HTTPS, clé d'API, secrets hors du code, validation, limite de débit, erreurs discrètes, conteneur non root, journal sans données personnelles |
 | 6 · Service | [Django](https://www.djangoproject.com/) | TP11 | site web de pilotage : appelle l'API, garde l'historique, administration |
@@ -44,10 +44,11 @@ TP11 applications web et mobile (Flask, Django, Flutter ou React Native).
 
 ## Scénario de démonstration
 
-- **Entraînement** : janvier à mai (hiver, printemps).
-- **Test** : juin.
-- **Production simulée** : juillet-août (été) → la température change, Evidently détecte la dérive,
+- **Entraînement** : janvier à juin.
+- **Test** : juillet.
+- **Production simulée** : août → la consommation ne ressemble plus au passé, Evidently détecte la dérive,
   Prefect relance l'entraînement.
+- **Contrôle final** : septembre à décembre, jamais utilisés par le projet.
 
 ## Checklist d'avancement
 
@@ -70,14 +71,15 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
 - [x] `dvc.yaml` + `params.yaml` : pipeline rejouable avec `dvc repro` (étapes `prepare` → `validate`)
 
 ### 3. Expériences — MLflow + FLAML (TP 1, 3, 5, 6)
-- [x] Modèle de référence (moyenne par heure) dans MLflow
-- [x] Forêt aléatoire + FLAML comparés dans MLflow (MAE, RMSE, R²) — `src/train.py`
+- [x] Modèle de référence (copier la veille) dans MLflow
+- [x] Arbres extrêmement aléatoires + FLAML comparés dans MLflow (MAE, RMSE, R²) — `src/train.py`
 - [ ] (bonus) réglage des hyperparamètres avec Optuna, essais suivis dans MLflow
+- [x] 15 méthodes comparées, contrôle sur 4 mois jamais vus — `src/comparer.py`
 - [x] Meilleur modèle enregistré dans le registre, alias `production` — `src/register.py`
 
 ### 4. Pipelines — Prefect (TP 7)
 - [x] `flows/retrain.py` : valider → entraîner → règle de qualité → promouvoir
-      (règle : battre la baseline et MAPE juin ≤ 11 %, dans `params.yaml`)
+      (règle : battre la baseline et erreur de test ≤ 5 %, dans `params.yaml`)
 - [x] Déploiement planifié (cron hebdomadaire) + worker — pool `pool-tetouan`, déploiement `tetouan-hebdomadaire`
 - [x] Node-RED (TP 7) : `nodered/flows_tetouan.json` — bouton « Réentraîner » (API Prefect),
       état de la dérive (Evidently), surveillance de l'API (alerte dans `reports/alertes_api.log`)
@@ -87,19 +89,18 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
 ### 5. Packaging — Docker (TP 9, 10)
 - [x] `Dockerfile` + `.dockerignore` (exclut `.env`, `certs`, `tests`) + `requirements-api.txt`
       (seulement les bibliothèques du service, versions figées)
-- [x] Image `tetouan-power:1.0` construite et testée
+- [x] Image `tetouan-power:2.0` construite et testée
 - [x] Aucun secret dans l'image (`docker history` vide de clé) — pratique 3
 - [x] Utilisateur non root (`USER app`) — pratique 7
 
 ### 6. Service — API REST FastAPI (TP 9, 10)
 - [x] `src/export_model.py` : modèle `production` du registre → `models/model.pkl` (l'API ne
       dépend pas du serveur MLflow)
-- [x] `api/main.py` en six étapes : modèle chargé une seule fois, schéma d'entrée `Mesure`
-      (horodatage + météo ; types, bornes, `extra="forbid"`), schéma de sortie `Prevision`
-      (consommation en kW, version du modèle, identifiant de requête), routes `/health`,
-      `/v1/model-info`, `/v1/predict`, journal
+- [x] `api/main.py` en six étapes : modèle chargé une seule fois, schéma d'entrée (types, bornes,
+      `extra="forbid"`), schéma de sortie, routes `/health`, `/v2/modele`, `/v2/journee`, `/v2/mesures`, journal
+- [x] `api/mesures.py` : mesures du client gardées en base ; `api/prevision.py` : prévision corrigée en cours de journée
 - [x] Codes HTTP vérifiés : 200, 422 (donnée refusée), 404, 405
-- [x] `tests/test_api.py` : santé, cas nominal + 4 refus du schéma (`python -m pytest -q` : 6 passed)
+- [x] `tests/test_api.py` : `python -m pytest -q` → 20 passed
 - [x] Mesure de charge (`tests/charge.py`) : 1 processus vs `--workers 2` (req/s, médiane, p95)
 
 ### 6 bis. Sécurité de l'API — les 8 pratiques (TP 10)
@@ -114,8 +115,7 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
 
 ### 7. Suivi prod — Evidently + SHAP (TP 8)
 - [x] `monitoring/drift.py` : rapport Evidently référence vs juin et vs été (HTML + image PNG)
-- [x] `src/explain.py` : explication SHAP des prévisions (pic et creux de juillet, importance
-      globale, effet de la température)
+- [x] `src/explain.py` : explication SHAP des prévisions (pic de juillet, importance globale, effet de la semaine passée)
 - [x] Alerte de dérive → réentraînement (`flows/drift_retrain.py`)
 - [ ] (bonus) métriques du service exposées à Prometheus
 - [ ] (bonus) tableau de bord Grafana : prévision, erreur, dérive
@@ -123,7 +123,7 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
 ### 8. Infra — Kubernetes (TP 9)
 - [x] `k8s/deployment.yaml` + `k8s/service.yaml` (2 répliques, clé dans un Secret, sondes `/health`,
       utilisateur non root imposé)
-- [x] Déploiement sur un cluster kind, 2 répliques
+- [x] Déploiement sur un cluster kind, 2 répliques, mesures sur un volume partagé
 - [x] Tests dans le cluster : prévision via le Service, répartition entre les pods, auto-réparation
 
 ### 9. Applications web et mobile (TP 11)
@@ -137,24 +137,25 @@ Site web Django ─────────┐
 Application mobile ──────┘
 ```
 
-Les données datent de 2017 : la page « Aujourd'hui » rejoue une journée d'août 2017, et l'indique clairement.
+Sans données récentes, la page « Aujourd'hui » rejoue une journée d'août 2017, et l'indique. Pour utiliser de vraies
+données, importer au moins 7 jours de mesures dans la page « Données ».
 
 **API**
-- [x] Route de prévision d'une journée complète + CORS (les routes existantes ne changent pas)
+- [x] Route de prévision d'une journée complète + CORS
 - [x] Tests de la nouvelle route
 
 **Site web (Django)**
 - [x] Connexion avec les comptes Django
-- [x] Aujourd'hui : courbe de 24 h, prévision et consommation réelle, pic de la journée
-- [x] Simulateur : changer la météo et voir la courbe évoluer
+- [x] Aujourd'hui : courbe de 24 h, prévision corrigée en direct, marge d'erreur, pic de la ville et de chaque zone
+- [x] Simulateur : et si la consommation de la veille avait été plus forte ? et un jour férié ?
 - [x] Historique : prévisions enregistrées, filtres, export CSV
 - [x] Modèle : version, erreur moyenne, dérive des données, variables influentes (SHAP)
+- [x] Données : importer les mesures d'un client (CSV)
 - [x] Administration Django standard (apparence d'origine)
 
 **Application mobile (React Native, Expo)**
-- [x] Aujourd'hui : prochain pic et courbe de la journée
-- [x] Prévoir : prévision rapide pour une heure et une météo choisies
-- [x] Météo actuelle : estimation avec la météo du moment à Tétouan (Open-Meteo)
+- [x] Aujourd'hui : prochain pic et courbe de la journée, pour la ville ou une zone
+- [x] Simuler : effet d'une veille plus forte ou d'un jour férié
 - [x] Hors connexion : dernière prévision enregistrée
 
 **Design et architecture**
@@ -178,7 +179,7 @@ La clé de l'API va dans `mobile/.env.local` (`EXPO_PUBLIC_API_KEY=...`), jamais
 dans une application mobile peut être extraite : pour une vraie mise en service, il faudrait une connexion par utilisateur.
 
 ### 10. Rendu
-- [ ] Rapport `reports/rapport.md` (résultats, captures)
+- [x] Rapport `reports/rapport.md` (résultats, captures)
 - [ ] Démonstration de 5 minutes répétée
 
 ## Arborescence

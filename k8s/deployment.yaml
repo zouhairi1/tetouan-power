@@ -1,4 +1,15 @@
 # Deploiement de l'API Tetouan Power sur Kubernetes (TP 9) : 2 repliques du meme conteneur.
+# Les mesures recues sont sur un volume partage : les deux repliques lisent les memes.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: tetouan-mesures
+spec:
+  accessModes: [ReadWriteOnce]                  # un seul noeud ; avec plusieurs noeuds, utiliser une base PostgreSQL
+  resources:
+    requests:
+      storage: 1Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -18,9 +29,10 @@ spec:
       securityContext:
         runAsNonRoot: true                      # pratique 7 : Kubernetes refuse un conteneur root
         runAsUser: 1000                         # uid de l'utilisateur "app" (un nom ne suffit pas a la verification)
+        fsGroup: 1000                           # droit d'ecrire sur le volume
       containers:
         - name: api
-          image: tetouan-power:1.0
+          image: tetouan-power:2.0
           imagePullPolicy: IfNotPresent         # image chargee dans kind, pas de registre en ligne
           ports:
             - containerPort: 8000
@@ -32,11 +44,14 @@ spec:
                   key: API_KEY
             - name: LIMITE_PAR_MINUTE
               value: "600"
+          volumeMounts:
+            - name: mesures
+              mountPath: /app/donnees
           resources:
             requests:                           # ce que le pod reserve
               cpu: "250m"
               memory: "512Mi"
-            limits:                             # ce qu'il ne peut pas depasser (foret en memoire)
+            limits:                             # ce qu'il ne peut pas depasser (modele en memoire)
               cpu: "1"
               memory: "1Gi"
           readinessProbe:                       # le pod ne recoit du trafic qu'une fois le modele charge
@@ -51,3 +66,7 @@ spec:
               port: 8000
             initialDelaySeconds: 30
             periodSeconds: 10
+      volumes:
+        - name: mesures
+          persistentVolumeClaim:
+            claimName: tetouan-mesures
