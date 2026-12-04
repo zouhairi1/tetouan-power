@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.25 (MiKTeX 24.1) (preloaded format=pdflatex 2026.11.11)  4 DEC 2026 18:46
+This is pdfTeX, Version 3.141592653-2.6-1.40.25 (MiKTeX 24.1) (preloaded format=pdflatex 2026.11.11)  4 DEC 2026 19:13
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1359,6 +1359,12 @@ Underfull \hbox (badness 1577) in paragraph at lines 1321--1321
 
 [31]
 Underfull \hbox (badness 10000) in paragraph at lines 1369--1369
+[]|\T1/lmtt/m/n/10 mlflow server --host 127.0.0.1 --port 5000 --workers 1 \T1/l
+mr/m/n/10 (de-puis
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 1369--1369
 []|\T1/lmtt/m/n/10 uvicorn api.main:app --port 8443 --env-file .env --ssl-certf
 ile
  []
@@ -1376,10 +1382,10 @@ Package rerunfilecheck Info: File `rapport_tetouan_power.out' has not changed.
 (rerunfilecheck)             Checksum: 60E249CAF4F517AD4DCEA7A99903428C;12556.
  ) 
 Here is how much of TeX's memory you used:
- 33544 strings out of 474486
- 675955 string characters out of 5744226
+ 33550 strings out of 474486
+ 676038 string characters out of 5744226
  2480542 words of memory out of 5000000
- 54933 multiletter control sequences out of 15000+600000
+ 54938 multiletter control sequences out of 15000+600000
  652178 words of font info for 89 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  93i,9n,99p,630b,2110s stack positions out of 10000i,1000n,20000p,200000b,200000s
@@ -1398,9 +1404,9 @@ ppData/Local/Programs/MiKTeX/fonts/type1/public/lm/lmtt10.pfb><C:/Users/DELL/Ap
 pData/Local/Programs/MiKTeX/fonts/type1/public/lm/lmtt8.pfb><C:/Users/DELL/AppD
 ata/Local/Programs/MiKTeX/fonts/type1/public/lm/lmtt9.pfb><C:/Users/DELL/AppDat
 a/Local/Programs/MiKTeX/fonts/type1/public/lm/lmtti10.pfb>
-Output written on rapport_tetouan_power.pdf (34 pages, 5186429 bytes).
+Output written on rapport_tetouan_power.pdf (34 pages, 5186761 bytes).
 PDF statistics:
- 990 PDF objects out of 1000 (max. 8388607)
- 361 named destinations out of 1000 (max. 500000)
+ 991 PDF objects out of 1000 (max. 8388607)
+ 362 named destinations out of 1000 (max. 500000)
  718 words of extra memory for PDF output out of 10000 (max. 10000000)
 

@@ -1358,7 +1358,7 @@ Dans chaque terminal : \fichier{cd tetouan-power ; .\textbackslash .venv\textbac
 \toprule
 Service & Port & Commande \\
 \midrule
-MLflow & 5000 & \fichier{mlflow server -{}-host 127.0.0.1 -{}-port 5000} (depuis \fichier{tetouan-power}) \\
+MLflow & 5000 & \fichier{mlflow server -{}-host 127.0.0.1 -{}-port 5000 -{}-workers 1} (depuis \fichier{tetouan-power}) \\
 Prefect & 4200 & \fichier{prefect server start} \\
 Worker & -- & \fichier{prefect worker start -{}-pool pool-tetouan} \\
 API (HTTPS) & 8443 & \fichier{uvicorn api.main:app -{}-port 8443 -{}-env-file .env -{}-ssl-certfile certs/server.pem -{}-ssl-keyfile certs/server.key} \\
@@ -1372,6 +1372,7 @@ Site et mobile & 8090, 8083 & double-clic sur \fichier{demarrer.bat} (démarre a
 \begin{shcode}
 python flows/retrain.py            # reentrainement complet
 python flows/drift_retrain.py      # boucle derive -> reentrainement (modifie params.yaml)
+reinitialiser_demo.bat             # remet la demonstration a zero apres la boucle de derive
 python monitoring/drift.py prod    # rapport de derive
 python src/explain.py              # explications SHAP
 python -m pytest -q                # 20 tests de l'API

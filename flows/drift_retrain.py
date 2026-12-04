@@ -1,13 +1,13 @@
 """Workflow Prefect declenche par la derive : surveiller -> (si derive) elargir la fenetre ->
 donnees -> entrainer un challenger -> le comparer au champion en production -> promouvoir.
 
-1. Evidently compare la production (juillet-aout) a l'entrainement (janvier-mai).
-2. S'il y a derive, la fenetre d'entrainement est elargie pour inclure les donnees recentes
-   (entrainement janvier-juin, test juillet, production aout) dans params.yaml.
+1. Evidently compare la production (dernier mois) a l'entrainement.
+2. S'il y a derive, la fenetre avance d'un mois dans params.yaml : un mois de plus pour apprendre,
+   test et production sur les deux mois suivants.
 3. Le pipeline DVC est rejoue, la baseline et les modeles sont reentraines.
 4. Regle champion / challenger : le nouveau modele n'est promu que s'il bat, sur la MEME periode
-   de test (juillet), la baseline ET le modele actuellement en production.
-5. On relance Evidently sur la nouvelle production (aout) : la derive doit diminuer.
+   de test, la baseline ET le modele actuellement en production.
+5. On relance Evidently sur la nouvelle production.
 Lancer depuis le dossier tetouan-power : python flows/drift_retrain.py
 """
 import json
@@ -16,6 +16,7 @@ import sys
 
 import mlflow
 import numpy as np
+import pandas as pd
 from prefect import flow, get_run_logger, task
 
 sys.path.insert(0, "src")
@@ -33,13 +34,16 @@ def surveiller(etiquette):
 
 
 @task
-def elargir_fenetre(train_end, test_end, prod_end):
+def avancer_fenetre(mois):
     texte = open("params.yaml", encoding="utf-8").read()
-    for cle, val in [("train_end", train_end), ("test_end", test_end), ("prod_end", prod_end)]:
-        texte = re.sub(rf'({cle}: )"[0-9-]+"', rf'\g<1>"{val}"', texte)   # garde les commentaires
+    dates = {}
+    for cle in ("train_end", "test_end", "prod_end"):
+        ancienne = re.search(rf'{cle}: "([0-9-]+)"', texte)[1]
+        dates[cle] = str((pd.Timestamp(ancienne) + pd.DateOffset(months=mois)).date())
+        texte = re.sub(rf'({cle}: )"[0-9-]+"', rf'\g<1>"{dates[cle]}"', texte)   # garde les commentaires
     open("params.yaml", "w", encoding="utf-8").write(texte)
-    get_run_logger().info(f"nouvelle fenetre : entrainement < {train_end}, test < {test_end}, "
-                          f"production < {prod_end}")
+    get_run_logger().info(f"nouvelle fenetre : entrainement < {dates['train_end']}, test < {dates['test_end']}, "
+                          f"production < {dates['prod_end']}")
 
 
 @task
@@ -78,13 +82,13 @@ def promouvoir_run(run_id):
 
 
 @flow(name="reentrainement-sur-derive", log_prints=True)
-def reentrainement_sur_derive(train_end="2017-07-01", test_end="2017-08-01", prod_end="2017-09-01"):
+def reentrainement_sur_derive(mois=1):
     log = get_run_logger()
     avant = surveiller("avant")
     if not avant["derive"]:
         log.info("pas de derive : le modele en production est conserve, rien a faire")
         return
-    elargir_fenetre(train_end, test_end, prod_end)
+    avancer_fenetre(mois)
     donnees()
     challenger = entrainer_challenger()
     run_id = comparer_champion(challenger)

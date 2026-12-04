@@ -173,6 +173,9 @@ données, importer au moins 7 jours de mesures dans la page « Données ».
 | Application mobile dans le navigateur | http://localhost:8083 |
 | Application mobile sur téléphone (même wifi) | QR code de la fenêtre « mobile », avec Expo Go |
 
+**Démonstration de la dérive** (environ 2 minutes) : démarrer MLflow (`mlflow server --host 127.0.0.1 --port 5000 --workers 1`)
+et Prefect (`prefect server start`), puis `python flows/drift_retrain.py`. Ensuite, `reinitialiser_demo.bat` remet tout à zéro.
+
 Première installation seulement : `pip install -r requirements.txt`, puis dans `web/`
 `python manage.py migrate` et `python manage.py createsuperuser`, et dans `mobile/` `npm install`.
 La clé de l'API va dans `mobile/.env.local` (`EXPO_PUBLIC_API_KEY=...`), jamais commité. Une clé placée

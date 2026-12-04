@@ -13,7 +13,7 @@
       "partie": "train",
       "controle": "au moins 1 000 lignes",
       "ok": true,
-      "detail": "75168 lignes"
+      "detail": "88560 lignes"
     },
     {
       "partie": "train",
@@ -31,19 +31,19 @@
       "partie": "train",
       "controle": "conso dans [1000, 100000]",
       "ok": true,
-      "detail": "min 8560.08, max 49360.53, 0 hors bornes"
+      "detail": "min 8560.08, max 51540.20, 0 hors bornes"
     },
     {
       "partie": "train",
       "controle": "hier dans [1000, 100000]",
       "ok": true,
-      "detail": "min 8560.08, max 49360.53, 0 hors bornes"
+      "detail": "min 8560.08, max 51540.20, 0 hors bornes"
     },
     {
       "partie": "train",
       "controle": "niveau dans [1000, 100000]",
       "ok": true,
-      "detail": "min 16567.41, max 36620.11, 0 hors bornes"
+      "detail": "min 16567.41, max 37816.15, 0 hors bornes"
     },
     {
       "partie": "train",
@@ -67,7 +67,7 @@
       "partie": "train",
       "controle": "d_niveau dans [-1, 1]",
       "ok": true,
-      "detail": "min -0.24, max 0.18, 0 hors bornes"
+      "detail": "min -0.24, max 0.23, 0 hors bornes"
     },
     {
       "partie": "train",
@@ -139,49 +139,49 @@
       "partie": "test",
       "controle": "conso dans [1000, 100000]",
       "ok": true,
-      "detail": "min 12497.47, max 51540.20, 0 hors bornes"
+      "detail": "min 9961.13, max 52204.40, 0 hors bornes"
     },
     {
       "partie": "test",
       "controle": "hier dans [1000, 100000]",
       "ok": true,
-      "detail": "min 12497.47, max 51540.20, 0 hors bornes"
+      "detail": "min 10821.82, max 52204.40, 0 hors bornes"
     },
     {
       "partie": "test",
       "controle": "niveau dans [1000, 100000]",
       "ok": true,
-      "detail": "min 19461.75, max 37816.15, 0 hors bornes"
+      "detail": "min 20624.99, max 37893.69, 0 hors bornes"
     },
     {
       "partie": "test",
       "controle": "r_2j dans [-1.5, 1.5]",
       "ok": true,
-      "detail": "min -0.45, max 0.38, 0 hors bornes"
+      "detail": "min -0.30, max 0.30, 0 hors bornes"
     },
     {
       "partie": "test",
       "controle": "r_7j dans [-1.5, 1.5]",
       "ok": true,
-      "detail": "min -0.52, max 0.47, 0 hors bornes"
+      "detail": "min -0.24, max 0.48, 0 hors bornes"
     },
     {
       "partie": "test",
       "controle": "r_moy7 dans [-1.5, 1.5]",
       "ok": true,
-      "detail": "min -0.42, max 0.22, 0 hors bornes"
+      "detail": "min -0.17, max 0.28, 0 hors bornes"
     },
     {
       "partie": "test",
       "controle": "d_niveau dans [-1, 1]",
       "ok": true,
-      "detail": "min -0.09, max 0.23, 0 hors bornes"
+      "detail": "min -0.09, max 0.12, 0 hors bornes"
     },
     {
       "partie": "test",
       "controle": "d_minuit dans [-1, 1]",
       "ok": true,
-      "detail": "min -0.17, max 0.15, 0 hors bornes"
+      "detail": "min -0.12, max 0.12, 0 hors bornes"
     },
     {
       "partie": "test",
@@ -229,7 +229,7 @@
       "partie": "prod",
       "controle": "au moins 1 000 lignes",
       "ok": true,
-      "detail": "13392 lignes"
+      "detail": "12960 lignes"
     },
     {
       "partie": "prod",
@@ -247,49 +247,49 @@
       "partie": "prod",
       "controle": "conso dans [1000, 100000]",
       "ok": true,
-      "detail": "min 9961.13, max 52204.40, 0 hors bornes"
+      "detail": "min 6707.25, max 48380.18, 0 hors bornes"
     },
     {
       "partie": "prod",
       "controle": "hier dans [1000, 100000]",
       "ok": true,
-      "detail": "min 10821.82, max 52204.40, 0 hors bornes"
+      "detail": "min 6707.25, max 48380.18, 0 hors bornes"
     },
     {
       "partie": "prod",
       "controle": "niveau dans [1000, 100000]",
       "ok": true,
-      "detail": "min 20624.99, max 37893.69, 0 hors bornes"
+      "detail": "min 13918.69, max 34984.24, 0 hors bornes"
     },
     {
       "partie": "prod",
       "controle": "r_2j dans [-1.5, 1.5]",
       "ok": true,
-      "detail": "min -0.30, max 0.30, 0 hors bornes"
+      "detail": "min -0.35, max 0.38, 0 hors bornes"
     },
     {
       "partie": "prod",
       "controle": "r_7j dans [-1.5, 1.5]",
       "ok": true,
-      "detail": "min -0.24, max 0.48, 0 hors bornes"
+      "detail": "min -0.43, max 0.60, 0 hors bornes"
     },
     {
       "partie": "prod",
       "controle": "r_moy7 dans [-1.5, 1.5]",
       "ok": true,
-      "detail": "min -0.17, max 0.28, 0 hors bornes"
+      "detail": "min -0.24, max 0.34, 0 hors bornes"
     },
     {
       "partie": "prod",
       "controle": "d_niveau dans [-1, 1]",
       "ok": true,
-      "detail": "min -0.09, max 0.12, 0 hors bornes"
+      "detail": "min -0.14, max 0.15, 0 hors bornes"
     },
     {
       "partie": "prod",
       "controle": "d_minuit dans [-1, 1]",
       "ok": true,
-      "detail": "min -0.12, max 0.12, 0 hors bornes"
+      "detail": "min -0.23, max 0.21, 0 hors bornes"
     },
     {
       "partie": "prod",

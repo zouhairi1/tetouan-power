@@ -56,6 +56,7 @@ def entrainer(nom, fabrique):
             mlflow.log_artifact(png)
         mlflow.log_metrics(mets)
         mlflow.sklearn.log_model(modele, name="model", input_example=X_train.head(3),
+                                 pip_requirements="requirements.txt",        # sinon MLflow les recherche a chaque fois (15 a 30 s)
                                  serialization_format="cloudpickle")   # skops refuse LightGBM (TP 6)
         json.dump({"run_id": run.info.run_id, **params, **mets},
                   open(f"reports/metrics_{nom}.json", "w"), indent=2, default=str)

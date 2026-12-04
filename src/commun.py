@@ -12,6 +12,7 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 from variables import FEATURES, en_kw  # noqa: F401  (reexportes pour les autres scripts)
 
+os.environ.setdefault("MLFLOW_HTTP_REQUEST_TIMEOUT", "20")   # une requete bloquee est relancee apres 20 s, pas 120
 DOSSIER = Path("data/prepared")
 CIBLE = "ecart"                                          # ecart relatif a la veille (voir variables.py)
 EXPERIENCE = "tetouan-power"

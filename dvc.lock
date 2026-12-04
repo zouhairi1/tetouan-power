@@ -18,22 +18,22 @@ stages:
     params:
       params.yaml:
         prepare:
-          train_end: '2017-07-01'
-          test_end: '2017-08-01'
-          prod_end: '2017-09-01'
+          train_end: '2017-08-01'
+          test_end: '2017-09-01'
+          prod_end: '2017-10-01'
     outs:
     - path: data/prepared
       hash: md5
-      md5: b0973eda28c17394f047ba2987b9c9a2.dir
-      size: 25272440
+      md5: fec3c6bd9ac13d8da9dbf66789245680.dir
+      size: 28472611
       nfiles: 3
   validate:
     cmd: python src/validate.py
     deps:
     - path: data/prepared
       hash: md5
-      md5: b0973eda28c17394f047ba2987b9c9a2.dir
-      size: 25272440
+      md5: fec3c6bd9ac13d8da9dbf66789245680.dir
+      size: 28472611
       nfiles: 3
     - path: src/validate.py
       hash: md5
@@ -42,5 +42,5 @@ stages:
     outs:
     - path: reports/validation.json
       hash: md5
-      md5: 1c70de243c4215a9b3e9347b72d3fa16
-      size: 8657
+      md5: 21bbaa8d8c2807150ee45491ccec617f
+      size: 8655
