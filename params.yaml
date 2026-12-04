@@ -1,7 +1,7 @@
 prepare:
-  train_end: "2017-08-01"       # fin de l'entrainement (exclue) ; au depart 2017-06-01 (janvier-mai)
-  test_end: "2017-09-01"        # fin du test ; au depart 2017-07-01 (juin)
-  prod_end: "2017-10-01"        # fin de la production simulee (ete)
+  train_end: "2017-07-01"       # fin de l'entrainement (exclue) ; au depart 2017-06-01 (janvier-mai)
+  test_end: "2017-08-01"        # fin du test ; au depart 2017-07-01 (juin)
+  prod_end: "2017-09-01"        # fin de la production simulee (ete)
 
 train:
   seed: 42

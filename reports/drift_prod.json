@@ -7,31 +7,31 @@
     "niveau": {
       "methode": "Wasserstein distance (normed)",
       "seuil": 0.1,
-      "score": 0.2714,
+      "score": 0.9891,
       "derive": true
     },
     "r_2j": {
       "methode": "Wasserstein distance (normed)",
       "seuil": 0.1,
-      "score": 0.1449,
+      "score": 0.2137,
       "derive": true
     },
     "r_7j": {
       "methode": "Wasserstein distance (normed)",
       "seuil": 0.1,
-      "score": 0.5177,
+      "score": 0.5277,
       "derive": true
     },
     "r_moy7": {
       "methode": "Wasserstein distance (normed)",
       "seuil": 0.1,
-      "score": 0.3343,
+      "score": 0.405,
       "derive": true
     },
     "d_niveau": {
       "methode": "Wasserstein distance (normed)",
       "seuil": 0.1,
-      "score": 0.1589,
+      "score": 0.264,
       "derive": true
     }
   }
