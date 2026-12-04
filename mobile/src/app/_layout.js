@@ -37,7 +37,7 @@ export default function Disposition() {
         tabBarLabelStyle: { fontFamily: polices.fort, fontSize: 12 },
       }}>
         <Tabs.Screen name="index" options={{ title: "Aujourd'hui", tabBarIcon: IconeCourbe }} />
-        <Tabs.Screen name="prevoir" options={{ title: 'Prévoir', tabBarIcon: IconeReglages }} />
+        <Tabs.Screen name="prevoir" options={{ title: 'Simuler', tabBarIcon: IconeReglages }} />
       </Tabs>
     </FournisseurJournee>
   );

@@ -9,11 +9,12 @@ from django.test import TestCase
 
 from .models import Prevision
 
-POINTS = [{"heure": f"{i // 6:02d}:{i % 6}0", "prevision_kw": 30000 + i, "reel_kw": 31000 + i,
-           "temperature": 25.0, "rayonnement": 0.0} for i in range(144)]
-REPONSE = {"jour": "2017-08-24", "premier_jour": "2017-08-01", "dernier_jour": "2017-08-31", "marge_kw": 3853.7,
-           "points": POINTS, "version_modele": "4", "id_requete": "abc12345"}
-SCENARIO = {"nom": "Soirée fraîche", "jour": "2017-08-24", "ecart_temperature": -8, "ecart_humidite": 0, "ecart_vent": 0}
+POINTS = [{"heure": f"{i // 6:02d}:{i % 6}0", "prevision_kw": 30000 + i, "actuelle_kw": 30000 + i, "marge_kw": 900,
+           "reel_kw": 31000 + i} for i in range(144)]
+REPONSE = {"zone": "zone1", "jour": "2017-08-24", "jour_courant": "2017-08-24", "rejeu": True,
+           "premier_jour": "2017-07-08", "dernier_jour": "2017-09-01", "points": POINTS,
+           "pics": [{"zone": "zone1", "pic_kw": 30143, "pic_heure": "23:50"}], "version_modele": "1", "id_requete": "abc12345"}
+SCENARIO = {"nom": "Forte demande", "zone": "zone1", "jour": "2017-08-24", "ecart_hier": 10}
 
 
 def api(code=200, **suite):
@@ -27,7 +28,7 @@ class SiteTest(TestCase):
 
     def test_connexion_obligatoire(self):
         self.client.logout()
-        for page in ("/", "/simulateur/", "/simulateur/calcul/", "/historique/", "/historique/export.csv", "/modele/"):
+        for page in ("/", "/simulateur/", "/simulateur/calcul/", "/historique/", "/historique/export.csv", "/modele/", "/donnees/"):
             self.assertRedirects(self.client.get(page), f"/connexion/?next={page}")
 
     def test_aujourdhui_affiche_le_pic(self):
@@ -47,17 +48,17 @@ class SiteTest(TestCase):
 
     def test_reglage_hors_limites_refuse_sans_appeler_l_api(self):
         with api() as appel:
-            self.client.post("/historique/enregistrer/", {**SCENARIO, "ecart_temperature": 80})
-            self.assertEqual(self.client.get("/simulateur/calcul/", {**SCENARIO, "ecart_temperature": 80}).status_code, 422)
+            self.client.post("/historique/enregistrer/", {**SCENARIO, "ecart_hier": 80})
+            self.assertEqual(self.client.get("/simulateur/calcul/", {**SCENARIO, "ecart_hier": 80}).status_code, 422)
         appel.assert_not_called()
         self.assertFalse(Prevision.objects.exists())
 
     def test_filtre_et_export(self):
         with api():
             self.client.post("/historique/enregistrer/", SCENARIO)
-            self.client.post("/historique/enregistrer/", {**SCENARIO, "nom": "=Normale", "ecart_temperature": 0})
+            self.client.post("/historique/enregistrer/", {**SCENARIO, "nom": "=Normale", "ecart_hier": 0})
         page = self.client.get("/historique/?genre=scenario")
-        self.assertEqual([p.nom for p in page.context["previsions"]], ["Soirée fraîche"])
+        self.assertEqual([p.nom for p in page.context["previsions"]], ["Forte demande"])
         self.assertIn("'=Normale", self.client.get("/historique/export.csv").content.decode())
 
     def test_modele_et_admin(self):

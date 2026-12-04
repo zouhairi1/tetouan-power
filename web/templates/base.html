@@ -18,6 +18,7 @@
       <li><a href="{% url 'simulateur' %}"{% if u == 'simulateur' %} aria-current="page"{% endif %}>Simulateur</a></li>
       <li><a href="{% url 'historique' %}"{% if u == 'historique' %} aria-current="page"{% endif %}>Historique</a></li>
       <li><a href="{% url 'modele' %}"{% if u == 'modele' %} aria-current="page"{% endif %}>Modèle</a></li>
+      {% if user.is_staff %}<li><a href="{% url 'importer' %}"{% if u == 'importer' %} aria-current="page"{% endif %}>Données</a></li>{% endif %}
     </ul>
     {% endwith %}
     <div class="compte">

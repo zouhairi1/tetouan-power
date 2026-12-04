@@ -1,11 +1,10 @@
-import { indexPic, lireJson, tracer } from './courbe.js';
+import { indexPic, lireJson, nombre, suivreChoix, tracer } from './courbe.js';
 
 const j = lireJson('journee');
+const boite = document.getElementById('consommation');
 const heures = j.points.map((p) => p.heure);
-const prevu = j.points.map((p) => p.prevision_kw);
-const reel = j.points.map((p) => p.reel_kw);
-const nuit = j.points.map((p) => p.rayonnement < 5);
-const pic = indexPic(prevu);
+const serie = (champ) => j.points.map((p) => p[champ]);
+const reel = serie('reel_kw'), marge = serie('marge_kw');
 
 function maintenant() {
   const [h, m] = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Africa/Casablanca', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
@@ -13,14 +12,18 @@ function maintenant() {
   return { index: h * 6 + Math.floor(m / 10), minutes: h * 60 + m };
 }
 
-// En direct : la consommation n'est connue que jusqu'a l'heure actuelle, la prevision couvre la suite
+// En direct : les mesures s'arretent a l'heure actuelle et la prevision de la suite est corrigee avec elles.
+// Journee complete : la prevision faite a minuit, comparee a toute la journee.
 function afficher() {
-  const direct = document.querySelector('[name=vue]:checked')?.value === 'direct';
+  const vue = document.querySelector('[name=vue]:checked')?.value;
+  const direct = Boolean(boite.dataset.direct) && vue !== 'complete';
   const t = maintenant();
-  document.querySelector('main').classList.toggle('en-direct', direct);
-  tracer(document.getElementById('consommation'), {
-    heures, nuit, pic, marge: j.marge_kw, hauteur: 420, unite: 'kW', pas: 10000,
-    domaine: reel,   // meme echelle dans les deux vues
+  const prevu = serie(direct ? 'actuelle_kw' : 'prevision_kw');
+  const pic = indexPic(prevu);
+  document.querySelector('main').classList.toggle('en-direct', direct || reel.includes(null));
+  tracer(boite, {
+    heures, pic, marge, hauteur: 420, unite: 'kW',
+    domaine: reel.filter((v) => v !== null),   // meme echelle dans les deux vues
     maintenant: direct ? t.index : undefined,
     series: [
       { nom: 'prévus', valeurs: prevu, couleur: '#00855f' },
@@ -29,15 +32,14 @@ function afficher() {
   });
   const d = pic * 10 - t.minutes, a = Math.abs(d);
   const duree = a >= 60 ? `${Math.floor(a / 60)} h ${String(a % 60).padStart(2, '0')}` : `${a} min`;
-  document.getElementById('delai').textContent = !direct ? '' : d > 0 ? `, dans ${duree}` : `, il y a ${duree}`;
+  const delai = !direct ? '' : d > 0 ? `, dans ${duree}` : `, il y a ${duree}`;
+  document.getElementById('titre').textContent = `Pic prévu à ${heures[pic].replace(':', ' h ')}`;
+  document.getElementById('detail').textContent = `${nombre(prevu[pic])} kW, ${boite.dataset.zone}${delai}`;
 }
 
 document.querySelectorAll('[name=vue]').forEach((e) => e.addEventListener('change', afficher));
-document.querySelector('.jours select').addEventListener('change', (e) => e.target.form.requestSubmit());
+suivreChoix();
 afficher();
 setInterval(afficher, 60000);
-
-tracer(document.getElementById('temperature'), {
-  heures, nuit, hauteur: 220, unite: '°C', pas: 5,
-  series: [{ nom: '', valeurs: j.points.map((p) => p.temperature), couleur: '#50665e', epaisseur: 2 }],
-});
+// Nouvelles mesures toutes les 10 minutes : on recharge, sauf si l'operateur est en train d'ecrire
+if (boite.dataset.direct) setInterval(() => { if (document.activeElement?.tagName !== 'INPUT') window.location.reload(); }, 600000);

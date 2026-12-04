@@ -6,6 +6,7 @@ export class ErreurService extends Error {}
 const MESSAGES = {
   401: "L'application n'est pas autorisée.",
   404: "Cette journée n'est pas disponible.",
+  409: 'Il faut 7 jours de mesures sans interruption.',
   422: 'Ces valeurs sont hors limites.',
   429: 'Trop de demandes. Patientez une minute.',
 };
@@ -30,16 +31,9 @@ async function appeler(route, corps, delaiMs = 8000) {
   return r.json();
 }
 
-// Les donnees datent d'aout 2017 : le 4 du mois, on rejoue le 4 aout 2017.
-export const jourRejoue = () => `2017-08-${String(new Date().getDate()).padStart(2, '0')}`;
+const heureActuelle = () => new Date().toTimeString().slice(0, 5);
 
-export const prevoirJournee = () => appeler('/v1/journee', { jour: jourRejoue() });
+// La journee en cours : la suite est corrigee avec les mesures deja recues.
+export const prevoirJournee = (zone) => appeler('/v2/journee', { zone, maintenant: heureActuelle() });
 
-export const prevoirInstant = (jour, heure, meteo) => appeler('/v1/predict', {
-  horodatage: `${jour}T${heure}:00`,
-  temperature: meteo.temperature,
-  humidity: meteo.humidite,
-  wind_speed: meteo.vent,
-  general_diffuse_flows: meteo.rayonnement,
-  diffuse_flows: meteo.rayonnement_diffus,
-});
+export const prevoirScenario = (zone, jour, ecart_hier, jour_ferie) => appeler('/v2/journee', { zone, jour, ecart_hier, jour_ferie });

@@ -9,7 +9,7 @@
 {% endblock %}
 {% block contenu %}
 <section>
-  <h2>Trois modèles comparés sur la même période</h2>
+  <h2>Le modèle fait-il mieux que copier la veille ?</h2>
   {% if comparaison %}
   <div class="defile"><table>
     <thead><tr><th>Modèle</th><th class="n">Erreur en juillet</th><th class="n">Erreur en août</th><th class="n">Écart moyen en juillet</th></tr></thead>
@@ -26,6 +26,15 @@
   </table></div>
   {% else %}<p class="doux">Aucune mesure. Lancez l'entraînement pour les produire.</p>{% endif %}
 </section>
+{% if zones %}
+<section>
+  <h2>Août, zone par zone</h2>
+  <div class="defile"><table>
+    <thead><tr><th>Zone</th><th class="n">Erreur du modèle</th><th class="n">Copier la veille</th></tr></thead>
+    <tbody>{% for z in zones %}<tr><th>{{ z.nom }}</th><td class="n">{{ z.modele|floatformat:1 }} %</td><td class="n">{{ z.veille|floatformat:1 }} %</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
 <div class="deux">
   <section>
     <h2>Août ne ressemble pas aux données d'apprentissage</h2>
@@ -41,7 +50,7 @@
     {% else %}<p class="doux">Aucun rapport de dérive. Lancez monitoring/drift.py.</p>{% endif %}
   </section>
   <section>
-    <h2>L'heure pèse plus que la météo</h2>
+    <h2>Ce qui fait changer la prévision</h2>
     {% if influences %}
     <dl class="barres">
       {% for i in influences %}<dt>{{ i.nom }}</dt><dd><i style="--l: {{ i.largeur|unlocalize }}"></i>{{ i.pourcent|floatformat:0 }} %</dd>{% endfor %}

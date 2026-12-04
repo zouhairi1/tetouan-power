@@ -1,40 +1,38 @@
-import { indexPic, lireJson, nombre, tracer } from './courbe.js';
+import { indexPic, lireJson, nombre, suivreChoix, tracer } from './courbe.js';
 
 const j = lireJson('journee');
 const heures = j.points.map((p) => p.heure);
 const base = j.points.map((p) => p.prevision_kw);
-const nuit = j.points.map((p) => p.rayonnement < 5);
 const form = document.getElementById('reglages');
+const garder = document.getElementById('garder');
 const boite = document.getElementById('scenario');
 const titre = document.getElementById('titre');
 const detail = document.getElementById('detail');
-const curseurs = [...form.querySelectorAll('input[type=range]')];
+const curseur = form.elements.ecart_hier;
+const ferie = form.elements.jour_ferie;
 let demande;
 
 const signe = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + nombre(Math.abs(n));
-const inchange = () => curseurs.every((c) => Number(c.value) === 0);
+const inchange = () => Number(curseur.value) === 0 && !ferie.checked;
 
 function dessiner(valeurs) {
+  const i = indexPic(valeurs), ecart = valeurs[i] - Math.max(...base);
   tracer(boite, {
-    heures, nuit, hauteur: 420, unite: 'kW', pas: 10000, pic: indexPic(valeurs),
+    heures, hauteur: 420, unite: 'kW', pic: i,
     series: [
-      { nom: 'avec vos réglages', valeurs, couleur: '#00855f' },
-      { nom: 'météo du jour', valeurs: base, couleur: '#14302a', epaisseur: 1.5 },
+      { nom: 'avec vos hypothèses', valeurs, couleur: '#00855f' },
+      { nom: 'journée normale', valeurs: base, couleur: '#14302a', epaisseur: 1.5 },
     ],
   });
-  const i = indexPic(valeurs), ecart = valeurs[i] - Math.max(...base);
   titre.textContent = `Pic de ${nombre(valeurs[i])} kW à ${heures[i].replace(':', ' h ')}`;
-  if (inchange()) detail.textContent = 'Changez la météo pour voir la courbe évoluer.';
-  else if (Math.abs(ecart) < 1) detail.textContent = 'Le même pic qu’avec la météo du jour.';
-  else detail.textContent = `${signe(ecart)} kW par rapport à la météo du jour.`;
+  detail.textContent = inchange() ? 'Changez une hypothèse pour voir la courbe évoluer.' : `${signe(ecart)} kW par rapport à une journée normale.`;
 }
 
 // Affiche les reglages et les recopie dans le formulaire d'enregistrement
 function libelles() {
-  curseurs.forEach((c) => {
-    c.parentElement.querySelector('output').textContent = `${signe(Number(c.value))} ${c.dataset.unite}`;
-    document.querySelector(`#garder [name=${c.name}]`).value = c.value;
-  });
+  form.querySelector('output').textContent = `${signe(Number(curseur.value))} %`;
+  garder.elements.ecart_hier.value = curseur.value;
+  garder.elements.jour_ferie.checked = ferie.checked;
 }
 
 async function calculer() {
@@ -54,18 +52,18 @@ async function calculer() {
   boite.classList.remove('attente');
 }
 
-curseurs.forEach((c) => {
-  c.addEventListener('input', libelles);
-  c.addEventListener('change', calculer);
-});
+curseur.addEventListener('input', libelles);
+curseur.addEventListener('change', calculer);
+ferie.addEventListener('change', calculer);
 document.getElementById('zero').addEventListener('click', () => {
   demande?.abort();
   boite.classList.remove('attente');
-  curseurs.forEach((c) => { c.value = 0; });
+  curseur.value = 0;
+  ferie.checked = false;
   libelles();
   dessiner(base);
 });
-document.querySelector('.jours select').addEventListener('change', (e) => e.target.form.requestSubmit());
+suivreChoix();
 libelles();
 dessiner(base);
 if (!inchange()) calculer();

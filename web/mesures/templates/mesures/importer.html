@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titre_page %}Données – Tétouan Power{% endblock %}
+{% block titre %}
+<div>
+  <h1>Importer des mesures</h1>
+  <p>Les prévisions partent de la consommation des 7 derniers jours.</p>
+</div>
+{% endblock %}
+{% block contenu %}
+<div class="deux">
+  <section>
+    <h2>Votre fichier</h2>
+    <form method="post" enctype="multipart/form-data" class="depot">
+      {% csrf_token %}
+      <label class="champ">{{ form.fichier.label }} {{ form.fichier }}</label>
+      {% for e in form.fichier.errors %}<p class="faute" role="alert">{{ e }}</p>{% endfor %}
+      {% for e in form.non_field_errors %}<p class="faute" role="alert">{{ e }}</p>{% endfor %}
+      <button class="bouton">Importer</button>
+    </form>
+  </section>
+  <section>
+    <h2>Format attendu</h2>
+    <div class="defile"><table>
+      <thead><tr><th>datetime</th><th class="n">zone1</th><th class="n">zone2</th><th class="n">zone3</th></tr></thead>
+      <tbody>
+        <tr><td>2026-12-01 00:00</td><td class="n">31250</td><td class="n">19480</td><td class="n">17900</td></tr>
+        <tr><td>2026-12-01 00:10</td><td class="n">30810</td><td class="n">19120</td><td class="n">17650</td></tr>
+      </tbody>
+    </table></div>
+    <p class="doux">Consommation en kW, une ligne toutes les 10 minutes ou toutes les heures. Une date déjà importée est remplacée.</p>
+  </section>
+</div>
+{% endblock %}

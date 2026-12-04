@@ -4,36 +4,37 @@
 {% block titre %}
 <div aria-live="polite">
   <h1 id="titre">Pic de {{ prevu.pic_kw|floatformat:"0g" }} kW</h1>
-  <p id="detail">Changez la météo pour voir la courbe évoluer.</p>
+  <p id="detail">Changez une hypothèse pour voir la courbe évoluer.</p>
 </div>
 {% include "previsions/_jours.html" %}
 {% endblock %}
 {% block contenu %}
 <div class="simulateur">
   <form class="reglages" id="reglages" action="{% url 'calculer' %}">
+    <input type="hidden" name="zone" value="{{ zone }}">
     <input type="hidden" name="jour" value="{{ jour|date:'Y-m-d' }}">
-    {% for r in reglages %}
     <div class="reglage">
-      <label for="{{ r.nom }}">{{ r.titre }}<output for="{{ r.nom }}"></output></label>
-      <input type="range" id="{{ r.nom }}" name="{{ r.nom }}" min="{{ r.min }}" max="{{ r.max }}" step="{{ r.pas }}" value="{{ r.valeur|unlocalize }}" data-unite="{{ r.unite }}">
-      <div><span>{{ r.min }}</span><span>+{{ r.max }}</span></div>
+      <label for="ecart_hier">Consommation de la veille<output for="ecart_hier"></output></label>
+      <input type="range" id="ecart_hier" name="ecart_hier" min="-30" max="30" step="5" value="{{ reglages.ecart_hier|unlocalize }}">
+      <div><span>−30 %</span><span>+30 %</span></div>
     </div>
-    {% endfor %}
-    <button type="button" class="bouton discret" id="zero">Revenir à la météo du jour</button>
-    <p class="avis">Le modèle a appris de janvier à juin. Il connaît mal les fortes chaleurs : quand il fait plus chaud, sa courbe bouge peu.</p>
+    <label class="case"><input type="checkbox" name="jour_ferie"{% if reglages.jour_ferie %} checked{% endif %}>C'est un jour férié</label>
+    <button type="button" class="bouton discret" id="zero">Revenir à la journée normale</button>
+    <p class="avis">Le modèle part de la consommation de la veille. Si elle monte de 10 %, il prévoit 3 à 5 % de plus : il s'attend à un retour vers l'habitude de la semaine.</p>
   </form>
   <section aria-label="Courbe du scénario">
     <div class="outils"><ul class="legende">
-      <li><i class="prevu"></i>Avec vos réglages</li>
-      <li><i class="reel"></i>Météo du jour</li>
-      <li><i class="nuit"></i>Nuit</li>
+      <li><i class="prevu"></i>Avec vos hypothèses</li>
+      <li><i class="reel"></i>Journée normale</li>
     </ul></div>
     <div class="courbe" id="scenario" aria-label="Courbe du scénario. Flèches gauche et droite pour lire les valeurs."></div>
     <form class="ligne enregistrer" id="garder" method="post" action="{% url 'enregistrer' %}" style="margin-top: 32px">
       {% csrf_token %}
-      <label class="champ">Nom du scénario <input name="nom" maxlength="60" required placeholder="Soirée fraîche"></label>
+      <label class="champ">Nom du scénario <input name="nom" maxlength="60" required placeholder="Forte demande"></label>
+      <input type="hidden" name="zone" value="{{ zone }}">
       <input type="hidden" name="jour" value="{{ jour|date:'Y-m-d' }}">
-      {% for r in reglages %}<input type="hidden" name="{{ r.nom }}" value="{{ r.valeur|unlocalize }}">{% endfor %}
+      <input type="hidden" name="ecart_hier" value="0">
+      <input type="checkbox" name="jour_ferie" hidden>
       <button class="bouton">Enregistrer</button>
     </form>
   </section>

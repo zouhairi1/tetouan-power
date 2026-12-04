@@ -95,7 +95,7 @@ class Point(BaseModel):
     heure: str
     prevision_kw: float                                  # faite a minuit
     actuelle_kw: float                                   # corrigee avec les mesures de la journee
-    marge_kw: float                                      # 90 % des erreurs sont plus petites
+    marge_kw: float                                      # 90 % des erreurs de juillet 2017 etaient plus petites
     reel_kw: float | None                                # None : pas encore mesure
 
 
@@ -163,6 +163,8 @@ def jour_courant(premier, dernier):
 def journee(d: Demande):
     debut = time.perf_counter()
     premier, dernier = mesures.jours_previsibles()
+    if premier > dernier:
+        raise HTTPException(status_code=409, detail="il faut 7 jours de mesures sans interruption")
     courant, rejeu = jour_courant(premier, dernier)
     jour = d.jour or courant
     if not premier <= jour <= dernier:

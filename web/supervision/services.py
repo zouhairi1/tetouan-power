@@ -3,9 +3,11 @@ import json
 
 from django.conf import settings
 
-NOMS = {"heure": "Heure de la journée", "temperature": "Température", "humidity": "Humidité",
-        "wind_speed": "Vent", "general_diffuse_flows": "Rayonnement général", "diffuse_flows": "Rayonnement diffus",
-        "dayofweek": "Jour de la semaine", "is_weekend": "Week-end"}
+NOMS = {"jours_precedents": "Jours précédents", "jour": "Jour de la semaine", "heure": "Heure de la journée",
+        "zone": "Zone", "tendance": "Tendance de la veille",
+        "niveau": "Consommation habituelle", "r_2j": "Évolution sur 2 jours", "r_7j": "Évolution sur 7 jours",
+        "r_moy7": "Écart à la moyenne de la semaine", "d_niveau": "Évolution de la consommation habituelle"}
+ZONES = {"zone1": "Zone 1", "zone2": "Zone 2", "zone3": "Zone 3"}
 
 
 def lire(nom):
@@ -40,9 +42,17 @@ def derive():
 
 
 def comparaison():
-    fichiers = [("Moyenne par heure (référence)", "metrics_baseline.json"), ("Forêt aléatoire", "metrics_foret.json"),
-                ("FLAML (LightGBM)", "metrics_flaml.json")]
+    fichiers = [("Copier la veille (référence)", "metrics_baseline.json"), ("Arbres extrêmement aléatoires", "metrics_extra_arbres.json"),
+                ("FLAML", "metrics_flaml.json")]
     lignes = [{"nom": n, **m} for n, f in fichiers if (m := lire(f))]
     if lignes:
         min(lignes, key=lambda x: x["test_mae"])["meilleur"] = True
     return lignes
+
+
+def par_zone(comparaison):
+    """Erreur du modele retenu et de la copie de la veille, zone par zone, en aout."""
+    if not comparaison:
+        return []
+    retenu = next(m for m in comparaison if m.get("meilleur"))
+    return [{"nom": nom, "modele": retenu[f"prod_mape_{z}"], "veille": comparaison[0][f"prod_mape_{z}"]} for z, nom in ZONES.items()]

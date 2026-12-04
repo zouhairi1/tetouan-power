@@ -2,6 +2,13 @@
 const NS = 'http://www.w3.org/2000/svg';
 export const nombre = (n) => Math.round(n).toLocaleString('fr-FR').replace(/ /g, ' ');
 export const indexPic = (v) => v.indexOf(Math.max(...v));
+// Graduations rondes (1, 2 ou 5 × 10^n), quelle que soit la taille du reseau
+export function pasRond(valeurs) {
+  const brut = (Math.max(...valeurs) - Math.min(...valeurs) || 1) / 4, p = 10 ** Math.floor(Math.log10(brut));
+  return p * [1, 2, 5, 10].find((k) => k * p >= brut);
+}
+// Changer la zone ou la journee recharge la page tout de suite
+export const suivreChoix = () => document.querySelectorAll('.jours select').forEach((e) => e.addEventListener('change', () => e.form.submit()));
 export const lireJson = (id) => JSON.parse(document.getElementById(id).textContent);
 
 function svg(nom, attributs, parent, texte) {
@@ -22,7 +29,7 @@ function etoile(x, y, r) {
 
 const chemin = (pts) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
 
-// o : { heures, series: [{ nom, valeurs, couleur }], marge, nuit, pic, maintenant, hauteur, unite, pas }
+// o : { heures, series: [{ nom, valeurs, couleur }], marge (une par heure affichee), domaine, pic, maintenant, hauteur, unite }
 export function tracer(boite, o) {
   boite._options = o;
   if (!boite._pret) {
@@ -49,11 +56,14 @@ export function tracer(boite, o) {
 function dessiner(boite) {
   const o = boite._options, L = boite.clientWidth, H = o.hauteur, n = o.heures.length;
   if (!L) return;
-  const m = { h: 28, d: 12, b: 30, g: o.unite === 'kW' ? 58 : 34 };
+  const m = { h: 28, d: 12, b: 30, g: o.unite === 'kW' ? 66 : 34 };
   const largeur = L - m.g - m.d, hauteur = H - m.h - m.b;
   const valeurs = [...o.series.flatMap((s) => s.valeurs), ...(o.domaine ?? [])].filter((v) => v !== null);
-  const bas = Math.floor((Math.min(...valeurs) - (o.marge ?? 0)) / o.pas) * o.pas;
-  const haut = Math.ceil((Math.max(...valeurs) + (o.marge ?? 0)) / o.pas) * o.pas;
+  const ecart = (i) => o.marge?.[i] ?? 0;
+  valeurs.push(...o.series[0].valeurs.flatMap((v, i) => [v - ecart(i), v + ecart(i)]));
+  const pas = pasRond(valeurs);
+  const bas = Math.floor(Math.min(...valeurs) / pas) * pas;
+  const haut = Math.ceil(Math.max(...valeurs) / pas) * pas;
   const x = (i) => m.g + (i / (n - 1)) * largeur;
   const y = (v) => m.h + (1 - (v - bas) / (haut - bas)) * hauteur;
 
@@ -63,17 +73,7 @@ function dessiner(boite) {
   s.setAttribute('aria-hidden', 'true');
   boite.prepend(s);
 
-  // Nuit : un seul rectangle par plage sans soleil
-  let debut = null;
-  for (let i = 0; i <= n; i += 1) {
-    const nuit = i < n && o.nuit[i];
-    if (nuit && debut === null) debut = i;
-    if (!nuit && debut !== null) {
-      svg('rect', { x: x(debut), y: m.h, width: x(Math.min(i, n - 1)) - x(debut), height: hauteur, fill: '#e8eeea' }, s);
-      debut = null;
-    }
-  }
-  for (let v = bas; v <= haut; v += o.pas) {
+  for (let v = bas; v <= haut; v += pas) {
     svg('line', { x1: m.g, x2: L - m.d, y1: y(v), y2: y(v), stroke: '#d5dfd8' }, s);
     svg('text', { x: m.g - 10, y: y(v) + 5, 'text-anchor': 'end' }, s, nombre(v));
   }
@@ -83,7 +83,7 @@ function dessiner(boite) {
   }
   if (o.marge) {
     const v = o.series[0].valeurs;
-    const tour = [...v.map((k, i) => [x(i), y(k + o.marge)]), ...v.map((k, i) => [x(i), y(k - o.marge)]).reverse()];
+    const tour = [...v.map((k, i) => [x(i), y(k + ecart(i))]), ...v.map((k, i) => [x(i), y(k - ecart(i))]).reverse()];
     svg('path', { d: `${chemin(tour)}Z`, fill: '#00855f', 'fill-opacity': 0.14 }, s);
   }
   for (const serie of [...o.series].reverse()) {   // la premiere serie passe au-dessus

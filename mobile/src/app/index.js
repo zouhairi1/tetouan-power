@@ -3,6 +3,7 @@ import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View }
 import { Bande } from '../components/Bande';
 import { Bouton } from '../components/Bouton';
 import { Courbe } from '../components/Courbe';
+import { Zones, ZONES } from '../components/Zones';
 import { useJournee } from '../hooks/useJournee';
 import { couleurs, heureFr, nombre, polices } from '../theme';
 
@@ -15,7 +16,7 @@ function delai(minutes) {
 }
 
 export default function Aujourdhui() {
-  const { chargement, journee, erreur, recueA, charger } = useJournee();
+  const { chargement, journee, erreur, recueA, zone, charger } = useJournee();
   const [minutes, setMinutes] = useState(minutesActuelles);
   useEffect(() => { const t = setInterval(() => setMinutes(minutesActuelles()), 60000); return () => clearInterval(t); }, []);
 
@@ -24,6 +25,7 @@ export default function Aujourdhui() {
       <View style={s.ecran}>
         <Bande titre={chargement ? 'Calcul du prochain pic' : 'Prévision indisponible'} detail={chargement ? 'Un instant.' : erreur} />
         <View style={s.corps}>
+          {zone !== 'ville' && <Zones />}
           {chargement ? <ActivityIndicator color={couleurs.zellige} size="large" /> : (
             <>
               <Text style={s.texte}>Aucune prévision n'est encore enregistrée sur ce téléphone. Vérifiez la connexion, puis réessayez.</Text>
@@ -36,7 +38,7 @@ export default function Aujourdhui() {
   }
 
   const { points } = journee;
-  const kw = points.map((p) => p.prevision_kw);
+  const kw = points.map((p) => p.actuelle_kw);
   const pic = kw.indexOf(Math.max(...kw));
   const maintenant = Math.floor(minutes / 10);
   const suite = points.filter((p, i) => i > maintenant && i % 6 === 0).slice(0, 5);
@@ -44,8 +46,9 @@ export default function Aujourdhui() {
   return (
     <ScrollView style={s.ecran} refreshControl={<RefreshControl refreshing={chargement} onRefresh={charger} tintColor={couleurs.zellige} />}>
       <Bande titre={`Pic prévu à ${heureFr(points[pic].heure)}`}
-        detail={`${nombre(kw[pic])} kW en zone 1, ${delai(pic * 10 - minutes)}.`} />
+        detail={`${nombre(kw[pic])} kW, ${journee.zone === 'ville' ? 'toute la ville' : ZONES[journee.zone].toLowerCase()}, ${delai(pic * 10 - minutes)}.`} />
       <View style={s.corps}>
+        <Zones />
         {erreur && (
           <View style={s.horsLigne} accessibilityRole="alert">
             <Text style={s.fort}>Hors connexion</Text>
@@ -59,14 +62,13 @@ export default function Aujourdhui() {
             <Text style={s.titre}>Les prochaines heures</Text>
             {suite.map((p) => (
               <View key={p.heure} style={s.ligne}>
-                <Text style={[s.fort, { width: 78 }]}>{heureFr(p.heure)}</Text>
-                <Text style={s.temperature}>{Math.round(p.temperature)} °C</Text>
-                <Text style={s.fort}>{nombre(p.prevision_kw)} kW</Text>
+                <Text style={s.fort}>{heureFr(p.heure)}</Text>
+                <Text style={s.fort}>{nombre(p.actuelle_kw)} kW</Text>
               </View>
             ))}
           </View>
         )}
-        <Text style={s.note}>Nous rejouons le {Number(journee.jour.slice(8))} août 2017.</Text>
+        {journee.rejeu && <Text style={s.note}>Démonstration : nous rejouons le {new Date(`${journee.jour}T12:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}.</Text>}
       </View>
     </ScrollView>
   );
@@ -79,7 +81,6 @@ const s = StyleSheet.create({
   fort: { fontFamily: polices.fort, fontSize: 17, color: couleurs.encre },
   titre: { fontFamily: polices.titre, fontSize: 21, color: couleurs.encre, marginBottom: 4 },
   ligne: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 14, borderBottomWidth: 1, borderColor: couleurs.filet },
-  temperature: { flex: 1, fontFamily: polices.texte, fontSize: 16, color: couleurs.encreDouce },
   horsLigne: { gap: 10, padding: 16, backgroundColor: couleurs.surface, borderWidth: 1, borderColor: couleurs.filet, borderRadius: 8 },
   note: { fontFamily: polices.texte, fontSize: 14, color: couleurs.encreDouce },
 });

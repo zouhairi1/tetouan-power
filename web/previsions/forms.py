@@ -3,7 +3,7 @@ from django.db.models import Q
 
 from .models import Prevision
 
-SANS_ECART = Q(ecart_temperature=0, ecart_humidite=0, ecart_vent=0)
+SANS_HYPOTHESE = Q(ecart_hier=0, jour_ferie=False)
 
 
 class PrevisionForm(forms.ModelForm):
@@ -11,14 +11,14 @@ class PrevisionForm(forms.ModelForm):
 
     class Meta:
         model = Prevision
-        fields = ["nom", "jour", "ecart_temperature", "ecart_humidite", "ecart_vent"]
+        fields = ["nom", "zone", "jour", "ecart_hier", "jour_ferie"]
 
 
-class MeteoForm(PrevisionForm):
+class ScenarioForm(PrevisionForm):
     """Memes champs et memes bornes, sans le nom : pour calculer sans enregistrer."""
 
     class Meta(PrevisionForm.Meta):
-        fields = ["jour", "ecart_temperature", "ecart_humidite", "ecart_vent"]
+        fields = ["zone", "jour", "ecart_hier", "jour_ferie"]
 
 
 class FiltreForm(forms.Form):
@@ -32,9 +32,9 @@ class FiltreForm(forms.Form):
             return previsions
         d = self.cleaned_data
         if d["genre"] == "prevision":
-            previsions = previsions.filter(SANS_ECART)
+            previsions = previsions.filter(SANS_HYPOTHESE)
         elif d["genre"] == "scenario":
-            previsions = previsions.exclude(SANS_ECART)
+            previsions = previsions.exclude(SANS_HYPOTHESE)
         if d["du"]:
             previsions = previsions.filter(creee_le__date__gte=d["du"])
         if d["au"]:
