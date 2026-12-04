@@ -1228,6 +1228,74 @@ API : 20 tests réussis. Site : 10 tests réussis. Site et application mobile : 
 \end{verif}
 
 % =====================================================================
+\section{Choix techniques et limites}\label{sec:limites}
+% =====================================================================
+
+\subsection{Pourquoi ce modèle ?}
+
+Nous avons comparé 15 méthodes sur les mêmes données et choisi celle qui se trompait le moins d'avril à juin. Voici les principales (erreur moyenne des trois zones) :
+
+\begin{center}\small
+\begin{tabular}{@{}l r r@{}}
+\toprule
+Méthode & Avril à juin (choix) & Septembre à décembre (contrôle) \\
+\midrule
+Ancien modèle (heure et météo) & 8,9 \% & 23,9 \% \\
+Copier la veille & 5,2 \% & 5,1 \% \\
+Modèle linéaire & 4,1 \% & 4,4 \% \\
+Forêt aléatoire & 3,8 \% & 4,0 \% \\
+LightGBM & 3,7 \% & 3,9 \% \\
+\textbf{Arbres extrêmement aléatoires (retenu)} & \textbf{3,6 \%} & \textbf{3,9 \%} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+LightGBM est presque aussi bon : l'écart est trop petit pour en faire un gagnant clair. Nous avons gardé les arbres extrêmement aléatoires car ils étaient premiers sur la période de choix, s'entraînent en 3 secondes, n'ont pas besoin de carte graphique et s'expliquent avec SHAP. Nous n'avons pas essayé de réseau de neurones : avec une seule année de données, il aurait peu d'exemples pour apprendre.
+
+\subsection{Pourquoi ces outils ?}
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{4.2cm}@{}}
+\toprule
+Outil & Pourquoi nous l'avons choisi & Autre choix possible \\
+\midrule
+Git et DVC & Git garde l'historique du code, DVC celui des données, sans alourdir Git. & Git LFS \\[2pt]
+MLflow & Garde chaque essai et chaque version du modèle. Gratuit, il fonctionne sur notre machine. & Weights \& Biases \\[2pt]
+FLAML & Cherche automatiquement un bon modèle, dans un script que l'on peut relancer. & Orange, KNIME (à la souris) \\[2pt]
+Prefect & Automatise le réentraînement avec du simple Python, et fonctionne sous Windows. & Airflow (pas prévu pour Windows) \\[2pt]
+Node-RED & Donne des boutons à une personne qui ne programme pas. & Un script à lancer \\[2pt]
+Evidently & Détecte la dérive des données et produit un rapport lisible. & Tests statistiques à écrire \\[2pt]
+SHAP & Décompose chaque prévision exactement, et vite avec des arbres. & LIME (approximatif) \\[2pt]
+FastAPI & Vérifie les données reçues et crée sa documentation tout seul. & Flask (à ajouter soi-même) \\[2pt]
+Docker & Le service tourne partout de la même façon. & Installation à la main \\[2pt]
+Kubernetes & Relance un service en panne et répartit le travail entre plusieurs copies. & Docker Compose \\[2pt]
+Django & Comptes, formulaires, base de données et administration sont déjà inclus. & Flask \\[2pt]
+React Native (Expo) & Un seul code pour Android, iPhone et navigateur. & Flutter \\[2pt]
+SQLite & Aucun serveur à installer : suffisant pour une démonstration. & PostgreSQL (pour la vente) \\[2pt]
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Les limites, et pourquoi elles existent}
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{4.2cm}@{}}
+\toprule
+Limite & Pourquoi & Comment l'améliorer \\
+\midrule
+Zone 3 : pas mieux que copier la veille & Sa consommation change beaucoup plus que les autres : 28 200 kW en moyenne en juillet, 11 000 kW en décembre. & Plusieurs années de données, réentraînement fréquent \\[2pt]
+Un seul jour à l'avance & La prévision part de la consommation de la veille. & Un deuxième modèle pour la semaine \\[2pt]
+7 jours de mesures obligatoires & Le modèle compare la veille à la semaine passée. & Importer les mesures automatiquement \\[2pt]
+Précision inconnue en 2026 & Nous n'avons pas trouvé de données publiques de Tétouan après 2017. & Données du distributeur \\[2pt]
+Fêtes mal prévues & Une seule année de données : chaque fête n'y apparaît qu'une fois. L'erreur dépasse 10 \% le jour de l'Aïd. & Plusieurs années et un calendrier des fêtes \\[2pt]
+Pics exceptionnels sous-estimés & Rien ne les annonce la veille. Le 24 juillet, en zone 1 : 47 887 kW prévus, 51 540 kW mesurés. & La correction en direct aide pendant la journée \\[2pt]
+Marge trop étroite en zone 3 & Elle est calculée sur un seul mois, juillet. & La recalculer chaque mois \\[2pt]
+Mobile sans connexion par utilisateur & La clé de l'API est dans l'application et peut être extraite. & Comptes utilisateurs avant une vente \\[2pt]
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% =====================================================================
 \section{Questions et réponses}\label{sec:questions}
 % =====================================================================
 
@@ -1326,13 +1394,7 @@ réentraîne, compare le nouveau modèle à celui en production sur la même pé
 seulement s'il est meilleur}. Le modèle est servi par une API sécurisée, identique sous Windows,
 dans Docker et dans Kubernetes, où il est répliqué et réparé automatiquement.
 
-\paragraph{Limites.}
-\begin{itemize}
-  \item en zone 3, le modèle ne bat pas la copie de la veille ;
-  \item le modèle prévoit un seul jour à l'avance ;
-  \item les données s'arrêtent en 2017 : la précision sur des données récentes reste à mesurer ;
-  \item la clé d'API du mobile peut être extraite : une vente demanderait une connexion par utilisateur.
-\end{itemize}
+\paragraph{Limites.} La section~\ref{sec:limites} les présente, avec leur cause et une amélioration possible.
 
 \paragraph{Perspectives.}
 Tester le modèle avec les données récentes d'un distributeur ; ajouter les jours fériés automatiquement ;

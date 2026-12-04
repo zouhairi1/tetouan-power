@@ -997,7 +997,55 @@ Administration Django, avec son apparence standard. L'administrateur gère les u
 
 API : 20 tests réussis. Site : 10 tests réussis. Site et application mobile : parcours complet dans un navigateur, sans erreur. L'application mobile a été testée à la taille d'un téléphone (390 x 844).
 
-## Partie 11 — Questions et réponses
+## Partie 11 — Choix techniques et limites
+
+### Pourquoi ce modèle ?
+
+Nous avons comparé 15 méthodes sur les mêmes données et choisi celle qui se trompait le moins d'avril à juin. Voici les principales (erreur moyenne des trois zones) :
+
+| Méthode | Avril à juin (choix) | Septembre à décembre (contrôle) |
+| --- | --- | --- |
+| Ancien modèle (heure et météo) | 8,9 % | 23,9 % |
+| Copier la veille | 5,2 % | 5,1 % |
+| Modèle linéaire | 4,1 % | 4,4 % |
+| Forêt aléatoire | 3,8 % | 4,0 % |
+| LightGBM | 3,7 % | 3,9 % |
+| **Arbres extrêmement aléatoires (retenu)** | **3,6 %** | **3,9 %** |
+
+LightGBM est presque aussi bon : l'écart est trop petit pour en faire un gagnant clair. Nous avons gardé les arbres extrêmement aléatoires car ils étaient premiers sur la période de choix, s'entraînent en 3 secondes, n'ont pas besoin de carte graphique et s'expliquent avec SHAP. Nous n'avons pas essayé de réseau de neurones : avec une seule année de données, il aurait peu d'exemples pour apprendre.
+
+### Pourquoi ces outils ?
+
+| Outil | Pourquoi nous l'avons choisi | Autre choix possible |
+| --- | --- | --- |
+| Git et DVC | Git garde l'historique du code, DVC celui des données, sans alourdir Git. | Git LFS |
+| MLflow | Garde chaque essai et chaque version du modèle. Gratuit, il fonctionne sur notre machine. | Weights & Biases |
+| FLAML | Cherche automatiquement un bon modèle, dans un script que l'on peut relancer. | Orange, KNIME (à la souris) |
+| Prefect | Automatise le réentraînement avec du simple Python, et fonctionne sous Windows. | Airflow (pas prévu pour Windows) |
+| Node-RED | Donne des boutons à une personne qui ne programme pas. | Un script à lancer |
+| Evidently | Détecte la dérive des données et produit un rapport lisible. | Tests statistiques à écrire |
+| SHAP | Décompose chaque prévision exactement, et vite avec des arbres. | LIME (approximatif) |
+| FastAPI | Vérifie les données reçues et crée sa documentation tout seul. | Flask (à ajouter soi-même) |
+| Docker | Le service tourne partout de la même façon. | Installation à la main |
+| Kubernetes | Relance un service en panne et répartit le travail entre plusieurs copies. | Docker Compose |
+| Django | Comptes, formulaires, base de données et administration sont déjà inclus. | Flask |
+| React Native (Expo) | Un seul code pour Android, iPhone et navigateur. | Flutter |
+| SQLite | Aucun serveur à installer : suffisant pour une démonstration. | PostgreSQL (pour la vente) |
+
+### Les limites, et pourquoi elles existent
+
+| Limite | Pourquoi | Comment l'améliorer |
+| --- | --- | --- |
+| Zone 3 : pas mieux que copier la veille | Sa consommation change beaucoup plus que les autres : 28 200 kW en moyenne en juillet, 11 000 kW en décembre. | Plusieurs années de données, réentraînement fréquent |
+| Un seul jour à l'avance | La prévision part de la consommation de la veille. | Un deuxième modèle pour la semaine |
+| 7 jours de mesures obligatoires | Le modèle compare la veille à la semaine passée. | Importer les mesures automatiquement |
+| Précision inconnue en 2026 | Nous n'avons pas trouvé de données publiques de Tétouan après 2017. | Données du distributeur |
+| Fêtes mal prévues | Une seule année de données : chaque fête n'y apparaît qu'une fois. L'erreur dépasse 10 % le jour de l'Aïd. | Plusieurs années et un calendrier des fêtes |
+| Pics exceptionnels sous-estimés | Rien ne les annonce la veille. Le 24 juillet, en zone 1 : 47 887 kW prévus, 51 540 kW mesurés. | La correction en direct aide pendant la journée |
+| Marge trop étroite en zone 3 | Elle est calculée sur un seul mois, juillet. | La recalculer chaque mois |
+| Mobile sans connexion par utilisateur | La clé de l'API est dans l'application et peut être extraite. | Comptes utilisateurs avant une vente |
+
+## Partie 12 — Questions et réponses
 
 ### Peut-on prévoir la consommation de 2026 ou 2027 ?
 
