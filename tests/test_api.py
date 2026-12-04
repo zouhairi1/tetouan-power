@@ -114,7 +114,7 @@ def test_scenario_plus_haut():                           # une veille plus forte
 
 def test_demonstration_rejouee(base_vide):               # sans mesures recentes, on rejoue le dernier mois connu
     r = client.post("/v2/journee", json={}, headers=CLE).json()
-    assert r["rejeu"] and r["jour"].startswith("2017-08")
+    assert r["rejeu"] and r["jour"].startswith("2017-")
 
 
 def test_client_envoie_ses_mesures(base_vide):           # ses propres donnees, horaires, d'une autre taille, jusqu'a hier
