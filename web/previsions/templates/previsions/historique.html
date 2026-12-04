@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block titre_page %}Historique – Tétouan Power{% endblock %}
+{% block titre %}
+<div>
+  <h1>Historique</h1>
+  <p>{% if paginator.count %}{{ paginator.count }} prévision{{ paginator.count|pluralize }} enregistrée{{ paginator.count|pluralize }}{% else %}Les prévisions et scénarios enregistrés{% endif %}</p>
+</div>
+{% endblock %}
+{% block contenu %}
+<form class="ligne" method="get">
+  {% for champ in filtre %}<label class="champ">{{ champ.label }} {{ champ }}</label>{% endfor %}
+  <button class="bouton">Filtrer</button>
+  {% if previsions %}<a class="bouton discret" href="{% url 'exporter' %}?{{ parametres }}">Exporter en CSV</a>{% endif %}
+</form>
+{% if previsions %}
+<section>
+  <div class="defile"><table>
+    <thead><tr><th>Nom</th><th>Journée</th><th>Météo modifiée</th><th class="n">Pic prévu</th><th>Auteur</th><th>Enregistrée le</th><th>Référence API</th></tr></thead>
+    <tbody>
+    {% for p in previsions %}
+      <tr>
+        <th><a href="{{ p.get_absolute_url }}">{{ p.nom }}</a></th>
+        <td>{{ p.jour|date:"j F Y" }}</td>
+        <td>{% if p.ecart_temperature %}{{ p.ecart_temperature|floatformat:"-1" }} °C {% endif %}{% if p.ecart_humidite %}{{ p.ecart_humidite|floatformat:"-1" }} pts d'humidité {% endif %}{% if p.ecart_vent %}{{ p.ecart_vent|floatformat:"-1" }} m/s de vent{% endif %}{% if not p.est_scenario %}<span class="doux">Non</span>{% endif %}</td>
+        <td class="n">{{ p.pic_kw|floatformat:"0g" }} kW <small>{{ p.pic_heure }}</small></td>
+        <td>{{ p.auteur }}</td>
+        <td>{{ p.creee_le|date:"j F Y, H:i" }}</td>
+        <td>{{ p.id_requete }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if is_paginated %}<nav class="pages" aria-label="Pages">
+    {% if page_obj.has_previous %}<a href="?{{ parametres }}&amp;page={{ page_obj.previous_page_number }}">Plus récentes</a>{% endif %}
+    {% if page_obj.has_next %}<a href="?{{ parametres }}&amp;page={{ page_obj.next_page_number }}">Plus anciennes</a>{% endif %}
+  </nav>{% endif %}
+</section>
+{% else %}
+<div class="vide">
+  <h2>Aucune prévision à afficher</h2>
+  <p class="doux">Enregistrez une prévision depuis la page Aujourd'hui, ou un scénario depuis le simulateur.</p>
+  <a class="bouton" href="{% url 'simulateur' %}">Ouvrir le simulateur</a>
+</div>
+{% endif %}
+{% endblock %}

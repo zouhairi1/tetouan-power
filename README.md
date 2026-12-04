@@ -27,6 +27,8 @@ Chaque outil est relié au TP du module où il a été pratiqué.
 | 6 · Service | [FastAPI](https://fastapi.tiangolo.com/) + [Uvicorn](https://www.uvicorn.org/) | TP9, TP10 | API REST de prévision (`/health`, `/v1/model-info`, `/v1/predict`), schémas Pydantic, plusieurs processus |
 | 6 · Service | [pytest](https://docs.pytest.org/) | TP10 | tests automatiques de l'API (`TestClient`) |
 | 6 · Service | Sécurité de l'API : HTTPS ([trustme](https://trustme.readthedocs.io/)), clé d'API, [python-dotenv](https://pypi.org/project/python-dotenv/) | TP10 | les 8 bonnes pratiques : HTTPS, clé d'API, secrets hors du code, validation, limite de débit, erreurs discrètes, conteneur non root, journal sans données personnelles |
+| 6 · Service | [Django](https://www.djangoproject.com/) | TP11 | site web de pilotage : appelle l'API, garde l'historique, administration |
+| 6 · Service | [React Native](https://reactnative.dev/) ([Expo](https://expo.dev/)) | TP11 | application mobile pour le technicien de terrain |
 | 7 · Suivi prod | [Evidently](https://www.evidentlyai.com/) | nouveau | détecter la dérive des données (hiver/printemps → été) |
 | 7 · Suivi prod | [Prometheus](https://prometheus.io/) | nouveau | collecter les métriques du service (latence, erreurs) |
 | 7 · Suivi prod | [Grafana](https://grafana.com/) | nouveau | tableau de bord : prévision, erreur, dérive |
@@ -37,7 +39,8 @@ TP1 boîte à outils MLOps · TP2 pipeline simple et validation des données · 
 TP4 versioning DVC · TP5 AutoML et low-code · TP6 déploiement d'un modèle AutoML ·
 TP7 automatisation (Prefect, Node-RED) · TP8 explicabilité (SHAP, LIME, Fairlearn) ·
 TP9 conteneurs sur Kubernetes (Docker, FastAPI, kind) ·
-TP10 construire, déployer et sécuriser l'API REST (FastAPI, tests, charge, 8 pratiques de sécurité).
+TP10 construire, déployer et sécuriser l'API REST (FastAPI, tests, charge, 8 pratiques de sécurité) ·
+TP11 applications web et mobile (Flask, Django, Flutter ou React Native).
 
 ## Scénario de démonstration
 
@@ -123,7 +126,58 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
 - [x] Déploiement sur un cluster kind, 2 répliques
 - [x] Tests dans le cluster : prévision via le Service, répartition entre les pods, auto-réparation
 
-### 9. Rendu
+### 9. Applications web et mobile (TP 11)
+
+**Idée** : une salle de contrôle de l'électricité de Tétouan. L'opérateur l'ouvre pour répondre à une
+question : *quand aura lieu le pic de la journée, et à quel niveau ?*
+
+```
+Site web Django ─────────┐
+                         ├──► API FastAPI ──► modèle
+Application mobile ──────┘
+```
+
+Les données datent de 2017 : la page « Aujourd'hui » rejoue une journée d'août 2017, et l'indique clairement.
+
+**API**
+- [x] Route de prévision d'une journée complète + CORS (les routes existantes ne changent pas)
+- [x] Tests de la nouvelle route
+
+**Site web (Django)**
+- [x] Connexion avec les comptes Django
+- [x] Aujourd'hui : courbe de 24 h, prévision et consommation réelle, pic de la journée
+- [x] Simulateur : changer la météo et voir la courbe évoluer
+- [x] Historique : prévisions enregistrées, filtres, export CSV
+- [x] Modèle : version, erreur moyenne, dérive des données, variables influentes (SHAP)
+- [x] Administration Django standard (apparence d'origine)
+
+**Application mobile (React Native, Expo)**
+- [x] Aujourd'hui : prochain pic et courbe de la journée
+- [x] Prévoir : prévision rapide pour une heure et une météo choisies
+- [x] Météo actuelle : estimation avec la météo du moment à Tétouan (Open-Meteo)
+- [x] Hors connexion : dernière prévision enregistrée
+
+**Design et architecture**
+- [x] Identité commune au web et au mobile : blanc de chaux, vert zellige, safran réservé au pic
+- [x] Écrans de chargement, d'absence de données et d'erreur
+- [x] Fonctionne sans internet
+- [x] Architecture des frameworks respectée : applications, modèles, formulaires, vues, gabarits et
+      fichiers statiques (Django) ; écrans, composants et service d'API séparés (Expo)
+
+**Démarrer** : double-cliquer sur `demarrer.bat` (API, site et application mobile dans trois fenêtres).
+
+| Quoi | Adresse |
+|---|---|
+| Site web | http://localhost:8090 |
+| Application mobile dans le navigateur | http://localhost:8083 |
+| Application mobile sur téléphone (même wifi) | QR code de la fenêtre « mobile », avec Expo Go |
+
+Première installation seulement : `pip install -r requirements.txt`, puis dans `web/`
+`python manage.py migrate` et `python manage.py createsuperuser`, et dans `mobile/` `npm install`.
+La clé de l'API va dans `mobile/.env.local` (`EXPO_PUBLIC_API_KEY=...`), jamais commité. Une clé placée
+dans une application mobile peut être extraite : pour une vraie mise en service, il faudrait une connexion par utilisateur.
+
+### 10. Rendu
 - [ ] Rapport `reports/rapport.md` (résultats, captures)
 - [ ] Démonstration de 5 minutes répétée
 
@@ -136,6 +190,8 @@ tetouan-power/
 ├── src/                 préparation, validation, entraînement, explication
 ├── flows/               workflows Prefect
 ├── api/                 service FastAPI
+├── web/                 site Django
+├── mobile/              application React Native
 ├── monitoring/          rapports Evidently
 ├── models/              modèle exporté pour le service
 ├── k8s/                 manifestes Kubernetes

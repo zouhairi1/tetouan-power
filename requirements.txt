@@ -17,3 +17,4 @@ trustme
 evidently
 shap
 pytest
+django>=5.2,<5.3    # site web (TP 11) ; Django 6 demande Python 3.12

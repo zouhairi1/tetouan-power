@@ -9,7 +9,7 @@ COPY requirements-api.txt .
 RUN pip install --no-cache-dir -r requirements-api.txt
 # 4. Puis le code et le modele (ils changent a chaque nouvelle version)
 COPY api/ ./api/
-COPY models/model.pkl models/model_info.json ./models/
+COPY models/model.pkl models/model_info.json models/journees.csv ./models/
 # 5. Pratique 7 : un utilisateur sans privileges, jamais root
 RUN useradd --create-home app
 USER app

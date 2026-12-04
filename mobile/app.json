@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "Tétouan Power",
+    "slug": "tetouan-power",
+    "scheme": "tetouanpower",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icone.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0b3b31",
+        "foregroundImage": "./assets/etoile.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/icone.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0b3b31",
+          "image": "./assets/etoile.png",
+          "imageWidth": 220
+        }
+      ]
+    ]
+  }
+}

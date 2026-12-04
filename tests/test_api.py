@@ -72,3 +72,39 @@ def test_erreur_discrete():                              # pratique 6 : pas de t
     assert r.status_code == 500
     assert "Traceback" not in r.text and "predict" not in r.text
     assert r.json()["detail"] == "erreur interne"
+
+
+# --- journee complete (TP 11) ---
+def journee(**corps):
+    return client.post("/v1/journee", json=corps, headers=CLE)
+
+
+def test_journee_complete():                             # 24 h, une mesure toutes les 10 minutes
+    r = journee(jour="2017-08-24")
+    points = r.json()["points"]
+    assert r.status_code == 200 and len(points) == 144
+    assert points[0]["heure"] == "00:00" and points[-1]["heure"] == "23:50"
+
+
+def test_journee_identique_a_predict():                  # meme meteo, meme heure -> meme prevision que /v1/predict
+    l = main.JOURNEES[main.JOURNEES["datetime"] == "2017-08-24 20:00"].iloc[0]
+    seule = predire({"horodatage": l.datetime.isoformat(), **{c: float(l[c]) for c in list(ETE)[1:]}}).json()
+    point = next(p for p in journee(jour="2017-08-24").json()["points"] if p["heure"] == "20:00")
+    assert point["prevision_kw"] == seule["consommation_kw"]
+
+
+def test_journee_scenario():                             # changer la meteo change la courbe
+    normal, froid = journee(jour="2017-08-24").json(), journee(jour="2017-08-24", ecart_temperature=-8).json()
+    assert normal["points"] != froid["points"]
+
+
+def test_journee_inconnue():
+    assert journee(jour="2030-01-01").status_code == 404
+
+
+def test_journee_ecart_hors_bornes():
+    assert journee(jour="2017-08-24", ecart_temperature=60).status_code == 422
+
+
+def test_journee_sans_cle():
+    assert client.post("/v1/journee", json={"jour": "2017-08-24"}).status_code == 401

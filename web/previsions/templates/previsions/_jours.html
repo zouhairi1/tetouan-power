@@ -1,0 +1,5 @@
+<form class="jours" method="get" aria-label="Choisir la journée">
+  {% if veille %}<a href="?jour={{ veille|date:'Y-m-d' }}" aria-label="Journée précédente"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></a>{% else %}<span class="fin"></span>{% endif %}
+  <select name="jour" aria-label="Journée">{% for j in jours %}<option value="{{ j|date:'Y-m-d' }}"{% if j == jour %} selected{% endif %}>{{ j|date:"j F Y" }}</option>{% endfor %}</select>
+  {% if lendemain %}<a href="?jour={{ lendemain|date:'Y-m-d' }}" aria-label="Journée suivante"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></a>{% else %}<span class="fin"></span>{% endif %}
+</form>

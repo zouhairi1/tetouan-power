@@ -8,3 +8,4 @@ mlartifacts/
 mlflow.db
 .pytest_cache/
 models/model.pkl
+web/db.sqlite3

@@ -1,0 +1,37 @@
+{% load static %}<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titre_page %}Tétouan Power{% endblock %}</title>
+  <link rel="icon" href="{% static 'img/etoile.svg' %}">
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+</head>
+<body>
+{% block corps %}
+<header class="bande">
+  <nav class="nav" aria-label="Navigation principale">
+    {% include "marque.html" %}
+    {% with u=request.resolver_match.url_name %}
+    <ul>
+      <li><a href="{% url 'aujourdhui' %}"{% if u == 'aujourdhui' %} aria-current="page"{% endif %}>Aujourd'hui</a></li>
+      <li><a href="{% url 'simulateur' %}"{% if u == 'simulateur' %} aria-current="page"{% endif %}>Simulateur</a></li>
+      <li><a href="{% url 'historique' %}"{% if u == 'historique' %} aria-current="page"{% endif %}>Historique</a></li>
+      <li><a href="{% url 'modele' %}"{% if u == 'modele' %} aria-current="page"{% endif %}>Modèle</a></li>
+    </ul>
+    {% endwith %}
+    <div class="compte">
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administration</a>{% endif %}
+      <form method="post" action="{% url 'deconnexion' %}">{% csrf_token %}<button>Se déconnecter</button></form>
+    </div>
+  </nav>
+  <div class="titre">{% block titre %}{% endblock %}</div>
+</header>
+<main>
+  {% if messages %}<ul class="messages">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+  {% block contenu %}{% endblock %}
+</main>
+{% endblock %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load static l10n %}
+{% block titre_page %}Simulateur – Tétouan Power{% endblock %}
+{% block titre %}
+<div aria-live="polite">
+  <h1 id="titre">Pic de {{ prevu.pic_kw|floatformat:"0g" }} kW</h1>
+  <p id="detail">Changez la météo pour voir la courbe évoluer.</p>
+</div>
+{% include "previsions/_jours.html" %}
+{% endblock %}
+{% block contenu %}
+<div class="simulateur">
+  <form class="reglages" id="reglages" action="{% url 'calculer' %}">
+    <input type="hidden" name="jour" value="{{ jour|date:'Y-m-d' }}">
+    {% for r in reglages %}
+    <div class="reglage">
+      <label for="{{ r.nom }}">{{ r.titre }}<output for="{{ r.nom }}"></output></label>
+      <input type="range" id="{{ r.nom }}" name="{{ r.nom }}" min="{{ r.min }}" max="{{ r.max }}" step="{{ r.pas }}" value="{{ r.valeur|unlocalize }}" data-unite="{{ r.unite }}">
+      <div><span>{{ r.min }}</span><span>+{{ r.max }}</span></div>
+    </div>
+    {% endfor %}
+    <button type="button" class="bouton discret" id="zero">Revenir à la météo du jour</button>
+    <p class="avis">Le modèle a appris de janvier à juin. Il connaît mal les fortes chaleurs : quand il fait plus chaud, sa courbe bouge peu.</p>
+  </form>
+  <section aria-label="Courbe du scénario">
+    <div class="outils"><ul class="legende">
+      <li><i class="prevu"></i>Avec vos réglages</li>
+      <li><i class="reel"></i>Météo du jour</li>
+      <li><i class="nuit"></i>Nuit</li>
+    </ul></div>
+    <div class="courbe" id="scenario" aria-label="Courbe du scénario. Flèches gauche et droite pour lire les valeurs."></div>
+    <form class="ligne enregistrer" id="garder" method="post" action="{% url 'enregistrer' %}" style="margin-top: 32px">
+      {% csrf_token %}
+      <label class="champ">Nom du scénario <input name="nom" maxlength="60" required placeholder="Soirée fraîche"></label>
+      <input type="hidden" name="jour" value="{{ jour|date:'Y-m-d' }}">
+      {% for r in reglages %}<input type="hidden" name="{{ r.nom }}" value="{{ r.valeur|unlocalize }}">{% endfor %}
+      <button class="bouton">Enregistrer</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}{{ journee|json_script:"journee" }}<script type="module" src="{% static 'js/simulateur.js' %}"></script>{% endblock %}

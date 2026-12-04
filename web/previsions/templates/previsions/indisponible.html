@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titre_page %}Prévision indisponible – Tétouan Power{% endblock %}
+{% block titre %}
+<div>
+  <h1>Prévision indisponible</h1>
+  <p>{{ message }}</p>
+</div>
+{% endblock %}
+{% block contenu %}
+<div class="vide">
+  <p>Vérifiez que l'API est démarrée, puis réessayez. L'historique reste accessible.</p>
+  <div class="ligne">
+    <a class="bouton" href="{{ request.get_full_path }}">Réessayer</a>
+    <a class="bouton discret" href="{% url 'historique' %}">Voir l'historique</a>
+  </div>
+</div>
+{% endblock %}

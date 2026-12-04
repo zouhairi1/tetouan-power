@@ -17,11 +17,12 @@ import secrets
 import time
 import uuid
 from collections import defaultdict, deque
-from datetime import datetime
+from datetime import date, datetime
 
 import joblib
 import pandas as pd
 from fastapi import Depends, FastAPI, HTTPException, Request, Security
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, ConfigDict, Field
@@ -35,6 +36,15 @@ journal = logging.getLogger("tetouan-api")
 modele = joblib.load("models/model.pkl")                 # (1) charge une seule fois, au demarrage
 modele.n_jobs = 1   # une requete = 1 coeur ; le parallelisme vient des processus (--workers), pas de chaque requete
 app = FastAPI(title="API Tetouan Power - prevision de consommation (zone 1)", version=VERSION_MODELE)
+
+
+# CORS (TP 11) : seules les pages web de ORIGINES_WEB (.env, separees par des virgules) peuvent appeler l'API
+ORIGINES = [o.strip() for o in os.getenv("ORIGINES_WEB", "").split(",") if o.strip()]
+app.add_middleware(CORSMiddleware, allow_origins=ORIGINES, allow_methods=["GET", "POST"],
+                   allow_headers=["Content-Type", "X-API-Key"])
+journal.info("origines web autorisees (CORS) : %s", ORIGINES or "AUCUNE")
+
+JOURNEES = pd.read_csv("models/journees.csv", parse_dates=["datetime"])   # journees rejouees (src/export_journees.py)
 
 
 @app.exception_handler(Exception)                        # pratique 6 : erreurs discretes
@@ -114,3 +124,59 @@ def predict(m: Mesure):
                  rid, VERSION_MODELE, kw, duree)         # (5) aucune donnee d'entree au journal
     return Prevision(consommation_kw=round(kw, 1), zone="zone1", version_modele=VERSION_MODELE,
                      id_requete=rid)
+
+
+# --- journee complete, pour le site web et l'application mobile (TP 11) ---
+class DemandeJournee(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    jour: date = Field(description="journee a prevoir, ex. 2017-08-24")
+    ecart_temperature: float = Field(0, ge=-15, le=15, description="degres ajoutes a la meteo du jour")
+    ecart_humidite: float = Field(0, ge=-40, le=40, description="points d'humidite ajoutes")
+    ecart_vent: float = Field(0, ge=-5, le=10, description="m/s ajoutes au vent")
+
+
+class Point(BaseModel):
+    heure: str
+    prevision_kw: float
+    reel_kw: float
+    temperature: float
+    humidite: float
+    vent: float
+    rayonnement: float
+    rayonnement_diffus: float
+
+
+class Journee(BaseModel):
+    jour: date
+    premier_jour: date
+    dernier_jour: date
+    marge_kw: float                                      # erreur moyenne du modele sur la periode de test
+    points: list[Point]
+    version_modele: str
+    id_requete: str
+
+
+@app.post("/v1/journee", response_model=Journee, dependencies=[Depends(limiter_debit)])
+def journee(d: DemandeJournee):
+    debut = time.perf_counter()
+    jours = JOURNEES["datetime"].dt.date
+    j = JOURNEES[jours == d.jour].reset_index(drop=True)
+    if j.empty:
+        raise HTTPException(status_code=404, detail="aucune donnee pour cette journee")
+    j["temperature"] += d.ecart_temperature
+    j["humidity"] = (j["humidity"] + d.ecart_humidite).clip(0, 100)
+    j["wind_speed"] = (j["wind_speed"] + d.ecart_vent).clip(0, 30)
+    X = pd.concat([variables(Mesure(horodatage=l.datetime, temperature=l.temperature, humidity=l.humidity,
+                                    wind_speed=l.wind_speed, general_diffuse_flows=l.general_diffuse_flows,
+                                    diffuse_flows=l.diffuse_flows)) for l in j.itertuples()])
+    kw = modele.predict(X)                               # une seule prediction pour les 144 mesures
+    rid = uuid.uuid4().hex[:8]
+    journal.info("journee id=%s version=%s pic_kw=%.0f duree_ms=%.1f",
+                 rid, VERSION_MODELE, kw.max(), (time.perf_counter() - debut) * 1000)
+    points = [Point(heure=f"{l.datetime:%H:%M}", prevision_kw=round(float(p), 1), reel_kw=l.zone1,
+                    temperature=round(l.temperature, 1), humidite=round(l.humidity, 1),
+                    vent=round(l.wind_speed, 1), rayonnement=l.general_diffuse_flows,
+                    rayonnement_diffus=l.diffuse_flows)
+              for l, p in zip(j.itertuples(), kw)]
+    return Journee(jour=d.jour, premier_jour=jours.min(), dernier_jour=jours.max(),
+                   marge_kw=float(INFO["test_mae"]), points=points, version_modele=VERSION_MODELE, id_requete=rid)

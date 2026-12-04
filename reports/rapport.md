@@ -902,3 +902,139 @@ Le modèle en production est de nouveau la forêt entraînée sur janvier-juin. 
 modèles doit comparer des choses comparables, et il faut tester la chaîne de bout en bout (c'est
 le clic Node-RED qui a révélé le problème). L'API n'a pas été touchée : elle sert le fichier exporté
 de la version 4, identique en performance à la version 6.
+
+## Partie 9 — Applications web et mobile (TP 11)
+
+Le site Django et l'application React Native (Expo) appellent la même API FastAPI : le modèle n'existe
+qu'à un seul endroit. La nouvelle route `POST /v1/journee` renvoie les 144 points d'une journée.
+Les données datant de 2017, la page « Aujourd'hui » rejoue le même jour du mois d'août 2017.
+
+**Architecture Django** : l'application `previsions` (modèle, formulaires, vues, gabarits) et l'application
+`supervision` (qualité du modèle). Seul `previsions/services.py` appelle l'API ; la clé reste sur le serveur.
+**Architecture Expo** : écrans dans `src/app`, composants dans `src/components`, appels à l'API dans `src/services`.
+
+### Connexion
+
+<img src="../images_report/web_connexion.png" width="800">
+
+Page de connexion. L'utilisateur entre son identifiant et son mot de passe Django ; sans compte, aucune page du site n'est accessible. Le relief du bas est la vraie courbe de consommation du 24 août 2017, et l'étoile marque son pic, à 19 h 50.
+
+### Aujourd'hui
+
+<img src="../images_report/web_aujourdhui.png" width="800">
+
+Page « Aujourd'hui ». Le titre donne la réponse : pic prévu à 21 h 30, à 41 367 kW. La courbe verte est la prévision, la zone claire son erreur moyenne (± 3 854 kW) et la courbe noire la consommation mesurée, connue jusqu'à l'heure actuelle (trait vertical). Les zones grises sont la nuit. En bas : le pic, le creux et l'énergie de la journée, puis la température.
+
+### Simulateur
+
+<img src="../images_report/web_simulateur.png" width="800">
+
+Page « Simulateur ». Trois curseurs changent la température, l'humidité et le vent. Ici, avec 8 °C de moins le 24 août 2017, le pic passe à 44 457 kW à 20 h, soit 185 kW de moins qu'avec la météo du jour. La courbe verte suit les réglages, la noire garde la météo du jour. Le scénario peut être nommé et enregistré.
+
+### Historique
+
+<img src="../images_report/web_historique.png" width="800">
+
+Page « Historique ». Chaque ligne est une prévision enregistrée : journée, météo modifiée, pic prévu, auteur, date et référence de la requête dans l'API. On peut filtrer par type et par date, exporter la liste en CSV, et cliquer sur un nom pour rouvrir la prévision dans le simulateur.
+
+### Modèle
+
+<img src="../images_report/web_modele.png" width="800">
+
+Page « Modèle ». En haut, les trois modèles comparés : la forêt aléatoire est retenue, avec 10,6 % d'erreur en juillet. À gauche, la dérive : les 5 variables météo dépassent le seuil de 0,1, donc août ne ressemble pas aux données d'apprentissage. À droite, l'influence de chaque variable : l'heure compte pour 70 %, la température pour 10 %.
+
+### Administration Django
+
+<img src="../images_report/web_admin.png" width="800">
+
+Administration Django, avec son apparence standard. L'administrateur gère les utilisateurs et les groupes, et retrouve les prévisions enregistrées. Il peut les rechercher, les trier, et les filtrer par version du modèle ou par journée.
+
+### Mobile : Aujourd'hui
+
+<img src="../images_report/mobile_aujourdhui.png" width="300">
+
+Écran « Aujourd'hui ». Il donne l'heure et le niveau du prochain pic, la courbe de la journée et les prévisions des prochaines heures. En glissant le doigt sur la courbe, on lit la valeur de chaque heure.
+
+### Mobile : Prévoir
+
+<img src="../images_report/mobile_prevoir.png" width="300">
+
+Écran « Prévoir ». L'utilisateur choisit l'heure, la température, l'humidité et le vent avec les boutons − et +, puis lance le calcul. Ici, 41 186 kW sont prévus à 20 h.
+
+### Mobile : Météo actuelle
+
+**Météo actuelle** : ce bouton de l'écran « Prévoir » remplit la météo du moment à Tétouan (Open-Meteo).
+
+<img src="../images_report/mobile_meteo_actuelle.png" width="300">
+
+Écran « Prévoir » après un appui sur « Météo actuelle ». La météo du moment à Tétouan est remplie automatiquement (17 °C, 78 % d'humidité). L'estimation est de 33 737 kW à 17 h, et l'écran rappelle que le modèle a été entraîné sur 2017.
+
+Avant de l'ajouter, nous avons comparé Open-Meteo aux mesures du projet, heure par heure (janvier à août 2017) :
+
+| Variable | Corrélation | Décision |
+|---|---|---|
+| Rayonnement général | 0,90 | utilisé |
+| Température | 0,85 | utilisée |
+| Rayonnement diffus | 0,57 | utilisé |
+| Humidité | 0,33 | utilisée (même échelle, ressemblance faible) |
+| Vent | -0,12 | non repris : aucune ressemblance |
+
+Sans internet, seul ce bouton est indisponible ; les autres prévisions fonctionnent.
+
+**Résultats des tests**
+
+```
+API    : pytest              16 passed
+Site   : manage.py test      Ran 7 tests, OK
+Mobile : expo-doctor         20/20 checks passed
+API arrêtée, site            « Prévision indisponible. L'API de prévision ne répond pas. »
+API injoignable, mobile      « Hors connexion », la dernière prévision reçue reste affichée
+Image Docker de l'API        /v1/journee répond (24 août 2017, 00:00 : 35 648,1 kW)
+```
+
+L'application mobile a été testée dans un navigateur à la taille d'un téléphone (390 x 844).
+
+**Limite montrée à l'utilisateur** : le modèle a appris de janvier à juin et connaît mal les fortes chaleurs.
+Dans le simulateur, augmenter la température change donc peu la courbe. L'écran le dit clairement.
+
+## Partie 10 — Questions et réponses
+
+**Peut-on prévoir la consommation de 2026 ou 2027 ?**
+Techniquement oui, l'API accepte ces dates, mais le résultat n'est pas fiable. Pour la même heure (20 h) et la même météo (26 °C) :
+
+| Date | Prévision |
+|---|---|
+| 24 août 2017 | 42 816 kW |
+| 24 août 2026 | 42 457 kW |
+| 24 août 2027 | 42 526 kW |
+
+Le modèle n'utilise pas l'année, seulement l'heure, le jour de la semaine et la météo. Il a appris de janvier à juin 2017
+et ne connaît pas la croissance de la ville depuis. Son erreur passait déjà de 10,6 % en juillet à 12,1 % en août 2017.
+
+**Et pour 2024 et 2025 ?**
+La réponse est la même : l'API donne un nombre, mais il reflète la consommation de 2017.
+
+**Que faire pour obtenir de bons résultats en 2026 et 2027 ?**
+Il faut surtout des données récentes ; changer d'algorithme ne suffit pas.
+1. Obtenir au moins un an de consommation récente auprès du distributeur d'électricité.
+2. Récupérer la météo des mêmes dates.
+3. Ajouter la consommation de la veille et de la semaine précédente, la saison, le Ramadan et les jours fériés.
+4. Réentraîner, puis tester sur les mois les plus récents.
+5. Réentraîner régulièrement avec Prefect et la détection de dérive, déjà en place.
+
+Même ainsi, la prévision serait bonne pour les prochains jours seulement : la météo de 2027 n'est pas encore connue.
+
+**Ces données existent-elles ?**
+
+| Données | Disponibles ? | Détail |
+|---|---|---|
+| Tétouan, 2017 | Oui | [Jeu de données UCI](https://archive.ics.uci.edu/dataset/849/power+consumption+of+tetouan+city) utilisé dans ce projet |
+| Tétouan, après 2017 | Non trouvées | À demander au distributeur |
+| Autres villes du Maroc | Oui | [Laâyoune, Boujdour, Foum Eloued, Marrakech](https://archive.ics.uci.edu/dataset/1158) : quelques quartiers, surtout en ampères |
+| Météo récente | Oui | [Open-Meteo](https://open-meteo.com/en/docs/historical-weather-api), gratuit pour un usage non commercial |
+
+Inventer des données de 2026 pour entraîner le modèle n'aurait aucun sens.
+
+**Est-il utile d'ajouter la météo récente ?**
+Oui pour faire une estimation, non pour réentraîner : pour apprendre, le modèle a besoin de la météo **et** de la consommation
+aux mêmes dates. Nous avons donc ajouté le bouton « Météo actuelle », avec la mention « Modèle entraîné sur 2017 ».

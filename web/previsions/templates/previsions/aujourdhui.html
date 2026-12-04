@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titre_page %}{{ jour|date:"j F Y" }} – Tétouan Power{% endblock %}
+{% block titre %}
+<div>
+  <h1>Pic prévu à {{ prevu.pic_heure|slice:":2" }} h {{ prevu.pic_heure|slice:"3:" }}</h1>
+  <p>{{ prevu.pic_kw|floatformat:"0g" }} kW en zone 1<span id="delai"></span>. {% if direct %}Nous rejouons le {{ jour|date:"j F Y" }}.{% else %}Journée du {{ jour|date:"j F Y" }}.{% endif %}</p>
+</div>
+{% include "previsions/_jours.html" %}
+{% endblock %}
+{% block contenu %}
+<section aria-label="Consommation de la journée">
+  <div class="outils">
+    <ul class="legende">
+      <li><i class="prevu"></i>Prévision</li>
+      <li><i class="zone"></i>Erreur moyenne, ± {{ journee.marge_kw|floatformat:"0g" }} kW</li>
+      <li><i class="reel"></i>Consommation mesurée</li>
+      <li><i class="nuit"></i>Nuit</li>
+    </ul>
+    {% if direct %}
+    <fieldset class="bascule"><legend class="lecteur">Vue</legend>
+      <label><input type="radio" name="vue" value="direct" checked>En direct</label>
+      <label><input type="radio" name="vue" value="complete">Journée complète</label>
+    </fieldset>
+    {% endif %}
+  </div>
+  <div class="courbe" id="consommation" aria-label="Courbe de consommation. Flèches gauche et droite pour lire les valeurs."></div>
+</section>
+
+<div class="deux">
+  <section>
+    <h2>Prévision et réalité</h2>
+    <div class="defile"><table>
+      <thead><tr><th><span class="lecteur">Mesure</span></th><th class="n">Prévu</th><th class="n">Mesuré</th><th class="n">Écart</th></tr></thead>
+      <tbody>
+        <tr><th>Pic</th>
+          <td class="n">{{ prevu.pic_kw|floatformat:"0g" }} kW <small>{{ prevu.pic_heure }}</small></td>
+          <td class="n mesure"><span class="valeur">{{ reel.pic_kw|floatformat:"0g" }} kW <small>{{ reel.pic_heure }}</small></span><span class="a-venir">en cours</span></td>
+          <td class="n mesure"><span class="valeur">{{ ecarts.pic_kw|floatformat:"0g" }} kW</span></td></tr>
+        <tr><th>Creux</th>
+          <td class="n">{{ prevu.creux_kw|floatformat:"0g" }} kW <small>{{ prevu.creux_heure }}</small></td>
+          <td class="n mesure"><span class="valeur">{{ reel.creux_kw|floatformat:"0g" }} kW <small>{{ reel.creux_heure }}</small></span><span class="a-venir">en cours</span></td>
+          <td class="n mesure"><span class="valeur">{{ ecarts.creux_kw|floatformat:"0g" }} kW</span></td></tr>
+        <tr><th>Énergie</th>
+          <td class="n">{{ prevu.energie_mwh|floatformat:"0g" }} MWh <small></small></td>
+          <td class="n mesure"><span class="valeur">{{ reel.energie_mwh|floatformat:"0g" }} MWh <small></small></span><span class="a-venir">en cours</span></td>
+          <td class="n mesure"><span class="valeur">{{ ecarts.energie_mwh|floatformat:"0g" }} MWh</span></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <section>
+    <h2>De {{ t_min|floatformat:0 }} à {{ t_max|floatformat:0 }} °C dans la journée</h2>
+    <div class="courbe" id="temperature" aria-label="Courbe de température. Flèches gauche et droite pour lire les valeurs."></div>
+  </section>
+</div>
+
+<form class="ligne enregistrer" method="post" action="{% url 'enregistrer' %}">
+  {% csrf_token %}
+  <label class="champ">Nom de la prévision <input name="nom" maxlength="60" required value="Prévision du {{ jour|date:'j F' }}"></label>
+  <input type="hidden" name="jour" value="{{ jour|date:'Y-m-d' }}">
+  <input type="hidden" name="ecart_temperature" value="0">
+  <input type="hidden" name="ecart_humidite" value="0">
+  <input type="hidden" name="ecart_vent" value="0">
+  <button class="bouton">Enregistrer</button>
+</form>
+{% endblock %}
+{% block scripts %}{{ journee|json_script:"journee" }}<script type="module" src="{% static 'js/aujourdhui.js' %}"></script>{% endblock %}

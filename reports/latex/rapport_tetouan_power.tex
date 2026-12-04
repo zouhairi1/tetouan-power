@@ -182,6 +182,7 @@ Famille & Outil & TP & Rôle dans le projet \\
 7 Suivi prod & Evidently & nouveau & détecter la dérive des données \\
 7 Suivi prod & SHAP & 8 & expliquer les prévisions \\
 8 Infra & Kubernetes (kind) & 9 & 2 répliques, Secret, sondes, auto-réparation \\
+Applications & Django, React Native & 11 & site web et application mobile reliés à l'API \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -230,7 +231,9 @@ tetouan-power/
 |-- flows/                 retrain.py (hebdomadaire), drift_retrain.py (sur derive)
 |-- monitoring/            drift.py et rapports Evidently HTML
 |-- api/                   main.py : API FastAPI securisee
-|-- tests/                 test_api.py (10 tests), charge.py (mesure de charge)
+|-- tests/                 test_api.py (16 tests), charge.py (mesure de charge)
+|-- web/                   site Django
+|-- mobile/                application React Native (Expo)
 |-- k8s/                   deployment.yaml, service.yaml
 |-- nodered/               flows_tetouan.json
 |-- reports/               metriques, images, rapport
@@ -337,7 +340,7 @@ exacte.}
 \etape{13}{Servir le modèle par une API (FastAPI)}
 {Les autres applications ont besoin d'une adresse simple à interroger, pas d'un script Python.}
 {Recevoir la date et la météo, vérifier les données, renvoyer la consommation prévue en kW.}
-{Prévision en environ 50\,ms ; 10 tests automatiques réussis ; codes 200, 422, 405, 404 corrects.}
+{Prévision en environ 50\,ms ; 16 tests automatiques réussis ; codes 200, 422, 405, 404 corrects.}
 
 \etape{14}{Sécuriser l'API (8 pratiques du TP 10)}
 {Une API ouverte peut être espionnée, saturée ou utilisée par n'importe qui.}
@@ -580,7 +583,7 @@ du soir et les variations d'un jour à l'autre.}
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.85\textwidth]{matrics.png}
-\caption{Interface MLflow : les métriques du run de référence (test et production).}
+\caption[Interface MLflow : les métriques du run de référence (test et production).]{Interface MLflow : les métriques du run de référence (test et production). Chaque barre est une mesure d'erreur. L'erreur moyenne est de 12,15\,\% en juin (\fichier{test\_mape}) et de 13,97\,\% en été (\fichier{prod\_mape}) : c'est le niveau que les autres modèles doivent battre.}
 \end{figure}
 
 \begin{figure}[H]
@@ -629,7 +632,7 @@ prevision de controle (1er juin 00:00) : 34043.7 kW, reel : 38145.7 kW
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.85\textwidth]{model_registry.png}
-\caption{Registre MLflow : le modèle \fichier{tetouan-power-zone1} et sa version en production.}
+\caption[Registre MLflow : le modèle \fichier{tetouan-power-zone1} et sa version en production.]{Registre MLflow : le modèle \fichier{tetouan-power-zone1} et sa version en production. L'étiquette \fichier{production} indique quelle version utiliser. Cette capture date du premier enregistrement (version 1) ; d'autres versions ont suivi.}
 \end{figure}
 
 \begin{verif}
@@ -682,7 +685,7 @@ Flow run 'benign-magpie'  - Finished in state Completed()
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.9\textwidth]{perfect.png}
-\caption{Interface Prefect : les 5 tâches du run \fichier{benign-magpie}, toutes vertes.}
+\caption[Interface Prefect : les 5 tâches du run \fichier{benign-magpie}, toutes vertes.]{Interface Prefect : les 5 tâches du run \fichier{benign-magpie}, toutes vertes. De gauche à droite : données, entraînement, contrôle de qualité, promotion du modèle et notification. La longueur d'une barre est la durée de la tâche. En dessous, le journal montre les 46 contrôles réussis et les scores des modèles.}
 \end{figure}
 
 \begin{probleme}
@@ -744,7 +747,7 @@ Flow run 'generous-rooster' - Finished in state Completed()
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.9\textwidth]{prefect_derive.png}
-\caption{Le flux sur dérive : 8 tâches, de la détection à la nouvelle surveillance, toutes vertes.}
+\caption[Le flux sur dérive : 8 tâches, de la détection à la nouvelle surveillance, toutes vertes.]{Le flux sur dérive : 8 tâches, de la détection à la nouvelle surveillance, toutes vertes. Le flux détecte la dérive, élargit les données, entraîne un nouveau modèle, le compare à celui en production, le promeut, prévient l'équipe, puis surveille à nouveau. L'ensemble a duré 1\,min\,49\,s.}
 \end{figure}
 
 \begin{figure}[H]
@@ -889,7 +892,7 @@ la température selon l'heure ; les nuits chaudes ajoutent le plus (climatisatio
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.8\textwidth]{shap_global.png}
-\caption{Vue globale SHAP (60 instants de juillet) : chaque point est une prévision ; à droite il
+\caption[Vue globale SHAP : effet de chaque variable.]{Vue globale SHAP (60 instants de juillet) : chaque point est une prévision ; à droite il
 augmente la consommation prévue, à gauche il la diminue ; la couleur indique la valeur de la
 variable (rouge = élevée). L'heure (\fichier{hour}) a les effets les plus étendus : les heures
 basses (nuit, petit matin, en bleu) retirent jusqu'à 8\,000\,kW, les heures du soir (en rouge) en
@@ -943,7 +946,7 @@ Le client envoie la date et la météo ; l'API calcule elle-même les variables 
 GET  /health         -> {"statut":"ok","modele_charge":true}
 POST /v1/predict     -> {"consommation_kw":33823.2,"zone":"zone1","version_modele":"4","id_requete":"01b14ca4"}
 temperature 80       -> 422      GET sur /v1/predict -> 405      ancienne route /predict -> 404
-python -m pytest -q  -> 10 passed
+python -m pytest -q  -> 16 passed
 \end{sortie}
 
 \begin{figure}[H]
@@ -956,7 +959,7 @@ schémas, et \og{}Try it out\fg{} envoie une vraie requête (réponse 200).}
 \begin{verif}
 La prévision d'un après-midi chaud de juillet (33\,823\,kW) est plausible (moyenne de l'été :
 36\,133\,kW). Chaque code HTTP correspond à son cas : 200 succès, 422 donnée refusée (le message
-dit pourquoi), 405 mauvaise méthode, 404 adresse inconnue. Les 10 tests passent.
+dit pourquoi), 405 mauvaise méthode, 404 adresse inconnue. Les 16 tests passent.
 \end{verif}
 
 \begin{probleme}
@@ -1113,6 +1116,157 @@ tetouan-api-7997895985-sfnzz   1/1     Running   0          6m23s
 \end{verif}
 
 % =====================================================================
+\section{Applications web et mobile}\label{sec:apps}
+% =====================================================================
+
+\begin{simple}
+Un site web (Django) et une application mobile (React Native, Expo) répondent à une question :
+\textbf{quand aura lieu le pic de la journée, et à quel niveau ?} Les deux appellent la même API :
+le modèle n'existe qu'à un seul endroit.
+\end{simple}
+
+Les données datent de 2017 : la page \og{}Aujourd'hui\fg{} rejoue le même jour du mois d'août 2017, et
+l'indique à l'utilisateur. La nouvelle route \fichier{POST /v1/journee} renvoie les 144 points d'une journée.
+
+\paragraph{Architecture.} Côté Django, l'application \fichier{previsions} contient le modèle, les formulaires,
+les vues et les gabarits ; \fichier{supervision} affiche la qualité du modèle. Seul
+\fichier{previsions/services.py} appelle l'API, et la clé reste sur le serveur. L'administration garde
+l'apparence standard de Django. Côté mobile, les écrans (\fichier{src/app}), les composants
+(\fichier{src/components}) et les appels aux services (\fichier{src/services}) sont séparés.
+
+\subsection{Le site web (Django)}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\textwidth]{web_connexion.png}
+\caption[Connexion. Le relief est la vraie courbe de consommation du 24 août 2017.]{Page de connexion. L'utilisateur entre son identifiant et son mot de passe Django ; sans compte, aucune page du site n'est accessible. Le relief du bas est la vraie courbe de consommation du 24 août 2017, et l'étoile marque son pic, à 19\,h 50.}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\textwidth]{web_aujourdhui.png}
+\caption[Aujourd'hui : prévision, consommation mesurée et pic de la journée (étoile).]{Page \og{}Aujourd'hui\fg{}. Le titre donne la réponse : pic prévu à 21\,h 30, à 41\,367\,kW. La courbe verte est la prévision, la zone claire son erreur moyenne ($\pm$ 3\,854\,kW) et la courbe noire la consommation mesurée, connue jusqu'à l'heure actuelle (trait vertical). Les zones grises sont la nuit. En bas : le pic, le creux et l'énergie de la journée, puis la température.}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\textwidth]{web_simulateur.png}
+\caption[Simulateur : effet d'une météo différente sur la courbe.]{Page \og{}Simulateur\fg{}. Trois curseurs changent la température, l'humidité et le vent. Ici, avec 8\,°C de moins le 24 août 2017, le pic passe à 44\,457\,kW à 20\,h, soit 185\,kW de moins qu'avec la météo du jour. La courbe verte suit les réglages, la noire garde la météo du jour. Le scénario peut être nommé et enregistré.}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\textwidth]{web_historique.png}
+\caption[Historique : prévisions enregistrées, filtres et export CSV.]{Page \og{}Historique\fg{}. Chaque ligne est une prévision enregistrée : journée, météo modifiée, pic prévu, auteur, date et référence de la requête dans l'API. On peut filtrer par type et par date, exporter la liste en CSV, et cliquer sur un nom pour rouvrir la prévision dans le simulateur.}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\textwidth]{web_modele.png}
+\caption[Modèle : comparaison des modèles, dérive des données et influence des variables.]{Page \og{}Modèle\fg{}. En haut, les trois modèles comparés : la forêt aléatoire est retenue, avec 10,6\,\% d'erreur en juillet. À gauche, la dérive : les 5 variables météo dépassent le seuil de 0,1, donc août ne ressemble pas aux données d'apprentissage. À droite, l'influence de chaque variable : l'heure compte pour 70\,\%, la température pour 10\,\%.}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\textwidth]{web_admin.png}
+\caption[Administration Django, avec son apparence standard.]{Administration Django, avec son apparence standard. L'administrateur gère les utilisateurs et les groupes, et retrouve les prévisions enregistrées. Il peut les rechercher, les trier, et les filtrer par version du modèle ou par journée.}
+\end{figure}
+
+\subsection{L'application mobile (React Native, Expo)}
+
+\begin{figure}[H]\centering
+\begin{minipage}[t]{0.31\textwidth}\centering
+\includegraphics[width=\textwidth]{mobile_aujourdhui.png}
+\captionof{figure}[Mobile, écran Aujourd'hui.]{Écran \og{}Aujourd'hui\fg{}. Il donne l'heure et le niveau du prochain pic, la courbe de la journée et les prévisions des prochaines heures. En glissant le doigt sur la courbe, on lit la valeur de chaque heure.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.31\textwidth}\centering
+\includegraphics[width=\textwidth]{mobile_prevoir.png}
+\captionof{figure}[Mobile, écran Prévoir.]{Écran \og{}Prévoir\fg{}. L'utilisateur choisit l'heure, la température, l'humidité et le vent avec les boutons $-$ et $+$, puis lance le calcul. Ici, 41\,186\,kW sont prévus à 20\,h.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.31\textwidth}\centering
+\includegraphics[width=\textwidth]{mobile_meteo_actuelle.png}
+\captionof{figure}[Mobile, météo actuelle.]{Écran \og{}Prévoir\fg{} après un appui sur \og{}Météo actuelle\fg{}. La météo du moment à Tétouan est remplie automatiquement (17\,°C, 78\,\% d'humidité). L'estimation est de 33\,737\,kW à 17\,h, et l'écran rappelle que le modèle a été entraîné sur 2017.}
+\end{minipage}
+\end{figure}
+
+\paragraph{Météo actuelle.} Le bouton \og{}Météo actuelle\fg{} remplit l'écran avec la météo du moment, fournie
+par Open-Meteo. Avant de l'ajouter, nous avons comparé Open-Meteo aux mesures du projet, heure par heure,
+de janvier à août 2017 :
+
+\begin{center}\small
+\begin{tabular}{@{}l r l@{}}
+\toprule
+Variable & Corrélation & Décision \\
+\midrule
+Rayonnement général & 0,90 & utilisé \\
+Température & 0,85 & utilisée \\
+Rayonnement diffus & 0,57 & utilisé \\
+Humidité & 0,33 & utilisée (même échelle, ressemblance faible) \\
+Vent & $-0,12$ & \textbf{non repris} : aucune ressemblance \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{verif}
+API : 16 tests réussis. Site : 7 tests réussis. Mobile : 20 contrôles \fichier{expo-doctor} sur 20.
+API arrêtée : le site affiche \og{}Prévision indisponible\fg{} et le mobile garde la dernière prévision reçue.
+Sans internet : seul le bouton \og{}Météo actuelle\fg{} est indisponible. L'application mobile a été testée
+dans un navigateur, à la taille d'un téléphone.
+\end{verif}
+
+% =====================================================================
+\section{Questions et réponses}\label{sec:questions}
+% =====================================================================
+
+\subsection{Peut-on prévoir la consommation de 2026 ou 2027 ?}
+Techniquement oui : l'API accepte ces dates. Mais le résultat n'est pas fiable. Pour la même heure (20\,h) et
+la même météo (26\,°C), elle donne presque la même valeur chaque année :
+
+\begin{center}\small
+\begin{tabular}{@{}l r@{}}
+\toprule
+Date & Prévision \\
+\midrule
+24 août 2017 & 42\,816\,kW \\
+24 août 2026 & 42\,457\,kW \\
+24 août 2027 & 42\,526\,kW \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Le modèle n'utilise pas l'année, seulement l'heure, le jour de la semaine et la météo. Il a appris de janvier à
+juin 2017 et ne connaît donc pas la croissance de la ville depuis. Son erreur passait déjà de 10,6\,\% en
+juillet à 12,1\,\% en août 2017.
+
+\subsection{Et pour 2024 et 2025 ?}
+La réponse est la même : l'API donne un nombre, mais il reflète la consommation de 2017.
+
+\subsection{Que faire pour obtenir de bons résultats en 2026 et 2027 ?}
+Il faut surtout des données récentes ; changer d'algorithme ne suffit pas.
+\begin{enumerate}
+  \item obtenir au moins un an de consommation récente auprès du distributeur d'électricité ;
+  \item récupérer la météo des mêmes dates ;
+  \item ajouter la consommation de la veille et de la semaine précédente, la saison, le Ramadan et les jours fériés ;
+  \item réentraîner, puis tester sur les mois les plus récents ;
+  \item réentraîner régulièrement avec Prefect et la détection de dérive, déjà en place.
+\end{enumerate}
+Même ainsi, la prévision serait bonne pour les prochains jours seulement : la météo de 2027 n'est pas encore connue.
+
+\subsection{Ces données existent-elles ?}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+Données & Disponibles ? & Détail \\
+\midrule
+Tétouan, 2017 & oui & \href{https://archive.ics.uci.edu/dataset/849/power+consumption+of+tetouan+city}{jeu de données UCI} utilisé dans ce projet \\
+Tétouan, après 2017 & non trouvées & à demander au distributeur \\
+Autres villes du Maroc & oui & \href{https://archive.ics.uci.edu/dataset/1158}{Laâyoune, Boujdour, Foum Eloued, Marrakech} ; quelques quartiers, surtout en ampères \\
+Météo récente & oui & \href{https://open-meteo.com/en/docs/historical-weather-api}{Open-Meteo}, gratuit pour un usage non commercial \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Inventer des données de 2026 pour entraîner le modèle n'aurait aucun sens.
+
+\subsection{Est-il utile d'ajouter la météo récente ?}
+Oui pour faire une estimation, non pour réentraîner. Pour apprendre, le modèle a besoin de la météo \emph{et} de la
+consommation aux mêmes dates. Nous avons donc ajouté le bouton \og{}Météo actuelle\fg{} à l'application mobile, avec la
+mention \og{}Modèle entraîné sur 2017\fg{}.
+
+% =====================================================================
 \section{Bilan des vérifications}
 % =====================================================================
 
@@ -1131,10 +1285,11 @@ Dérive & 5/5 variables détectées en été, cohérent avec +15\,\% d'erreur & 
 Réentraînement sur dérive & challenger accepté ($-2,5$\,\%), version 4 promue, sans intervention & \textcolor{vert}{\textbf{OK}} \\
 Node-RED & 3 chaînes fonctionnelles ; bogue du registre révélé et corrigé (v6) & \textcolor{vert}{\textbf{OK}} \\
 SHAP & moyenne + contributions = prévision exacte & \textcolor{vert}{\textbf{OK}} \\
-API & 200 / 422 / 405 / 404 ; 10 tests verts & \textcolor{vert}{\textbf{OK}} \\
+API & 200 / 422 / 405 / 404 ; 16 tests verts & \textcolor{vert}{\textbf{OK}} \\
 Sécurité & 401 sans clé, 429 au-delà de 60/min, aucun secret, journal propre & \textcolor{vert}{\textbf{OK}} \\
 Docker & même prévision ; aucune clé dans l'image ; utilisateur \fichier{app} & \textcolor{vert}{\textbf{OK}} \\
 Kubernetes & 2 répliques, répartition 49/52, pod recréé en 12\,s & \textcolor{vert}{\textbf{OK}} \\
+Applications & site : 7 tests verts ; mobile : fonctionne aussi hors connexion & \textcolor{vert}{\textbf{OK}} \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -1173,6 +1328,7 @@ dans Docker et dans Kubernetes, où il est répliqué et réparé automatiquemen
 \begin{itemize}
   \item le modèle sous-estime les pics exceptionnels (record du 24 juillet sous-estimé de 12\,\%) ;
   \item les périodes particulières (Ramadan) ne sont pas représentées par une variable dédiée ;
+  \item les données s'arrêtent en 2017 : les prévisions pour 2026 ou 2027 ne sont pas fiables (section~\ref{sec:questions}) ;
   \item la forêt est précise mais lourde (92\,Mo, 50\,ms par prévision).
 \end{itemize}
 
@@ -1200,6 +1356,7 @@ Worker & -- & \fichier{prefect worker start -{}-pool pool-tetouan} \\
 API (HTTPS) & 8443 & \fichier{uvicorn api.main:app -{}-port 8443 -{}-env-file .env -{}-ssl-certfile certs/server.pem -{}-ssl-keyfile certs/server.key} \\
 Kubernetes & 8082 & \fichier{kubectl port-forward service/tetouan-api 8082:80} \\
 Node-RED & 1880 & \fichier{node-red} \\
+Site et mobile & 8090, 8083 & double-clic sur \fichier{demarrer.bat} (démarre aussi l'API sur 8010) \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -1209,7 +1366,7 @@ python flows/retrain.py            # reentrainement complet
 python flows/drift_retrain.py      # boucle derive -> reentrainement (modifie params.yaml)
 python monitoring/drift.py prod    # rapport de derive
 python src/explain.py              # explications SHAP
-python -m pytest -q                # 10 tests de l'API
+python -m pytest -q                # 16 tests de l'API
 \end{shcode}
 
 % =====================================================================
@@ -1234,6 +1391,8 @@ Fichier & Origine & Ce qu'il montre \\
 \fichier{prefect\_derive.png} & Prefect & les 8 tâches du flux sur dérive \\
 \fichier{nodered.png} & Node-RED & les 3 chaînes et leur état \\
 \fichier{api\_docs.png} & FastAPI & documentation \fichier{/docs} et requête réelle \\
+\fichier{web\_*.png} & Django & les 6 écrans du site (section~\ref{sec:apps}) \\
+\fichier{mobile\_*.png} & Expo & les 3 captures de l'application mobile \\
 \midrule
 \multicolumn{3}{@{}l}{\textit{Images produites par les scripts du projet}} \\
 \fichier{baseline\_test / prod} & \fichier{src/baseline.py} & réel contre prévu, première semaine \\

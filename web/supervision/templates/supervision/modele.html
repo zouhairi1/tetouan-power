@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load l10n %}
+{% block titre_page %}Modèle – Tétouan Power{% endblock %}
+{% block titre %}
+<div>
+  <h1>{% for m in comparaison %}{% if m.meilleur %}{{ m.test_mape|floatformat:1 }} % d'erreur moyenne{% endif %}{% empty %}Modèle{% endfor %}</h1>
+  <p>{% if version %}Version {{ version }} en service. {% endif %}Erreur mesurée sur juillet 2017, un mois que le modèle n'avait jamais vu.</p>
+</div>
+{% endblock %}
+{% block contenu %}
+<section>
+  <h2>Trois modèles comparés sur la même période</h2>
+  {% if comparaison %}
+  <div class="defile"><table>
+    <thead><tr><th>Modèle</th><th class="n">Erreur en juillet</th><th class="n">Erreur en août</th><th class="n">Écart moyen en juillet</th></tr></thead>
+    <tbody>
+    {% for m in comparaison %}
+      <tr>
+        <th>{{ m.nom }}{% if m.meilleur %} <small>retenu</small>{% endif %}</th>
+        <td class="n">{{ m.test_mape|floatformat:1 }} %</td>
+        <td class="n">{{ m.prod_mape|floatformat:1 }} %</td>
+        <td class="n">{{ m.test_mae|floatformat:"0g" }} kW</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="doux">Aucune mesure. Lancez l'entraînement pour les produire.</p>{% endif %}
+</section>
+<div class="deux">
+  <section>
+    <h2>Août ne ressemble pas aux données d'apprentissage</h2>
+    {% if derive %}
+    <div class="defile"><table>
+      <thead><tr><th>Variable</th><th class="n">Distance</th><th class="n">Seuil</th><th>État</th></tr></thead>
+      <tbody>
+      {% for d in derive %}
+        <tr><th>{{ d.nom }}</th><td class="n">{{ d.score|floatformat:2 }}</td><td class="n">{{ d.seuil|floatformat:1 }}</td><td>{% if d.derive %}Dérive{% else %}Stable{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}<p class="doux">Aucun rapport de dérive. Lancez monitoring/drift.py.</p>{% endif %}
+  </section>
+  <section>
+    <h2>L'heure pèse plus que la météo</h2>
+    {% if influences %}
+    <dl class="barres">
+      {% for i in influences %}<dt>{{ i.nom }}</dt><dd><i style="--l: {{ i.largeur|unlocalize }}"></i>{{ i.pourcent|floatformat:0 }} %</dd>{% endfor %}
+    </dl>
+    {% else %}<p class="doux">Aucune explication. Lancez src/explain.py.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}
