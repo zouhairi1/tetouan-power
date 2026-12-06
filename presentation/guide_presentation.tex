@@ -79,9 +79,9 @@ Trois idées reviennent pendant toute la présentation. Répétez-les :
 \item \textbf{Dire les limites.} Un jury fait plus confiance à un projet qui montre ses faiblesses.
 \end{enumerate}
 
-\paragraph{Durée conseillée.} 15 minutes de diapositives, 5 minutes de démonstration, puis les questions.
-Comptez environ 35 secondes par diapositive ; passez vite sur les diapositives 5, 19 et 20, prenez votre temps
-sur les diapositives 7, 8, 10, 12 et 14 : ce sont elles qui prouvent que le travail est sérieux.
+\paragraph{Durée conseillée.} 16 minutes de diapositives, 5 minutes de démonstration, puis les questions.
+Comptez environ 35 secondes par diapositive ; passez vite sur les diapositives 5, 20 et 21, prenez votre temps
+sur les diapositives 7, 8, 10, 12, 14, 15 et 26 : ce sont elles qui prouvent que le travail est sérieux.
 
 % ====================================================================== 2
 \section{Le schéma du projet}\label{sec:schema}
@@ -332,6 +332,82 @@ peut pas dire qu'il est meilleur que la copie. Nous l'écrivons dans le rapport 
 \subsection{La marge est-elle honnête ?}
 La marge doit contenir 90 \% des mesures. De septembre à décembre, elle en contient 93 \%, 91 \% et 88 \% selon la
 zone : elle tient sa promesse, un peu juste en zone 3 (77 \% avant la version 3).
+
+% ====================================================================== 6 bis
+\section{La confiance en chiffres : à quel point le modèle a-t-il raison ?}\label{sec:confiance}
+
+Aucun modèle ne donne la consommation exacte au kW près. La bonne question est : \textbf{à quel point peut-on se fier à ce
+qu'il annonce ?} Voici les réponses, toutes mesurées de septembre à décembre 2017, quatre mois que le modèle n'avait jamais
+vus (fichier \fich{reports/verification.json}).
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}L{4.4cm} L{3.4cm} Y@{}}
+\toprule
+Question & Réponse (zones 1 / 2 / 3) & Ce que ça veut dire \\
+\midrule
+La consommation réelle tombe-t-elle dans la marge affichée ? & 93 / 91 / 88 \% du temps & la marge promet 90 \% : elle tient sa promesse, de justesse en zone 3 \\
+Le modèle trouve-t-il l'heure du pic à une heure près ? & 90 / 86 / 74 \% des jours & 9 jours sur 10 en zone 1, l'opérateur sait quand se préparer \\
+De combien se trompe-t-il sur le niveau du pic ? & 2,3 / 2,9 / 3,7 \% & sur un pic de 45\,000 kW en zone 1, environ 1\,000 kW \\
+De combien se trompe-t-il en moyenne ? & 2,7 / 3,3 / 5,2 \% & contre 3,8 / 6,0 / 5,5 \% pour la copie de la veille \\
+Fait-il mieux que la copie, jour après jour ? & 69 / 79 / 69 \% des jours & il gagne 7 à 8 jours sur 10 \\
+Ces victoires peuvent-elles venir du hasard ? & moins de 1 chance sur 1\,000 & test du signe : à pile ou face, on gagnerait un jour sur deux \\
+Le gain moyen est-il sûr ? & prouvé en zones 1 et 2 & intervalle à 95 \% entièrement positif ; pas en zone 3 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{dire}
+Le modèle ne promet pas un chiffre exact : il donne une valeur et une marge. Neuf fois sur dix, la consommation réelle
+tombe dans cette marge. Neuf jours sur dix, il trouve l'heure du pic à une heure près. Et il bat la méthode simple sept
+à huit jours sur dix, ce qui ne peut pas être de la chance : moins d'une chance sur mille.
+\end{dire}
+
+\subsection*{Ce qui n'est pas garanti}
+\begin{itemize}
+\item \textbf{2026} : ces chiffres sont mesurés sur 2017. Ils devront être vérifiés sur les données récentes d'un distributeur.
+\item \textbf{Une ville jamais vue} : à Foum El Oued, le modèle fait à peu près comme la copie de la veille.
+\item \textbf{Les pics exceptionnels} : le 24 juillet, 48\,962 kW prévus pour 51\,540 kW mesurés. Rien ne l'annonçait la veille.
+\item \textbf{La zone 3} : il gagne souvent, mais son gain moyen n'est pas prouvé.
+\end{itemize}
+
+% ====================================================================== 6 ter
+\section{Pourquoi le modèle donne de bons résultats : les raisons}\label{sec:raisons}
+\begin{enumerate}
+\item \textbf{Il part de la bonne information.} La consommation d'hier contient déjà la saison, le temps qu'il fait et la croissance de la ville. Le modèle n'a qu'à prévoir l'écart, ce qui est beaucoup plus facile que de tout prévoir.
+\item \textbf{Il regarde toute la semaine.} Les 7 derniers jours lui disent si hier était un jour normal, en hausse ou en baisse, et ce qui s'est passé le même jour la semaine dernière.
+\item \textbf{Il travaille en proportions.} Un écart de 3 \% a le même sens partout. Il peut donc apprendre de trois villes à la fois, et servir un réseau plus petit.
+\item \textbf{Il connaît le calendrier marocain.} Jours fériés et Ramadan changent les habitudes : erreur des jours fériés et de leurs lendemains de 7,3 \% à 6,4 \%.
+\item \textbf{Il a plus d'exemples.} Laâyoune et Boujdour ajoutent des situations que Tétouan n'a vues qu'une fois : gain prouvé en zone 3.
+\item \textbf{Il fait la moyenne de 200 arbres.} Chaque arbre se trompe différemment ; la moyenne est stable et résiste au bruit des compteurs.
+\item \textbf{Il a été choisi honnêtement.} Premier parmi 15 méthodes, sur des mois qu'il ne connaissait pas.
+\item \textbf{Il se corrige pendant la journée.} Chaque nouvelle mesure corrige la suite : à 14 h, l'erreur sur l'heure suivante passe de 4,5 \% à 1,8 \%.
+\item \textbf{Sa marge est calibrée.} Elle est calculée sur les erreurs réelles de juillet et d'août, heure par heure et zone par zone.
+\end{enumerate}
+
+% ====================================================================== 6 quater
+\section{Les points forts du projet}\label{sec:forts}
+Chaque point fort est accompagné de sa preuve, à montrer si le jury demande.
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}L{3cm} Y L{4.6cm}@{}}
+\toprule
+Point fort & Ce que cela veut dire & Preuve \\
+\midrule
+Prouvé & le modèle bat la méthode simple sur des mois jamais vus & 3 tests réussis ; gain prouvé à 95 \% en zones 1 et 2 \\
+Rigoureux & les règles de réussite sont écrites avant les tests & code et historique Git ; \fich{python src/verifier_modele.py} \\
+Honnête & les limites sont écrites, et affichées aux utilisateurs & page « Modèle » du site (zone 3 en août) ; section~\ref{sec:limites} \\
+Complet & les 8 familles d'outils du module, reliées en une seule chaîne & schéma, section~\ref{sec:schema} \\
+Évolutif & la même chaîne a servi aux 3 versions du modèle & MLflow : runs des 3 générations \\
+Automatique & dérive détectée, réentraînement, promotion seulement si meilleur, sans intervention & flux Prefect, journal « challenger accepté » \\
+Robuste & le service continue malgré les pannes & modèle de secours ; 69 contrôles des données ; pod recréé en 12 s \\
+Explicable & on sait pourquoi le modèle prévoit un pic & SHAP : 47\,700 kW + contributions = 48\,962 kW \\
+Reproductible & même résultat chez n'importe qui & DVC, MLflow, Docker : même prévision au kW près \\
+Sûr & l'API résiste aux abus et ne laisse fuir aucun secret & 401 sans clé, 429 au-delà de 60 requêtes/min, \fich{.env} hors de Git \\
+Testé & chaque partie a des tests automatiques & 22 tests API, 10 tests site, 3 tests du modèle \\
+Léger & pas besoin de carte graphique & entraînement en 2 minutes sur un portable \\
+Un vrai produit & utilisable par un opérateur et par un client & site, mobile, historique, import de mesures, administration \\
+\bottomrule
+\end{tabularx}
+\end{center}
 
 % ====================================================================== 7
 \section{Le rôle de chaque fichier}
@@ -665,7 +741,19 @@ qu'il est meilleur en zone 3.
 \end{dire}
 Détails : section~\ref{sec:preuve}.
 
-\diapo{15}{Version 2 contre version 3}
+\diapo{15}{Quelle confiance accorder au modèle ?}
+\begin{lire}
+Quatre cases, quatre questions. Le grand chiffre vert est la réponse ; la ligne en dessous donne le détail par zone.
+\end{lire}
+\begin{dire}
+On nous demande souvent : « quelle est la probabilité que le modèle ait raison ? » Aucun modèle ne donne le chiffre exact :
+nous donnons une valeur et une marge. Neuf fois sur dix, la consommation réelle tombe dans la marge. Neuf jours sur dix,
+l'heure du pic est trouvée à une heure près. Le modèle bat la copie de la veille sept à huit jours sur dix, et la probabilité
+que ce soit de la chance est inférieure à une sur mille.
+\end{dire}
+Détails : section~\ref{sec:confiance}.
+
+\diapo{16}{Version 2 contre version 3}
 \begin{dire}
 La version 3 est meilleure là où nos règles l'exigeaient : Tétouan, sur des mois jamais vus. Elle est aussi plus
 solide : calendrier connu, marge juste, prévision même si les mesures d'hier manquent. Mais elle n'est pas
@@ -673,7 +761,7 @@ meilleure partout : juillet est un peu moins bon, et Foum El Oued, jamais vue, e
 Laâyoune et Boujdour, le modèle a pris leurs habitudes.
 \end{dire}
 
-\diapo{16}{MLflow}
+\diapo{17}{MLflow}
 \begin{lire}
 La page du registre : les versions du modèle \fich{tetouan-power}, avec la date et les erreurs ; l'étiquette
 « production » est sur la version 4. Les autres versions restent disponibles.
@@ -684,7 +772,7 @@ l'alias « production » dit à la chaîne quel modèle servir. Revenir en arri�
 est en production, avec son modèle de secours.
 \end{dire}
 
-\diapo{17}{Dérive et réentraînement}
+\diapo{18}{Dérive et réentraînement}
 \begin{lire}
 En haut, Evidently : pour chaque variable, en bleu les valeurs de l'apprentissage, en orange celles de l'été. Le
 premier graphique, la consommation habituelle, montre deux paquets presque séparés : l'été consomme beaucoup plus.
@@ -698,7 +786,7 @@ s'il est meilleur. Puis il prévient l'équipe. Aucune intervention humaine. Ce 
 début de la présentation.
 \end{dire}
 
-\diapo{18}{SHAP}
+\diapo{19}{SHAP}
 \begin{lire}
 On part d'hier à la même heure (barre grise, 47\,700 kW). Chaque barre verte ajoute ce qu'une famille de variables
 apporte, chaque barre rouge retire. La barre foncée en bas est la prévision : 48\,962 kW.
@@ -710,20 +798,20 @@ précédents expliquent 53 \% des variations. Le modèle raisonne de façon sens
 de 51\,540 kW : un pic exceptionnel que rien n'annonçait la veille. C'est une de nos limites.
 \end{dire}
 
-\diapo{19}{L'API}
+\diapo{20}{L'API}
 \begin{dire}
 Le modèle est servi par une API FastAPI, avec les 8 pratiques de sécurité du TP 10 : sans clé, refus ; plus de 60
 requêtes par minute, refus ; aucun secret dans le code. 22 tests automatiques, dont un qui supprime les mesures
 d'hier pour vérifier le modèle de secours.
 \end{dire}
 
-\diapo{20}{Docker et Kubernetes}
+\diapo{21}{Docker et Kubernetes}
 \begin{dire}
 L'image Docker contient tout, aux versions exactes : la prévision est identique au kW près à celle de Windows. Sur
 Kubernetes, deux copies se partagent les requêtes ; si l'une tombe, elle est recréée seule en 12 secondes.
 \end{dire}
 
-\diapo{21}{Le site web}
+\diapo{22}{Le site web}
 \begin{lire}
 Le simulateur pour le 24 août : en noir la journée normale, en vert avec l'hypothèse « jour férié ». La nuit ne
 change pas ; de midi à 21 h, la consommation baisse : bureaux et écoles fermés. Pic : $-$4\,114 kW.
@@ -734,7 +822,7 @@ Le site est fait pour l'opérateur : la page « Aujourd'hui » donne la réponse
 y compris la zone 3 ; la page « Données » permet à un client d'importer ses mesures.
 \end{dire}
 
-\diapo{22}{L'application mobile}
+\diapo{23}{L'application mobile}
 \begin{dire}
 La même API sert l'application mobile : un seul modèle, une seule vérité. L'écran « Aujourd'hui » pour un coup
 d'œil, l'écran « Simuler » pour tester une hypothèse : +15 \% sur la veille donne environ +13\,000 kW sur le pic.
@@ -743,13 +831,21 @@ d'œil, l'écran « Simuler » pour tester une hypothèse : +15 \% sur la veille
 Le modèle n'ajoute pas 15 \% : il s'attend à ce que la consommation revienne en partie vers l'habitude de la semaine.
 \end{pourquoi}
 
-\diapo{23}{Démonstration}
+\diapo{24}{Démonstration}
 Suivre la section~\ref{sec:demo}.
 
-\diapo{24}{Limites}
+\diapo{25}{Limites}
 Suivre la section~\ref{sec:limites} : une phrase par limite, avec sa cause et sa solution.
 
-\diapo{25}{Conclusion}
+\diapo{26}{Nos points forts}
+\begin{dire}
+Pour résumer nos points forts : le modèle est prouvé, avec des règles fixées à l'avance, et nous disons ses limites. La
+chaîne est complète et automatique : elle détecte la dérive et réentraîne seule. Le service est robuste, explicable,
+reproductible, sécurisé et testé. Et c'est un vrai produit, utilisable par un opérateur et par un client.
+\end{dire}
+Chaque point fort et sa preuve : section~\ref{sec:forts}.
+
+\diapo{27}{Conclusion}
 \begin{dire}
 Nous avons construit une chaîne MLOps complète, un modèle qui bat la méthode simple, prouvé sur des mois jamais vus,
 et un produit utilisable. Nous retenons trois leçons : comparer à une méthode simple, fixer les règles avant de
@@ -784,8 +880,8 @@ données récentes d'un distributeur. Merci.
 
 \subsection{Plan B}
 \begin{itemize}
-\item Le site ne répond pas : fermer les fenêtres et relancer \fich{demarrer.bat} ; sinon, montrer les captures des diapositives 2, 21 et 22.
-\item Le flux de dérive n'a pas fini : montrer la frise en cours, puis la capture de la diapositive 17.
+\item Le site ne répond pas : fermer les fenêtres et relancer \fich{demarrer.bat} ; sinon, montrer les captures des diapositives 2, 22 et 23.
+\item Le flux de dérive n'a pas fini : montrer la frise en cours, puis la capture de la diapositive 18.
 \item MLflow est lent : attendre 20 secondes, il charge beaucoup de runs.
 \end{itemize}
 

@@ -384,6 +384,32 @@ Zone & Jours gagnés & Gain à 95 \% \\
 \end{columns}
 \end{frame}
 
+% ================================================================ 15. confiance
+\begin{frame}{Quelle confiance accorder au modèle ?}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{block}{La réalité tombe dans la marge}
+\centering\gros{9 fois sur 10}\\[2pt]
+\small 93 / 91 / 88 \% des mesures (zones 1 / 2 / 3), pour 90 \% promis
+\end{block}
+\begin{block}{L'heure du pic, à une heure près}
+\centering\gros{9 jours sur 10}\\[2pt]
+\small zone 1 : 90 \% des jours ; zone 2 : 86 \% ; zone 3 : 74 \%
+\end{block}
+\column{0.48\textwidth}
+\begin{block}{Le modèle bat la copie de la veille}
+\centering\gros{7 à 8 jours sur 10}\\[2pt]
+\small 69 / 79 / 69 \% des jours, sur 4 mois jamais vus
+\end{block}
+\begin{block}{Que ce soit de la chance}
+\centering\gros{moins de 1 sur 1\,000}\\[2pt]
+\small test du signe, pour les jours gagnés de chaque zone
+\end{block}
+\end{columns}
+\medskip
+\centering\small Aucune prévision n'est juste au kW près : nous donnons \textbf{une valeur et une marge}. Erreur moyenne sur le niveau du pic : \textbf{2,3 / 2,9 / 3,7 \%}.
+\end{frame}
+
 % ================================================================ 15. avant apres
 \begin{frame}{Version 2 contre version 3, honnêtement}
 \small
@@ -576,6 +602,28 @@ Un seul jour à l'avance affiché & J+2 à J+6 validés, pas affichés & un écr
 Calendrier à tenir à jour & fêtes lunaires & 10 minutes par an \\
 \bottomrule
 \end{tabular}
+\end{frame}
+
+% ================================================================ 26. points forts
+\begin{frame}{Nos points forts}
+\begin{columns}[T]
+\column{0.49\textwidth}
+\begin{itemize}\small
+\item \textbf{Prouvé} : bat la méthode simple sur des mois jamais vus ; gain prouvé à 95 \% en zones 1 et 2
+\item \textbf{Rigoureux} : règles fixées avant, dans Git ; tests relancés en 1 minute
+\item \textbf{Honnête} : limites écrites et affichées sur le site
+\item \textbf{Complet} : 8 familles d'outils MLOps, une seule chaîne pour 3 versions
+\item \textbf{Automatique} : dérive détectée, réentraînement, promotion seulement si meilleur
+\end{itemize}
+\column{0.49\textwidth}
+\begin{itemize}\small
+\item \textbf{Robuste} : modèle de secours, 69 contrôles des données, pod recréé en 12 s
+\item \textbf{Explicable} : SHAP, la somme des contributions donne la prévision exacte
+\item \textbf{Reproductible} : DVC, MLflow, Docker ; même prévision au kW près partout
+\item \textbf{Sûr et testé} : 8 pratiques de sécurité, 22 tests API, 10 tests site
+\item \textbf{Un vrai produit} : site, mobile, import des données d'un client
+\end{itemize}
+\end{columns}
 \end{frame}
 
 % ================================================================ 25. conclusion
