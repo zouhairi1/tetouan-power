@@ -1,0 +1,146 @@
+{
+  "test_1": {
+    "zones": [
+      {
+        "zone": "Zone 1",
+        "modele": 2.6583484473584456,
+        "veille": 3.753371925033348
+      },
+      {
+        "zone": "Zone 2",
+        "modele": 3.5486510422068656,
+        "veille": 6.00512266591197
+      },
+      {
+        "zone": "Zone 3",
+        "modele": 5.442075457299345,
+        "veille": 5.529111353402615
+      }
+    ],
+    "reussi": true
+  },
+  "test_2": {
+    "zones": [
+      {
+        "zone": "Zone 1",
+        "jours": 121,
+        "modele": 2.1287324512144865,
+        "modele_heure_1h": 93.38842975206612,
+        "veille": 2.695266646756052,
+        "veille_heure_1h": 84.29752066115702
+      },
+      {
+        "zone": "Zone 2",
+        "jours": 121,
+        "modele": 3.0784153150604507,
+        "modele_heure_1h": 85.9504132231405,
+        "veille": 4.485499237603489,
+        "veille_heure_1h": 73.55371900826447
+      },
+      {
+        "zone": "Zone 3",
+        "jours": 121,
+        "modele": 3.7704474091489715,
+        "modele_heure_1h": 73.55371900826447,
+        "veille": 3.947182312422127,
+        "veille_heure_1h": 71.07438016528926
+      }
+    ],
+    "reussi": true
+  },
+  "test_3": {
+    "zones": [
+      {
+        "zone": "Laâyoune zone 1",
+        "jours": 585,
+        "modele": 20.626070048637622,
+        "veille": 23.327768675771743
+      },
+      {
+        "zone": "Laâyoune zone 2",
+        "jours": 560,
+        "modele": 10.313288119379441,
+        "veille": 11.074247785270725
+      },
+      {
+        "zone": "Laâyoune zone 3",
+        "jours": 563,
+        "modele": 6.298004880870072,
+        "veille": 6.897728568624902
+      },
+      {
+        "zone": "Laâyoune zone 4",
+        "jours": 542,
+        "modele": 4.651550613710025,
+        "veille": 5.058215302391878
+      },
+      {
+        "zone": "Laâyoune zone 5",
+        "jours": 555,
+        "modele": 15.61146487000236,
+        "veille": 15.96022782310432
+      },
+      {
+        "zone": "Boujdour zone 1",
+        "jours": 558,
+        "modele": 12.879176585193358,
+        "veille": 14.087702686820746
+      },
+      {
+        "zone": "Boujdour zone 2",
+        "jours": 538,
+        "modele": 7.950300367817656,
+        "veille": 8.598057160996362
+      },
+      {
+        "zone": "Boujdour zone 3",
+        "jours": 555,
+        "modele": 15.028955785088712,
+        "veille": 16.14660673203532
+      },
+      {
+        "zone": "Foum El Oued zone 1",
+        "jours": 515,
+        "modele": 34.23848066318643,
+        "veille": 35.79235733196604
+      },
+      {
+        "zone": "Foum El Oued zone 2",
+        "jours": 558,
+        "modele": 21.621807479464447,
+        "veille": 21.876352693482406
+      },
+      {
+        "zone": "Foum El Oued zone 3",
+        "jours": 566,
+        "modele": 23.683821258473486,
+        "veille": 25.873602767762616
+      },
+      {
+        "zone": "Foum El Oued zone 4",
+        "jours": 523,
+        "modele": 32.22977954392709,
+        "veille": 33.49427708519404
+      },
+      {
+        "zone": "Foum El Oued zone 5",
+        "jours": 557,
+        "modele": 10.623900371132747,
+        "veille": 12.27864747389464
+      },
+      {
+        "zone": "Foum El Oued zone 6",
+        "jours": 540,
+        "modele": 6.509490627921756,
+        "veille": 5.903551940474977
+      },
+      {
+        "zone": "Foum El Oued zone 7",
+        "jours": 562,
+        "modele": 24.84838671751818,
+        "veille": 26.797069244019934
+      }
+    ],
+    "reussi": true
+  }
+}

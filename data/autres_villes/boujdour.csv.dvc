@@ -1,0 +1,5 @@
+outs:
+- md5: 2fc91f4af232c539167473fc9e7ec1a4
+  size: 3689620
+  hash: md5
+  path: boujdour.csv
