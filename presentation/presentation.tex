@@ -1,0 +1,613 @@
+% Presentation du projet Tetouan Power (Beamer, 16:9). Compiler deux fois : pdflatex presentation.tex
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+% ---------------------------------------------------------------- couleurs et style
+\definecolor{nuit}{HTML}{0D3B30}
+\definecolor{vert}{HTML}{0E7A55}
+\definecolor{clair}{HTML}{E8F3EE}
+\definecolor{orange}{HTML}{C2620A}
+\definecolor{rouge}{HTML}{B42318}
+\definecolor{gris}{HTML}{5B6670}
+\setbeamercolor{frametitle}{fg=white,bg=nuit}
+\setbeamercolor{title}{fg=white}
+\setbeamercolor{structure}{fg=vert}
+\setbeamercolor{normal text}{fg=black!88}
+\setbeamercolor{block title}{fg=white,bg=vert}
+\setbeamercolor{block body}{bg=clair}
+\setbeamercolor{block title alerted}{fg=white,bg=orange}
+\setbeamercolor{block body alerted}{bg=orange!8}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamertemplate{frametitle}{\nointerlineskip\begin{beamercolorbox}[wd=\paperwidth,ht=2.4ex,dp=1.2ex,leftskip=1em]{frametitle}\usebeamerfont{frametitle}\insertframetitle\end{beamercolorbox}}
+\setbeamertemplate{footline}{\hfill{\scriptsize\color{gris}Tétouan Power \quad \insertframenumber\,/\,\inserttotalframenumber}\hspace{1em}\vspace{0.6em}}
+\newcommand{\gros}[1]{{\Large\bfseries\color{vert}#1}}
+\newcommand{\img}[2]{\includegraphics[#1]{#2}}
+
+\tikzset{b/.style={draw=#1,fill=#1!10,rounded corners=3pt,align=center,font=\scriptsize,minimum width=2.15cm,minimum height=0.95cm},
+  f/.style={-{Stealth[length=2mm]},thick,gray!70!black}}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\IR}{../images_report/}
+\newcommand{\RP}{../reports/}
+
+\title{Tétouan Power}
+\subtitle{Prévoir le pic de consommation électrique d'une ville marocaine,\\ avec une chaîne MLOps complète}
+\date{Projet de fin de module MLOps -- décembre 2026}
+
+\begin{document}
+
+% ================================================================ 1. titre
+{\setbeamercolor{background canvas}{bg=nuit}
+\begin{frame}[plain]
+\vspace{1.2cm}
+{\color{orange}\Huge\bfseries $\ast$}\par\medskip
+{\color{white}\fontsize{34}{38}\selectfont\bfseries Tétouan Power}\par\medskip
+{\color{white!85!nuit}\large Prévoir le pic de consommation électrique d'une ville marocaine,\\ avec une chaîne MLOps complète}\par\vspace{1.2cm}
+{\color{white!70!nuit}\small Projet de fin de module MLOps -- décembre 2026}
+\end{frame}}
+
+% ================================================================ 2. probleme
+\begin{frame}{Le problème : une seule question}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{block}{La question de l'opérateur du réseau}
+\centering\large « \textbf{Quand} aura lieu le pic de la journée, et à \textbf{quel niveau} ? »
+\end{block}
+\medskip
+\begin{itemize}
+\item Trop peu d'électricité : coupures. Trop : on paie pour rien.
+\item Il faut le savoir \textbf{la veille}, pour chaque zone de la ville.
+\item \textbf{Entrée} : la consommation des 7 derniers jours.
+\item \textbf{Sortie} : la consommation prévue toutes les 10 minutes, en kW, par zone et pour la ville.
+\end{itemize}
+\column{0.42\textwidth}
+\centering
+\img{width=\linewidth}{\IR web_aujourdhui.png}\\[2pt]
+{\scriptsize Ce que voit l'opérateur : la réponse est dans le titre.}
+\end{columns}
+\end{frame}
+
+% ================================================================ 3. donnees
+\begin{frame}{Les données}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{block}{Tétouan, 2017 (UCI, jeu 849)}
+\begin{itemize}
+\item 52\,416 mesures, \textbf{une toutes les 10 minutes}
+\item 3 zones du réseau de distribution
+\item Université Abdelmalek Essaadi, 2018
+\item 0 valeur manquante
+\end{itemize}
+\end{block}
+\column{0.47\textwidth}
+\begin{block}{Ajoutées en version 3 (UCI, jeu 1158)}
+\begin{itemize}
+\item Laâyoune et Boujdour : apprises jusqu'en août 2023
+\item Foum El Oued : \textbf{jamais vue}, sert de test
+\item Calendrier marocain : jours fériés, Ramadan
+\end{itemize}
+\end{block}
+\end{columns}
+\medskip
+\centering
+\begin{tabular}{lll}
+\toprule
+Période (2017) & Rôle & Pourquoi \\
+\midrule
+janvier -- juin & apprentissage & le modèle apprend \\
+juillet & test & mesurer l'erreur sur un mois jamais vu \\
+août & production simulée & l'été change les habitudes (dérive) \\
+septembre -- décembre & \textbf{contrôle final} & jamais utilisés avant les tests \\
+\bottomrule
+\end{tabular}
+\end{frame}
+
+% ================================================================ 4. architecture
+\begin{frame}{La chaîne MLOps complète}
+\centering
+\begin{tikzpicture}
+\node[b=gray] (csv) {Données\\UCI};
+\node[b=blue,right=0.55cm of csv] (dvc) {DVC\\préparer, valider};
+\node[b=teal,right=0.55cm of dvc] (ml) {MLflow\\essais};
+\node[b=teal,right=0.55cm of ml] (reg) {Registre\\« production »};
+\node[b=orange,right=0.55cm of reg] (api) {API FastAPI\\Docker};
+\node[b=blue,below=0.85cm of api] (k8s) {Kubernetes\\2 répliques};
+\node[b=green!50!black,left=0.55cm of k8s] (app) {Site Django\\Mobile Expo};
+\node[b=red,left=0.55cm of app] (ev) {Evidently\\dérive};
+\node[b=violet,left=0.55cm of ev] (shap) {SHAP\\explications};
+\node[b=violet,above=0.8cm of ml] (pf) {Prefect : réentraînement\\chaque lundi et sur dérive};
+\node[b=gray,right=0.55cm of pf] (nr) {Node-RED\\boutons};
+\draw[f] (csv)--(dvc); \draw[f] (dvc)--(ml); \draw[f] (ml)--(reg); \draw[f] (reg)--(api); \draw[f] (api)--(k8s);
+\draw[f] (k8s)--(app); \draw[f,dashed] (app)--node[above,font=\tiny]{mesures}(ev);
+\draw[f] (ev.west) -- ++(-0.25,0) |- (pf.west);
+\draw[f] (pf)--(ml); \draw[f] (pf.south west)--(dvc.north); \draw[f] (nr)--(pf);
+\draw[f,dashed] (reg)--(shap.north east);
+\end{tikzpicture}
+\medskip
+
+{\small Chaque outil vient d'un TP du module. \textbf{La même chaîne a servi aux trois versions du modèle} : c'est elle qui a permis de changer de modèle deux fois sans tout reconstruire.}
+\end{frame}
+
+% ================================================================ 5. etapes donnees
+\begin{frame}{Étapes 1 à 4 : des données fiables et reproductibles}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{block}{1. Git + DVC + environnement}
+\small Même code, mêmes données, mêmes versions de bibliothèques pour tout le monde.
+\end{block}
+\begin{block}{2. Préparation}
+\small Nettoyer, ajouter l'heure, le jour, le calendrier ; découper \textbf{dans l'ordre du temps} (jamais au hasard).
+\end{block}
+\column{0.47\textwidth}
+\begin{block}{3. Validation : 69 contrôles}
+\small Colonnes, bornes, trous, pas de 10 minutes, ordre. \textbf{Un échec arrête tout.}\\
+Elle a refusé 53 lignes absurdes (compteur défaillant) : 11 journées retirées.
+\end{block}
+\begin{block}{4. \texttt{dvc repro}}
+\small Une commande rejoue seulement ce qui a changé.
+\end{block}
+\end{columns}
+\end{frame}
+
+% ================================================================ 6. version 1
+\begin{frame}{Version 1 : le premier modèle (TP)}
+\begin{columns}[T]
+\column{0.45\textwidth}
+\begin{itemize}
+\item \textbf{Forêt aléatoire}, zone 1 seulement
+\item Entrées : l'heure, le jour, \textbf{la météo}
+\item Comparée dans MLflow à une référence (moyenne par heure) et à FLAML (AutoML)
+\end{itemize}
+\medskip
+\begin{tabular}{lr}
+\toprule
+Méthode & Erreur en juin \\
+\midrule
+Moyenne par heure & 12,2 \% \\
+FLAML & 11,0 \% \\
+\textbf{Forêt aléatoire} & \textbf{9,8 \%} \\
+\bottomrule
+\end{tabular}
+\column{0.52\textwidth}
+\centering\img{width=\linewidth}{../reports/latex/figs/foret_test_fenetre1.png}\\[2pt]
+{\scriptsize Forêt aléatoire, première semaine de juin : en bleu le mesuré, en orange le prévu. Les pics sont souvent manqués.}
+\end{columns}
+\end{frame}
+
+% ================================================================ 7. le choc
+\begin{frame}{Le choc : la méthode la plus simple gagnait}
+\begin{center}
+\gros{Copier la consommation d'hier} faisait mieux que notre modèle.
+\end{center}
+\medskip
+\begin{columns}[c]
+\column{0.48\textwidth}
+\centering
+\begin{tabular}{lrr}
+\toprule
+ & Juillet & Août \\
+\midrule
+Notre version 1 & 10,7 \% & 12,2 \% \\
+\textbf{Copier la veille} & \textbf{4,4 \%} & \textbf{3,7 \%} \\
+\bottomrule
+\end{tabular}
+\column{0.48\textwidth}
+\begin{alertblock}{Ce que nous en avons appris}
+\small La consommation d'hier contient déjà presque tout : la saison, le temps qu'il fait, la croissance de la ville.
+Un modèle qui ne bat pas cette méthode \textbf{ne sert à rien} à un opérateur.
+\end{alertblock}
+\end{columns}
+\medskip
+\begin{center}
+\small Depuis, \textbf{chaque version est comparée à « copier la veille »}.
+\end{center}
+\end{frame}
+
+% ================================================================ 8. version 2
+\begin{frame}{Version 2 : partir de la veille}
+\begin{columns}[T]
+\column{0.53\textwidth}
+\begin{block}{On change de question}
+\small Au lieu de prévoir la consommation, le modèle prévoit \textbf{de combien la journée va s'écarter de la veille}, à la même heure.
+\end{block}
+\medskip
+\centering
+prévision $=$ hier $+$ écart prévu $\times$ consommation habituelle
+\medskip
+\begin{itemize}\small
+\item Variables : 7 derniers jours, heure, jour de la semaine
+\item Écarts en \textbf{proportion} : une zone qui grandit, ou une autre ville, garde la même échelle
+\item \textbf{3 zones} et la ville, toutes les 10 minutes
+\item Météo retirée : testée, elle n'apportait plus rien
+\end{itemize}
+\column{0.44\textwidth}
+\small
+\centering
+\begin{tabular}{lr}
+\toprule
+\multicolumn{2}{c}{15 méthodes comparées} \\
+\midrule
+Copier la veille & 5,2 \% \\
+Modèle linéaire & 4,1 \% \\
+Forêt aléatoire & 3,8 \% \\
+LightGBM & 3,7 \% \\
+\textbf{Arbres extrêmement} & \\
+\textbf{aléatoires (retenu)} & \textbf{3,6 \%} \\
+\bottomrule
+\end{tabular}\\[3pt]
+{\scriptsize Erreur moyenne des 3 zones, avril à juin.}
+\end{columns}
+\end{frame}
+
+% ================================================================ 9. pourquoi ce modele
+\begin{frame}{Pourquoi les arbres extrêmement aléatoires ?}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{block}{Les raisons}
+\begin{itemize}\small
+\item \textbf{Les plus précis} sur la période de choix (3,6 \%)
+\item Apprennent en quelques secondes, sans carte graphique
+\item Peu sensibles au bruit : chaque arbre coupe au hasard, la moyenne lisse
+\item \textbf{Explicables} avec SHAP
+\end{itemize}
+\end{block}
+\column{0.47\textwidth}
+\begin{alertblock}{Ce que nous n'avons pas pris}
+\begin{itemize}\small
+\item \textbf{LightGBM} : 3,7 \%, presque égal ; pas de gagnant clair, on garde le premier
+\item \textbf{Réseau de neurones} : une seule année de Tétouan, trop peu d'exemples
+\item \textbf{FLAML} (AutoML) : essayé à chaque entraînement, toujours derrière
+\end{itemize}
+\end{alertblock}
+\end{columns}
+\end{frame}
+
+% ================================================================ 10. version 3
+\begin{frame}{Version 3 : six améliorations testées, règles fixées avant}
+\small
+\centering
+\begin{tabular}{P{0.37\textwidth}P{0.36\textwidth}l}
+\toprule
+Amélioration & Résultat (sept. -- déc. 2017) & Décision \\
+\midrule
+A -- Calendrier marocain & fériés : 7,3 $\to$ 6,4 \% & \textcolor{vert}{\textbf{gardée}} \\
+B -- Laâyoune et Boujdour & gain prouvé en zone 3 & \textcolor{vert}{\textbf{gardée}} \\
+C -- Plusieurs jours à l'avance & J+2 à J+6 validés & prochaine version \\
+D -- Mesures d'hier absentes & 4,6 / 7,8 / 6,7 $\to$ 3,2 / 4,4 / 6,3 \% & \textcolor{vert}{\textbf{gardée}} \\
+E -- Modèle pour la zone 3 & non prouvé & \textcolor{rouge}{non retenue} \\
+F -- Météo parfaite & aucun gain, nulle part & \textcolor{rouge}{inutile} \\
+\bottomrule
+\end{tabular}
+\medskip
+
+\begin{block}{Règle écrite dans Git avant de lancer l'essai}
+\small Tétouan décide : gardée seulement si l'erreur moyenne baisse \textbf{et} qu'aucune zone n'est prouvée pire. \quad A + B ensemble : \textbf{3,88 $\to$ 3,71 \%}.
+\end{block}
+\end{frame}
+
+% ================================================================ 11. histoire
+\begin{frame}{Trois versions, et pourquoi chacune}
+\small
+\centering
+\begin{tabular}{P{0.17\textwidth}P{0.22\textwidth}P{0.22\textwidth}P{0.27\textwidth}}
+\toprule
+Version & Ce qu'elle fait & Résultat & Pourquoi l'améliorer ? \\
+\midrule
+\textbf{1} Premier modèle & heure + météo, zone 1 & 10,7 \% en juillet & 2 à 3 fois moins bon que copier la veille \\
+\addlinespace
+\textbf{2} Partir de la veille & écart à la veille, 3 zones & 2,7 / 3,5 / 5,4 \% & zone 3, jours fériés, marge trop étroite, rien si hier manque \\
+\addlinespace
+\textbf{3} Calendrier, données, secours & + calendrier, + 2 villes, + modèle de secours & \textbf{2,7 / 3,3 / 5,2 \%} & reste : juillet, ville jamais vue, zone 3 \\
+\bottomrule
+\end{tabular}
+\medskip
+
+{\footnotesize Erreurs des versions 2 et 3 : zones 1 / 2 / 3, septembre à décembre 2017, mois jamais vus.}
+\end{frame}
+
+% ================================================================ 12. test 1
+\begin{frame}{Prouver que le modèle est bon : test 1}
+\begin{columns}[c]
+\column{0.5\textwidth}
+\centering\img{width=\linewidth}{\RP verif_1_mois.png}
+\column{0.47\textwidth}
+\begin{block}{Tétouan, septembre à décembre}
+\small 4 mois \textbf{jamais utilisés} pour apprendre ni pour choisir.\\
+Règle fixée avant : mieux dans 2 zones sur 3.
+\end{block}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Zone & Modèle & Copie & Marge 90 \% \\
+\midrule
+1 & \textbf{2,7 \%} & 3,8 \% & 93 \% \\
+2 & \textbf{3,3 \%} & 6,0 \% & 91 \% \\
+3 & \textbf{5,2 \%} & 5,5 \% & 88 \% \\
+\bottomrule
+\end{tabular}\\[4pt]
+\textcolor{vert}{\textbf{Réussi : 3 zones sur 3.}}
+\end{columns}
+\end{frame}
+
+% ================================================================ 13. tests 2 et 3
+\begin{frame}{Tests 2 et 3 : le pic, et d'autres villes}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\centering\img{height=0.42\textheight}{\RP verif_2_pic.png}\\
+\small\textbf{Test 2 -- le pic de chaque jour} (121 jours)\\
+niveau : 2,3 / 2,9 / 3,7 \% contre 2,7 / 4,5 / 3,9 \%\\
+heure à 1 h près : 90 / 86 / 74 \% des jours\\
+\textcolor{vert}{\textbf{Réussi : 3 zones sur 3.}}
+\column{0.48\textwidth}
+\centering\img{height=0.42\textheight}{\RP verif_3_villes.png}\\
+\small\textbf{Test 3 -- 15 zones de 3 villes} (2022 -- 2024)\\
+Laâyoune, Boujdour : 8 zones sur 8\\
+Foum El Oued (jamais vue) : 3 sur 7\\
+\textcolor{vert}{\textbf{Réussi : 11 zones sur 15}} (il en fallait 8).
+\end{columns}
+\end{frame}
+
+% ================================================================ 14. hasard
+\begin{frame}{Et si c'était de la chance ?}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{block}{Comparaison jour par jour}
+\begin{itemize}\small
+\item \textbf{Jours gagnés} par le modèle
+\item \textbf{Test du signe} : probabilité d'en gagner autant si les deux méthodes étaient égales
+\item \textbf{Intervalle à 95 \%} du gain : semaines entières tirées 2\,000 fois au hasard (bootstrap)
+\end{itemize}
+\end{block}
+\small Si tout l'intervalle est au-dessus de 0 : \textbf{gain prouvé}.
+\column{0.47\textwidth}
+\small
+\begin{tabular}{lrr}
+\toprule
+Zone & Jours gagnés & Gain à 95 \% \\
+\midrule
+1 & 69 \% & +0,86 à +1,21 pt \\
+2 & 79 \% & +2,23 à +3,24 pt \\
+3 & 69 \% & \textcolor{orange}{$-$0,75 à +1,02 pt} \\
+\bottomrule
+\end{tabular}\\[6pt]
+\textcolor{vert}{Zones 1 et 2 : gain \textbf{prouvé}.}\\
+\textcolor{orange}{Zone 3 : gagne souvent de peu, perd parfois de beaucoup : \textbf{pas prouvé}.}
+\end{columns}
+\end{frame}
+
+% ================================================================ 15. avant apres
+\begin{frame}{Version 2 contre version 3, honnêtement}
+\small
+\centering
+\begin{tabular}{lcc}
+\toprule
+Critère & Version 2 & Version 3 \\
+\midrule
+Erreur sept. -- déc. (zones 1 / 2 / 3) & 2,7 / 3,5 / 5,4 \% & \textbf{2,7 / 3,3 / 5,2 \%} \\
+Erreur en juillet & \textbf{3,48 \%} & 3,70 \% \\
+Erreur en août & 3,98 \% & \textbf{3,87 \%} \\
+Mesures dans la marge à 90 \% (zone 3) & 77 \% & \textbf{88 \%} \\
+Foum El Oued, jamais vue (zones gagnées) & \textbf{6 sur 7} & 3 sur 7 \\
+Mesures d'hier absentes & pas de prévision & \textbf{prévision depuis avant-hier} \\
+Jours fériés et Ramadan & à cocher à la main & \textbf{connus du modèle} \\
+\bottomrule
+\end{tabular}
+\medskip
+
+\begin{alertblock}{Pas meilleure partout}
+Meilleure là où nos règles l'exigeaient (Tétouan, mois jamais vus) et plus solide. Pour une ville nouvelle : \textbf{réentraîner sur ses données}.
+\end{alertblock}
+\end{frame}
+
+% ================================================================ 16. registre
+\begin{frame}{MLflow : chaque essai suivi, chaque version gardée}
+\begin{columns}[c]
+\column{0.6\textwidth}
+\centering\img{width=\linewidth}{\IR model_registry.png}
+\column{0.37\textwidth}
+\begin{itemize}\small
+\item Chaque entraînement : paramètres, erreurs, graphiques, modèle
+\item Le registre numérote les versions
+\item L'alias \textbf{« production »} dit à l'API quel modèle servir
+\item Revenir en arrière = déplacer l'alias
+\end{itemize}
+\medskip
+\small Aujourd'hui : \textbf{version 4} en production, avec son modèle de secours (\texttt{secours\_j2}).
+\end{columns}
+\end{frame}
+
+% ================================================================ 17. derive + prefect
+\begin{frame}{Dérive et réentraînement automatique}
+\centering\img{width=\linewidth}{\RP drift_prod.png}\\[-1pt]
+{\scriptsize Evidently : en bleu l'apprentissage, en orange l'été. Les 5 variables ont changé (seuil 0,1).}
+\medskip
+\begin{columns}[c]
+\column{0.46\textwidth}
+\img{width=\linewidth}{\IR prefect_derive.png}
+\column{0.5\textwidth}
+\small \textbf{Prefect}, sans intervention :\\
+dérive détectée $\to$ fenêtre élargie $\to$ challenger entraîné $\to$ \textbf{comparé au champion sur la même période} $\to$ promu seulement s'il est meilleur $\to$ équipe prévenue.
+\end{columns}
+\end{frame}
+
+% ================================================================ 18. SHAP
+\begin{frame}{Expliquer une prévision (SHAP)}
+\begin{columns}[c]
+\column{0.55\textwidth}
+\centering\img{width=\linewidth}{\RP shap_pic.png}\\
+{\scriptsize Le pic du 24 juillet, zone 1, 20 h 10.}
+\column{0.42\textwidth}
+\small
+\begin{tabular}{lr}
+\toprule
+Point de départ : hier & 47\,700 kW \\
++ jours précédents & +839 \\
++ jour de la semaine & +302 \\
++ heure & +81 \\
++ calendrier marocain & +66 \\
++ tendance, zone & $-$38 \\
+\midrule
+\textbf{Prévision} & \textbf{48\,962 kW} \\
+Mesuré & 51\,540 kW \\
+\bottomrule
+\end{tabular}\\[5pt]
+Sur 200 mesures : les jours précédents comptent pour \textbf{53 \%}.
+\end{columns}
+\end{frame}
+
+% ================================================================ 19. API
+\begin{frame}{Servir le modèle : une API sécurisée}
+\begin{columns}[c]
+\column{0.52\textwidth}
+\centering\img{width=\linewidth}{\IR api_docs.png}
+\column{0.45\textwidth}
+\begin{block}{FastAPI, 8 pratiques de sécurité (TP 10)}
+\small HTTPS, clé d'API, secrets hors du code, validation des entrées, limite de débit, erreurs discrètes, conteneur non root, journal sans données personnelles.
+\end{block}
+\small
+Sans clé : \textbf{401}. Plus de 60 requêtes/min : \textbf{429}.\\
+\textbf{22 tests automatiques} réussis, dont « mesures d'hier absentes » et « jour férié ».
+\end{columns}
+\end{frame}
+
+% ================================================================ 20. docker k8s
+\begin{frame}{Docker et Kubernetes}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{block}{Docker : \texttt{tetouan-power:3.0}}
+\begin{itemize}\small
+\item Python, bibliothèques aux versions exactes, code, modèles
+\item \textbf{Même prévision au kW près} que sous Windows
+\item Aucune clé dans l'image, utilisateur sans privilèges
+\end{itemize}
+\end{block}
+\column{0.48\textwidth}
+\begin{block}{Kubernetes (kind)}
+\begin{itemize}\small
+\item 2 répliques derrière une seule adresse
+\item Requêtes partagées : 49 / 52
+\item Un conteneur supprimé est \textbf{recréé seul en 12 s}
+\item La clé de l'API dans un Secret
+\end{itemize}
+\end{block}
+\end{columns}
+\medskip
+\centering\small Pourquoi ? « Ça marche sur ma machine » ne suffit pas, et un seul conteneur qui tombe arrête tout.
+\end{frame}
+
+% ================================================================ 21. site
+\begin{frame}{Le site web (Django)}
+\begin{columns}[c]
+\column{0.5\textwidth}
+\centering\img{width=\linewidth}{\IR web_simulateur.png}\\
+{\scriptsize Simulateur : 24 août, « jour férié » : $-$4\,114 kW.}
+\column{0.47\textwidth}
+\begin{itemize}\small
+\item \textbf{Aujourd'hui} : pic prévu, marge, mesure, correction en direct
+\item \textbf{Simulateur} : « et si hier avait été différent ? », jour férié
+\item \textbf{Historique} : prévisions enregistrées, export CSV
+\item \textbf{Modèle} : erreur contre la copie, dérive, influences
+\item \textbf{Données} : un client importe ses mesures
+\item Administration Django standard, connexion obligatoire
+\end{itemize}
+\small 10 tests du site réussis.
+\end{columns}
+\end{frame}
+
+% ================================================================ 22. mobile
+\begin{frame}{L'application mobile (React Native, Expo)}
+\begin{columns}[c]
+\column{0.24\textwidth}
+\centering\img{height=0.72\textheight}{\IR mobile_aujourdhui.png}
+\column{0.24\textwidth}
+\centering\img{height=0.72\textheight}{\IR mobile_prevoir.png}
+\column{0.46\textwidth}
+\begin{itemize}\small
+\item Pour l'opérateur en déplacement
+\item \textbf{Aujourd'hui} : le pic, la courbe, les prochaines heures
+\item \textbf{Simuler} : +15 \% sur la veille $\to$ +12\,992 kW sur le pic
+\item Même API que le site : un seul modèle, une seule vérité
+\item Si les mesures d'hier manquent, l'écran le dit
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% ================================================================ 23. demo
+\begin{frame}{Démonstration en direct}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{enumerate}\small
+\item Site : la page « Aujourd'hui »
+\item Simulateur : jour férié, puis +15 \%
+\item Page « Modèle » : la zone 3, honnêtement
+\item Application mobile
+\item MLflow : version 4 en production
+\item Prefect : le flux de dérive lancé au début
+\end{enumerate}
+\column{0.45\textwidth}
+\begin{block}{Ce qu'il faut regarder}
+\small La courbe noire (mesure) reste dans la zone claire (marge) presque toute la journée.
+\end{block}
+\end{columns}
+\end{frame}
+
+% ================================================================ 24. limites
+\begin{frame}{Les limites, et comment les dépasser}
+\small
+\centering
+\begin{tabular}{P{0.3\textwidth}P{0.3\textwidth}P{0.3\textwidth}}
+\toprule
+Limite & Pourquoi & Comment l'améliorer \\
+\midrule
+Zone 3 : à peine mieux que la copie & consommation très variable & plusieurs années de données \\
+Précision 2026 inconnue & pas de données publiques après 2017 & données du distributeur \\
+Ville jamais vue & 3 zones sur 7 à Foum El Oued & réentraîner sur ses mesures \\
+Pics exceptionnels sous-estimés & rien ne les annonce la veille & correction en direct \\
+Un seul jour à l'avance affiché & J+2 à J+6 validés, pas affichés & un écran « Semaine » \\
+Calendrier à tenir à jour & fêtes lunaires & 10 minutes par an \\
+\bottomrule
+\end{tabular}
+\end{frame}
+
+% ================================================================ 25. conclusion
+\begin{frame}{Conclusion}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{block}{Ce que nous avons construit}
+\begin{itemize}\small
+\item Une chaîne MLOps complète : données, essais, registre, orchestration, dérive, explications, API, conteneurs, cluster
+\item Un modèle qui bat la méthode simple, \textbf{prouvé} sur des mois jamais vus
+\item Un produit utilisable : site, mobile, import des données d'un client
+\end{itemize}
+\end{block}
+\column{0.47\textwidth}
+\begin{block}{Ce que nous avons appris}
+\begin{itemize}\small
+\item Toujours comparer à une méthode simple
+\item Fixer les règles \textbf{avant} de tester
+\item Dire aussi où le modèle est moins bon
+\end{itemize}
+\end{block}
+\begin{alertblock}{Prochaine version}
+\small Prévision sur la semaine, données récentes d'un distributeur.
+\end{alertblock}
+\end{columns}
+\end{frame}
+
+{\setbeamercolor{background canvas}{bg=nuit}
+\begin{frame}[plain]
+\centering\vspace{2.4cm}
+{\color{white}\fontsize{30}{34}\selectfont\bfseries Merci}\par\medskip
+{\color{white!80!nuit}\Large Questions ?}
+\end{frame}}
+
+\end{document}

@@ -1,0 +1,869 @@
+% Guide detaille de la presentation Tetouan Power. Compiler trois fois : pdflatex guide_presentation.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.1cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[colorlinks=true,linkcolor=nuit,urlcolor=nuit]{hyperref}
+
+\definecolor{nuit}{HTML}{0D3B30}
+\definecolor{vert}{HTML}{0E7A55}
+\definecolor{orange}{HTML}{B45309}
+\definecolor{gris}{HTML}{5B6670}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\setlist{itemsep=2pt,topsep=3pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\newcommand{\fich}[1]{\texttt{\detokenize{#1}}}
+\newtcolorbox{dire}{colback=vert!6,colframe=vert,boxrule=0.6pt,left=5pt,right=5pt,top=3pt,bottom=3pt,
+  title={À dire},fonttitle=\small\bfseries,breakable}
+\newtcolorbox{lire}{colback=blue!4,colframe=blue!50!black,boxrule=0.6pt,left=5pt,right=5pt,top=3pt,bottom=3pt,
+  title={Comment lire l'image},fonttitle=\small\bfseries,breakable}
+\newtcolorbox{pourquoi}{colback=orange!6,colframe=orange,boxrule=0.6pt,left=5pt,right=5pt,top=3pt,bottom=3pt,
+  title={Pourquoi ?},fonttitle=\small\bfseries,breakable}
+\newtcolorbox{attention}{colback=red!4,colframe=red!60!black,boxrule=0.6pt,left=5pt,right=5pt,top=3pt,bottom=3pt,
+  title={Attention},fonttitle=\small\bfseries,breakable}
+\newcommand{\diapo}[2]{\subsection*{Diapositive #1 -- #2}\addcontentsline{toc}{subsection}{Diapositive #1 -- #2}}
+
+\begin{document}
+
+% ====================================================================== couverture
+\begin{titlepage}
+\centering
+\vspace*{3cm}
+{\color{orange}\Huge $\ast$}\par\medskip
+{\fontsize{30}{36}\selectfont\bfseries\color{nuit} Tétouan Power}\par\medskip
+{\Large Guide détaillé de la présentation}\par\vspace{0.8cm}
+{\large Comment fonctionne le modèle, comment il est entraîné et vérifié,\\
+le rôle de chaque fichier et de chaque serveur,\\
+et ce qu'il faut dire sur chaque diapositive}\par\vfill
+{\color{gris} Projet de fin de module MLOps -- décembre 2026}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ====================================================================== 1
+\section{Le message en 30 secondes}
+
+Si le jury ne retient qu'une chose, ce doit être celle-ci :
+
+\begin{dire}
+Nous prévoyons, la veille, \textbf{à quelle heure et à quel niveau} la consommation électrique de Tétouan
+atteindra son pic. Notre premier modèle perdait contre la méthode la plus simple, copier la consommation
+d'hier. Nous l'avons donc refait deux fois, chaque fois pour une raison mesurée. Le modèle actuel bat cette
+méthode, et nous l'avons \textbf{prouvé} avec trois tests dont les règles étaient fixées à l'avance, sur des
+mois qu'il n'avait jamais vus. Autour de lui, une chaîne MLOps complète : données versionnées, essais suivis,
+registre, réentraînement automatique sur dérive, explications, API sécurisée, Docker, Kubernetes, site web et
+application mobile. Et nous disons aussi où il est moins bon.
+\end{dire}
+
+Trois idées reviennent pendant toute la présentation. Répétez-les :
+\begin{enumerate}
+\item \textbf{Toujours comparer à une méthode simple} (copier la veille). Un modèle compliqué qui ne la bat pas ne sert à rien.
+\item \textbf{Fixer les règles avant de tester.} Sinon on peut toujours trouver un chiffre qui arrange.
+\item \textbf{Dire les limites.} Un jury fait plus confiance à un projet qui montre ses faiblesses.
+\end{enumerate}
+
+\paragraph{Durée conseillée.} 15 minutes de diapositives, 5 minutes de démonstration, puis les questions.
+Comptez environ 35 secondes par diapositive ; passez vite sur les diapositives 5, 19 et 20, prenez votre temps
+sur les diapositives 7, 8, 10, 12 et 14 : ce sont elles qui prouvent que le travail est sérieux.
+
+% ====================================================================== 2
+\section{Le schéma du projet}\label{sec:schema}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  b/.style={draw=#1,fill=#1!10,rounded corners=3pt,align=center,font=\footnotesize,minimum width=2.5cm,minimum height=1.05cm},
+  f/.style={-{Stealth[length=2.3mm]},thick,gray!70!black}]
+\node[b=gray] (csv) {Données brutes\\\fich{data/raw}};
+\node[b=blue,right=0.6cm of csv] (dvc) {DVC\\préparer, valider};
+\node[b=teal,right=0.6cm of dvc] (ml) {MLflow\\entraîner, comparer};
+\node[b=teal,right=0.6cm of ml] (reg) {Registre MLflow\\alias production};
+\node[b=orange,below=1.1cm of reg] (exp) {Export\\\fich{models/}};
+\node[b=orange,left=0.6cm of exp] (api) {API FastAPI\\Docker, Kubernetes};
+\node[b=green!50!black,left=0.6cm of api] (app) {Site Django\\Mobile Expo};
+\node[b=red,left=0.6cm of app] (ev) {Evidently\\dérive};
+\node[b=violet,above=1.1cm of dvc] (pf) {Prefect\\réentraînement};
+\node[b=gray,left=0.6cm of pf] (nr) {Node-RED\\boutons};
+\node[b=violet,above=1.1cm of reg] (shap) {SHAP\\explications};
+\draw[f] (csv)--(dvc); \draw[f] (dvc)--(ml); \draw[f] (ml)--(reg); \draw[f] (reg)--(exp);
+\draw[f] (exp)--(api); \draw[f] (api)--(app);
+\draw[f,dashed] (app)--node[above,font=\scriptsize]{mesures}(ev);
+\draw[f] (ev.west) -- ++(-0.4,0) |- node[pos=0.2,left,font=\scriptsize,align=right]{dérive\\détectée} (pf.west);
+\draw[f] (pf)--(dvc); \draw[f] (pf.east)--(ml.north west); \draw[f] (nr)--(pf);
+\draw[f] (reg)--(shap);
+\end{tikzpicture}
+\caption{La chaîne complète. Les flèches pleines sont le chemin normal ; les flèches en pointillé sont la surveillance.}
+\end{figure}
+
+\textbf{Comment lire le schéma, de gauche à droite :}
+\begin{enumerate}
+\item Les \textbf{données brutes} (mesures toutes les 10 minutes) entrent dans le pipeline \textbf{DVC}, qui les prépare et les vérifie (69 contrôles). Si un contrôle échoue, tout s'arrête.
+\item \textbf{MLflow} enregistre chaque entraînement : la méthode simple, le modèle retenu, FLAML et le modèle de secours. On compare leurs erreurs.
+\item Le meilleur modèle entre dans le \textbf{registre} avec l'étiquette « production ».
+\item Il est \textbf{exporté} dans le dossier \fich{models/}, puis servi par l'\textbf{API}, elle-même dans un conteneur \textbf{Docker} déployé sur \textbf{Kubernetes}.
+\item Le \textbf{site} et l'\textbf{application mobile} interrogent l'API.
+\item \textbf{Evidently} compare les mesures récentes à celles de l'apprentissage. S'il y a dérive, \textbf{Prefect} rejoue toute la chaîne : nouvelles données, nouvel entraînement, comparaison, promotion seulement si le nouveau modèle est meilleur.
+\item \textbf{Node-RED} donne des boutons à une personne qui n'utilise pas de terminal. \textbf{SHAP} explique les prévisions du modèle en production.
+\end{enumerate}
+
+% ====================================================================== 3
+\section{Comment fonctionne le modèle}\label{sec:modele}
+
+\subsection{La question posée au modèle}
+Le modèle ne prévoit pas directement la consommation. Il prévoit \textbf{de combien la journée va s'écarter
+de la veille}, à la même heure, en proportion de la consommation habituelle :
+\[
+\text{prévision (kW)} = \text{consommation d'hier à la même heure} + \text{écart prévu} \times \text{consommation habituelle}
+\]
+La \textbf{consommation habituelle} est la moyenne des 7 derniers jours. Exemple : hier à 20 h 10, la zone 1
+consommait 47\,700 kW ; la consommation habituelle est d'environ 40\,000 kW ; si le modèle prévoit un écart de
++0,03, la prévision vaut $47\,700 + 0{,}03 \times 40\,000 = 48\,900$ kW.
+
+\begin{pourquoi}
+\begin{itemize}
+\item \textbf{Partir d'hier} : hier contient déjà la saison, le temps qu'il fait, la croissance de la ville. Le modèle n'a plus qu'à corriger.
+\item \textbf{En proportion} : un écart de 3 \% a le même sens dans une petite zone et dans une grande, en hiver et en été, à Tétouan et à Laâyoune. C'est ce qui permet d'apprendre sur plusieurs villes et de servir un client dont le réseau est plus petit.
+\end{itemize}
+\end{pourquoi}
+
+\subsection{Les 15 variables (ce que le modèle regarde)}
+Toutes sont connues à minuit, avant la journée à prévoir (fichier \fich{src/variables.py}).
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}L{3.2cm} L{3.4cm} Y@{}}
+\toprule
+Famille & Variables & Sens \\
+\midrule
+Zone & \fich{zone} & zone 1, 2 ou 3 (les zones n'ont pas les mêmes habitudes) \\
+Heure & \fich{hour}, \fich{hour_sin}, \fich{hour_cos} & l'heure ; sinus et cosinus disent que 23 h et 0 h sont voisines \\
+Jour & \fich{dayofweek}, \fich{is_weekend} & lundi n'est pas samedi \\
+Jours précédents & \fich{r_2j}, \fich{r_7j}, \fich{r_moy7} & écart entre hier et avant-hier, hier et il y a 7 jours, hier et la moyenne de la semaine \\
+Tendance & \fich{d_niveau}, \fich{d_minuit} & la consommation monte-t-elle d'un jour à l'autre ? et à minuit ? \\
+Calendrier marocain & \fich{ferie}, \fich{veille_ferie}, \fich{ramadan}, \fich{veille_ramadan} & ajoutées en version 3 (\fich{src/calendrier.py}) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{L'algorithme : les arbres extrêmement aléatoires}
+\begin{itemize}
+\item Un \textbf{arbre de décision} pose des questions successives (« est-ce le week-end ? », « la consommation a-t-elle monté hier ? ») et donne à chaque feuille une valeur moyenne.
+\item Une \textbf{forêt} fait la moyenne de nombreux arbres, chacun un peu différent : les erreurs de chacun se compensent.
+\item Les arbres sont \textbf{extrêmement aléatoires} : à chaque question, le seuil est tiré au hasard au lieu d'être optimisé. Chaque arbre est moins bon seul, mais leur moyenne est plus stable et résiste mieux au bruit des mesures.
+\item Réglages (\fich{params.yaml}) : \textbf{200 arbres} ; au moins \textbf{30 mesures par feuille} (évite d'apprendre par cœur) ; \textbf{60 \% des variables} tirées à chaque question ; graine 42 (même résultat à chaque entraînement).
+\end{itemize}
+
+\subsection{Ce que produit le modèle}
+\begin{itemize}
+\item Une prévision \textbf{toutes les 10 minutes} (144 par jour) pour chacune des 3 zones. La ville est la \textbf{somme} des trois zones.
+\item \textbf{La marge} : pour chaque heure et chaque zone, on mesure les erreurs passées (juillet et août) et on garde le niveau qui contient 90 \% d'entre elles. C'est la zone claire autour de la courbe.
+\item \textbf{La correction en direct} : pendant la journée, l'erreur de la dernière heure est ajoutée aux heures suivantes, de moins en moins (97 \% de l'erreur reste 10 minutes plus tard). À 14 h, l'erreur sur l'heure suivante passe de 4,5 \% à 1,8 \%.
+\item \textbf{Le modèle de secours} : si les mesures d'hier ne sont pas arrivées, un second modèle, appris à partir d'avant-hier, prend le relais. L'écran le signale.
+\end{itemize}
+
+% ====================================================================== 4
+\section{Comment le modèle est entraîné}
+
+\subsection{Le découpage dans le temps}
+\begin{center}\small
+\begin{tabular}{lll}
+\toprule
+Période & Rôle & Pourquoi \\
+\midrule
+janvier -- juin 2017 (+ Laâyoune, Boujdour) & apprentissage & le modèle apprend \\
+juillet 2017 & test & mesurer l'erreur, choisir le meilleur modèle \\
+août 2017 & production simulée & l'été change les habitudes : dérive \\
+septembre -- décembre 2017 & contrôle final & jamais utilisés pour apprendre ni choisir \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{pourquoi}
+On découpe \textbf{dans l'ordre du temps}, jamais au hasard. Au hasard, le modèle verrait des minutes du 15 juillet
+pendant l'apprentissage et serait testé sur d'autres minutes du même jour : il paraîtrait excellent sans l'être.
+En réalité, on prévoit toujours l'avenir à partir du passé.
+\end{pourquoi}
+
+\subsection{Les étapes, dans l'ordre}
+\begin{enumerate}
+\item \fich{dvc repro} : \fich{src/prepare.py} calcule les variables et découpe les périodes ; \fich{src/validate.py} fait 69 contrôles. Les fichiers \fich{data/prepared/train.csv}, \fich{test.csv}, \fich{prod.csv} sont produits.
+\item \fich{python src/baseline.py} : la méthode simple (copier la veille) est enregistrée dans MLflow. C'est le niveau à battre.
+\item \fich{python src/train.py} : trois entraînements, chacun enregistré dans MLflow avec ses paramètres, ses erreurs et ses graphiques :
+  \begin{itemize}
+  \item les arbres extrêmement aléatoires (le modèle retenu) ;
+  \item FLAML, un AutoML qui essaie 30 configurations (XGBoost, LightGBM\ldots) ;
+  \item le modèle de secours \fich{secours_j2} (à partir d'avant-hier).
+  \end{itemize}
+\item \fich{python src/register.py} : le modèle avec la plus petite erreur de test entre dans le registre MLflow et reçoit l'alias « production ».
+\item \fich{python src/export_model.py} : le modèle en production est copié dans \fich{models/model.pkl}, avec \fich{models/secours.pkl}, les marges et la version dans \fich{models/model_info.json}.
+\item \fich{python src/verifier_modele.py} : les trois tests du modèle (section~\ref{sec:preuve}).
+\item \fich{python src/explain.py} : les explications SHAP.
+\end{enumerate}
+
+Le flux Prefect \fich{flows/retrain.py} enchaîne les étapes 1 à 5 tout seul, avec une \textbf{règle de qualité} :
+un modèle dont l'erreur de test dépasse 5 \% est refusé.
+
+\subsection{Comment le modèle de la version 3 a été choisi}
+\begin{enumerate}
+\item \fich{src/comparer.py} a comparé 15 méthodes. Chacune a prévu avril, mai et juin en apprenant sur les mois précédents. La meilleure (arbres extrêmement aléatoires, 3,6 \%) a été retenue.
+\item \fich{src/essai_ameliorations.py} a essayé six améliorations avec des règles écrites dans Git avant de lancer l'essai. Deux ont été gardées (calendrier, autres villes), plus le modèle de secours.
+\item Le nouveau modèle a été entraîné par la chaîne normale, enregistré en \textbf{version 4} dans MLflow, puis vérifié par les trois tests.
+\end{enumerate}
+
+% ====================================================================== 4 bis
+\newpage
+\section{Tout le projet, étape par étape}
+Chaque étape répond à trois questions : pourquoi on la fait, ce qu'elle fait, ce qu'elle a donné.
+\begin{center}\footnotesize
+\begin{tabularx}{\textwidth}{@{}L{2.9cm} L{4.1cm} L{4.2cm} Y@{}}
+\toprule
+Étape & Pourquoi & Ce qu'elle fait & Résultat \\
+\midrule
+1. Git, DVC, environnement & reproduire le projet partout & versionner code, données, bibliothèques & données dans \fich{C:\dvcstore} \\
+2. Préparer & le brut n'a pas les variables utiles & variables, découpage dans le temps & \fich{train}, \fich{test}, \fich{prod} \\
+3. Valider & données fausses = prévisions fausses & 69 contrôles, arrêt en cas d'échec & 0 échec ; 11 journées absurdes retirées \\
+4. \fich{dvc repro} & éviter les oublis & rejoue ce qui a changé & une seule commande \\
+5. Référence & savoir si le modèle sert à quelque chose & copier la veille & 4,6 \% en juillet \\
+6. Entraîner, comparer & trouver le meilleur, garder la trace & modèle retenu, FLAML, secours dans MLflow & 3,7 \% en juillet \\
+7. Registre & savoir quel modèle servir & alias « production » & version 4 \\
+8. Prefect & réentraîner sans oubli & flux du lundi, règle de qualité & flux vert \\
+9. Evidently & alerte avant de connaître l'erreur & compare récent et apprentissage & dérive : 5 variables sur 5 \\
+10. Réentraînement sur dérive & apprendre les données récentes & champion contre challenger & promotion seulement si meilleur \\
+11. Node-RED & agir sans terminal & 3 boutons & réentraîner, état de la dérive, surveillance \\
+12. SHAP & comprendre et vérifier le modèle & contributions de chaque variable & jours précédents : 53 \% \\
+13. API & servir les applications & FastAPI, 5 routes & prévision d'une journée \\
+14. Sécurité & éviter abus et fuites & 8 pratiques du TP 10 & 401, 429, aucun secret \\
+15. Docker & même résultat partout & image complète, non root & \fich{tetouan-power:3.0} \\
+16. Kubernetes & ne pas tomber & 2 répliques, sondes, Secret & pod recréé en 12 s \\
+17. Site et mobile & un produit pour l'opérateur & Django, Expo & 10 tests du site \\
+18. Trois tests & prouver la qualité & règles fixées avant & 3 sur 3 réussis \\
+19. Six améliorations & corriger les points faibles & règles fixées avant & version 3 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ====================================================================== 5
+\section{Pourquoi ce modèle, et pas un autre}
+\begin{center}\small
+\begin{tabular}{lrr}
+\toprule
+Méthode & Avril -- juin (choix) & Sept. -- déc. (contrôle) \\
+\midrule
+Ancien modèle (heure et météo) & 8,9 \% & 23,9 \% \\
+Copier la veille & 5,2 \% & 5,1 \% \\
+Modèle linéaire & 4,1 \% & 4,4 \% \\
+Forêt aléatoire & 3,8 \% & 4,0 \% \\
+LightGBM & 3,7 \% & 3,9 \% \\
+\textbf{Arbres extrêmement aléatoires (retenu)} & \textbf{3,6 \%} & \textbf{3,9 \%} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item \textbf{Premier sur la période de choix}, et égal au meilleur sur le contrôle.
+\item \textbf{Rapide} : quelques secondes d'apprentissage, pas de carte graphique.
+\item \textbf{Robuste} au bruit des compteurs, grâce aux seuils tirés au hasard.
+\item \textbf{Explicable} avec SHAP : on peut montrer pourquoi il prévoit un pic.
+\end{itemize}
+\textbf{Pourquoi pas LightGBM ?} 3,7 \% contre 3,6 \% : l'écart est trop petit pour dire que l'un est meilleur ; nous gardons celui qui était premier. \textbf{Pourquoi pas un réseau de neurones ?} Tétouan n'a qu'une année de mesures ; un réseau de neurones a besoin de beaucoup plus d'exemples. \textbf{Pourquoi pas la météo ?} Testée deux fois, même parfaite (mesurée le jour même) : aucun gain, car la consommation d'hier contient déjà l'effet du temps qu'il fait.
+
+% ====================================================================== 6
+\section{Comment confirmer que le modèle est bon}\label{sec:preuve}
+
+\subsection{Quatre principes}
+\begin{enumerate}
+\item \textbf{Un point de comparaison} : la copie de la veille. Une erreur de 3 \% ne veut rien dire seule ; « 3 \% contre 6 \% pour la méthode simple » veut dire quelque chose.
+\item \textbf{Des données jamais vues} : septembre à décembre 2017 n'ont servi ni à apprendre ni à choisir.
+\item \textbf{Des règles fixées avant} : écrites dans le code (\fich{src/verifier_modele.py}) et dans Git avant de lancer les tests.
+\item \textbf{Vérifier que ce n'est pas de la chance} : comparaison jour par jour.
+\end{enumerate}
+
+\subsection{Les trois tests}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}L{3.3cm} L{4.2cm} Y@{}}
+\toprule
+Test & Règle fixée avant & Résultat \\
+\midrule
+1 -- Tétouan, sept. à déc. & mieux que la copie dans 2 zones sur 3 & \textbf{réussi}, 3 sur 3 : 2,7 / 3,3 / 5,2 \% contre 3,8 / 6,0 / 5,5 \% \\
+2 -- Le pic de chaque jour & niveau du pic plus juste dans 2 zones sur 3 & \textbf{réussi}, 3 sur 3 : 2,3 / 2,9 / 3,7 \% contre 2,7 / 4,5 / 3,9 \% ; heure à 1 h près 90 / 86 / 74 \% des jours \\
+3 -- Trois autres villes & mieux dans 8 zones sur 15 & \textbf{réussi}, 11 sur 15 : les 8 zones de Laâyoune et Boujdour, 3 sur 7 à Foum El Oued \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Est-ce de la chance ? Les trois chiffres}
+Pour chaque zone, le script compare les deux méthodes \textbf{jour par jour} :
+\begin{itemize}
+\item \textbf{Jours gagnés} : en zone 1, le modèle a une erreur plus petite que la copie 69 \% des jours.
+\item \textbf{Test du signe} : si les deux méthodes étaient aussi bonnes, chacune gagnerait un jour sur deux, comme à pile ou face. Gagner 69 \% des 121 jours par hasard a moins d'une chance sur mille.
+\item \textbf{Intervalle à 95 \%} : on tire au hasard 2\,000 fois des semaines entières (bootstrap) et on recalcule le gain. On prend des semaines entières, car deux jours qui se suivent se ressemblent. Si tout l'intervalle est au-dessus de 0, le gain est prouvé.
+\end{itemize}
+\begin{center}\small
+\begin{tabular}{lrl}
+\toprule
+Zone & Jours gagnés & Gain à 95 \% (points d'erreur) \\
+\midrule
+1 & 69 \% & +0,86 à +1,21 : \textbf{prouvé} \\
+2 & 79 \% & +2,23 à +3,24 : \textbf{prouvé} \\
+3 & 69 \% & $-$0,75 à +1,02 : \textbf{pas prouvé} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{dire}
+En zone 3, le modèle gagne 69 \% des jours, mais de peu ; quand il perd, il perd de beaucoup. En moyenne, on ne
+peut pas dire qu'il est meilleur que la copie. Nous l'écrivons dans le rapport et la page « Modèle » du site l'affiche.
+\end{dire}
+
+\subsection{La marge est-elle honnête ?}
+La marge doit contenir 90 \% des mesures. De septembre à décembre, elle en contient 93 \%, 91 \% et 88 \% selon la
+zone : elle tient sa promesse, un peu juste en zone 3 (77 \% avant la version 3).
+
+% ====================================================================== 7
+\section{Le rôle de chaque fichier}
+
+\subsection{Données et pipeline}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}L{4.6cm} Y@{}}
+\toprule
+Fichier & Rôle, et ce qu'on y trouve \\
+\midrule
+\fich{data/raw/tetouan_power.csv} & mesures brutes de Tétouan 2017 (suivies par DVC, pas par Git) \\
+\fich{data/autres_villes/} & Laâyoune, Boujdour, Foum El Oued (jeu UCI 1158) \\
+\fich{data/prepared/} & \fich{train.csv}, \fich{test.csv}, \fich{prod.csv}, \fich{secours_*.csv} : sorties de la préparation \\
+\fich{params.yaml} & tous les réglages : dates de découpage, réglages du modèle, seuils de dérive, règle de qualité \\
+\fich{dvc.yaml}, \fich{dvc.lock} & les étapes du pipeline et l'empreinte exacte des données utilisées \\
+\fich{.dvc/config} & où DVC sauvegarde les données (\fich{C:\dvcstore}) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Le code du modèle (\fich{src/})}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}L{4.6cm} Y@{}}
+\toprule
+Fichier & Rôle \\
+\midrule
+\fich{variables.py} & calcule les 15 variables ; le \textbf{même code} sert à l'entraînement et à l'API \\
+\fich{calendrier.py} & jours fériés et Ramadan de 2017 et de 2022 à 2027 \\
+\fich{prepare.py} & lit les données, calcule les variables, découpe les périodes \\
+\fich{validate.py} & 69 contrôles ; écrit \fich{reports/validation.json} \\
+\fich{commun.py} & fonctions partagées : connexion MLflow, calcul des erreurs, graphiques \\
+\fich{baseline.py} & la méthode simple (copier la veille), enregistrée dans MLflow \\
+\fich{train.py} & entraîne le modèle retenu, FLAML et le modèle de secours \\
+\fich{register.py} & choisit le meilleur et lui donne l'alias « production » \\
+\fich{export_model.py} & copie le modèle en production dans \fich{models/} avec ses marges \\
+\fich{comparer.py} & la comparaison des 15 méthodes (version 2) \\
+\fich{essai_ameliorations.py} & l'essai des six améliorations (version 3) \\
+\fich{verifier_modele.py} & les trois tests du modèle, avec les images \fich{reports/verif_*.png} \\
+\fich{explain.py} & les explications SHAP : \fich{reports/shap.json} et \fich{reports/shap_*.png} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Orchestration, surveillance, service}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}L{4.6cm} Y@{}}
+\toprule
+Fichier & Rôle \\
+\midrule
+\fich{flows/retrain.py} & flux Prefect : données, entraînement, règle de qualité, promotion, notification ; chaque lundi à 6 h \\
+\fich{flows/drift_retrain.py} & flux Prefect sur dérive : surveiller, avancer la fenêtre d'un mois, entraîner un challenger, le comparer au champion, promouvoir s'il est meilleur, surveiller à nouveau \\
+\fich{monitoring/drift.py} & rapport Evidently : \fich{monitoring/drift_*.html} (interactif) et \fich{reports/drift_*.png} \\
+\fich{nodered/flows_tetouan.json} & les 3 commandes Node-RED : réentraîner, état de la dérive, surveillance de l'API \\
+\fich{api/main.py} & l'API : routes, clé, limite de débit, journal \\
+\fich{api/prevision.py} & calcule une journée : modèle ou secours, ville, correction en direct, marge \\
+\fich{api/mesures.py} & la base SQLite des mesures reçues (\fich{donnees/mesures.db}) \\
+\fich{models/} & \fich{model.pkl}, \fich{secours.pkl}, \fich{model_info.json}, \fich{mesures_demo.csv} : ce que charge l'API \\
+\fich{tests/test_api.py} & 22 tests automatiques de l'API \\
+\fich{tests/charge.py} & mesure de charge (400 requêtes, 20 clients) \\
+\fich{Dockerfile}, \fich{.dockerignore} & construction de l'image \fich{tetouan-power:3.0} \\
+\fich{k8s/deployment.yaml}, \fich{service.yaml} & 2 répliques, sondes, Secret pour la clé, adresse unique \\
+\fich{.env} & la clé de l'API ; \textbf{jamais dans Git} \\
+\fich{demarrer.bat} & démarre l'API, le site et l'application mobile \\
+\fich{reinitialiser_demo.bat} & remet la démonstration à zéro après le flux de dérive \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Les applications}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}L{4.6cm} Y@{}}
+\toprule
+Fichier & Rôle \\
+\midrule
+\fich{web/config/} & réglages et adresses du site Django \\
+\fich{web/previsions/} & pages Aujourd'hui, Simulateur, Historique ; \fich{services.py} est le \textbf{seul} fichier qui appelle l'API \\
+\fich{web/supervision/} & page « Modèle » : erreurs, dérive, influences \\
+\fich{web/mesures/} & page « Données » : import des mesures d'un client \\
+\fich{mobile/src/app/} & les deux écrans : \fich{index.js} (Aujourd'hui), \fich{prevoir.js} (Simuler) \\
+\fich{mobile/src/components/} & courbe, zones, boutons, étoile du pic \\
+\fich{mobile/src/services/api.js} & les appels à l'API \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Les résultats produits (\fich{reports/})}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}L{4.6cm} Y@{}}
+\toprule
+Fichier & Ce qu'on y lit \\
+\midrule
+\fich{verification.json}, \fich{verif_*.png} & les trois tests : erreurs, jours gagnés, intervalles \\
+\fich{essai_ameliorations.json} & les six améliorations essayées \\
+\fich{metrics_*.json} & erreurs de chaque modèle sur juillet et août \\
+\fich{validation.json} & les 69 contrôles des données \\
+\fich{shap.json}, \fich{shap_*.png} & ce qui fait changer la prévision \\
+\fich{drift_*.png} & la dérive des données \\
+\fich{rapport.md}, \fich{latex/} & le rapport complet \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ====================================================================== 8
+\section{Les serveurs : comment les démarrer, à quoi ils servent, ce qu'on y voit}
+
+Dans chaque terminal, se placer dans \fich{tetouan-power} et activer l'environnement : \fich{.venv\Scripts\activate}.
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}L{2.2cm} L{1.2cm} L{5.4cm} Y@{}}
+\toprule
+Serveur & Port & Démarrage & Rôle \\
+\midrule
+API & 8010 & \fich{demarrer.bat} & calcule les prévisions ; seul à charger le modèle \\
+Site web & 8090 & \fich{demarrer.bat} & interface de l'opérateur \\
+Mobile & 8083 & \fich{demarrer.bat} & application mobile dans le navigateur, ou sur téléphone avec Expo Go \\
+MLflow & 5000 & \texttt{mlflow server -{}-host 127.0.0.1 -{}-port 5000 -{}-workers 1} & essais et registre des modèles \\
+Prefect & 4200 & \fich{prefect server start} & orchestration des flux \\
+Worker & -- & \texttt{prefect worker start -{}-pool pool-tetouan} & exécute le flux planifié du lundi \\
+Node-RED & 1880 & \fich{node-red} & boutons sans code \\
+Kubernetes & 8012 & \fich{kubectl port-forward service/tetouan-api 8012:80} & l'API dans le cluster, 2 répliques \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{L'API (\texttt{http://localhost:8010})}
+\begin{itemize}
+\item \fich{/docs} : la documentation interactive, qui permet d'essayer chaque route.
+\item \fich{/health} : « le service est-il prêt ? » ; sans clé, utilisée par les sondes de Kubernetes.
+\item \fich{/v2/modele} : la version du modèle et ses erreurs.
+\item \fich{POST /v2/journee} : les 144 points d'une journée (prévision de minuit, prévision corrigée, mesure, marge), pour une zone ou la ville, avec les hypothèses du simulateur. Le champ \fich{secours} dit si le modèle de secours a été utilisé.
+\item \fich{POST /v2/mesures} : un client envoie ses mesures.
+\item Le terminal de l'API affiche un journal par requête : identifiant, route, mode (normal ou secours), durée ; jamais de donnée personnelle ni de clé.
+\end{itemize}
+
+\subsection{Le site web (\texttt{http://localhost:8090}, compte \fich{admin})}
+\begin{itemize}
+\item \textbf{Aujourd'hui} : pic prévu, courbe, marge, mesure, correction en direct ; pic, creux et énergie ; pic de chaque zone.
+\item \textbf{Simulateur} : consommation de la veille de $-$30 \% à +30 \%, case « jour férié ».
+\item \textbf{Historique} : prévisions enregistrées (pic prévu à minuit, version du modèle, référence de la requête), export CSV.
+\item \textbf{Modèle} : erreur contre la copie de la veille, détail d'août par zone, dérive, influences SHAP.
+\item \textbf{Données} : import d'un fichier CSV de mesures.
+\item \textbf{Administration} (\fich{/admin}) : utilisateurs et prévisions enregistrées.
+\end{itemize}
+
+\subsection{L'application mobile (\texttt{http://localhost:8083})}
+Deux onglets : « Aujourd'hui » (pic, courbe, prochaines heures) et « Simuler » (veille $\pm$, jour férié).
+
+\subsection{MLflow (\texttt{http://127.0.0.1:5000})}
+\begin{itemize}
+\item \textbf{Experiments $\to$ tetouan-power} : chaque entraînement (run) avec sa date, sa durée, ses paramètres (nombre d'arbres\ldots), ses erreurs (MAE en kW, MAPE en \%, R², erreur sur le pic), ses graphiques (réel contre prévu) et le modèle lui-même.
+\item On peut cocher plusieurs runs et cliquer « Compare » pour voir leurs erreurs côte à côte.
+\item \textbf{Models $\to$ tetouan-power} : les versions enregistrées. L'alias « production » est sur la version 4. \fich{tetouan-power-zone1} est le premier modèle (version 1 du produit).
+\end{itemize}
+
+\subsection{Prefect (\texttt{http://127.0.0.1:4200})}
+\begin{itemize}
+\item \textbf{Runs} : chaque exécution d'un flux, avec la frise de ses tâches (vert = réussie) et les journaux : erreur du champion et du challenger, décision.
+\item \textbf{Deployments} : le flux planifié chaque lundi à 6 h.
+\item \textbf{Work Pools} : le point rouge signifie qu'aucun worker ne tourne ; c'est normal si on ne montre pas la planification.
+\end{itemize}
+
+\subsection{Evidently (fichiers \texttt{monitoring/drift\_*.html})}
+S'ouvrent dans le navigateur : pour chaque variable, la distribution de l'apprentissage et celle de la période surveillée, avec la distance de Wasserstein. Au-dessus de 0,1, la variable a dérivé ; si au moins la moitié des variables dérivent, le réentraînement est conseillé.
+
+% ====================================================================== 9
+\section{Les limites, et comment en parler}\label{sec:limites}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}L{3.8cm} Y L{3.6cm}@{}}
+\toprule
+Limite & Pourquoi & Solution \\
+\midrule
+Zone 3 : à peine mieux que la copie & sa consommation varie beaucoup (28\,200 kW en juillet, 11\,000 kW en décembre) & plusieurs années de données \\
+Précision 2026 inconnue & pas de données publiques de Tétouan après 2017 & données du distributeur \\
+Ville jamais vue & Foum El Oued : 3 zones sur 7 (la version 2 en gagnait 6) & réentraîner sur ses mesures \\
+Juillet moins bon qu'en version 2 & 3,70 \% contre 3,48 \% : le modèle a pris des habitudes des autres villes & réentraînement sur dérive \\
+Pics exceptionnels sous-estimés & 24 juillet : 48\,962 kW prévus, 51\,540 mesurés ; rien ne l'annonce la veille & correction en direct \\
+Un seul jour à l'avance affiché & J+2 à J+6 validés, pas encore à l'écran & écran « Semaine » \\
+Un trou au milieu de la semaine & le secours couvre seulement l'absence d'hier & import automatique \\
+Calendrier à mettre à jour & les fêtes suivent la lune & 10 minutes par an \\
+Clé de l'API dans l'application mobile & elle peut être extraite & comptes utilisateurs \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\begin{dire}
+Présentez chaque limite avec sa cause et sa solution, d'une voix calme. Ne dites jamais « le modèle marche
+partout » ni « pour tout le Maroc » : il est prouvé à Tétouan et dans les villes qu'il a apprises.
+\end{dire}
+
+% ====================================================================== 10
+\section{Diapositive par diapositive}
+
+\diapo{1}{Titre}
+\begin{dire}
+Bonjour. Notre projet s'appelle Tétouan Power : prévoir, la veille, le pic de consommation électrique d'une
+ville marocaine, avec une chaîne MLOps complète, des données jusqu'à l'application mobile.
+\end{dire}
+
+\diapo{2}{Le problème}
+\textbf{Sur la diapositive :} la question de l'opérateur et une capture de la page « Aujourd'hui ».
+\begin{lire}
+La capture est la page principale du site. Le titre donne directement la réponse : l'heure et le niveau du pic.
+La courbe verte est la prévision, la zone claire la marge d'erreur, la courbe noire la consommation mesurée.
+\end{lire}
+\begin{dire}
+Un gestionnaire de réseau doit savoir à l'avance combien la ville va consommer. S'il prévoit trop peu, il y a des
+coupures ; trop, il paie pour rien. Il a surtout besoin de savoir quand aura lieu le pic et à quel niveau. Le
+modèle prend les 7 derniers jours de mesures et prévoit la journée suivante, toutes les 10 minutes, pour chaque
+zone et pour la ville.
+\end{dire}
+
+\diapo{3}{Les données}
+\begin{dire}
+Nous utilisons un jeu public de l'Université Abdelmalek Essaadi : 52\,416 mesures de Tétouan en 2017, une toutes
+les 10 minutes, dans 3 zones. En version 3, nous avons ajouté Laâyoune et Boujdour pour apprendre, et gardé
+Foum El Oued, jamais vue, pour tester. Le découpage suit le temps : on apprend sur le premier semestre, on teste
+sur juillet, l'été sert de production, et les quatre derniers mois ne servent qu'au contrôle final.
+\end{dire}
+\begin{pourquoi}
+Si on découpait au hasard, le modèle verrait des moments de la journée qu'il doit prévoir : il paraîtrait bon
+sans l'être.
+\end{pourquoi}
+
+\diapo{4}{La chaîne MLOps}
+\begin{lire}
+Lire le schéma de gauche à droite (section~\ref{sec:schema}) : données, DVC, MLflow, registre, API ; en bas, ce qui
+surveille et ce qui affiche ; en haut, Prefect qui rejoue la chaîne quand Evidently détecte une dérive.
+\end{lire}
+\begin{dire}
+Chaque outil vient d'un TP du module. Le point important : c'est la même chaîne qui a servi aux trois versions
+du modèle. Changer de modèle, c'est changer un fichier ; tout le reste suit.
+\end{dire}
+
+\diapo{5}{Étapes 1 à 4 : les données}
+\begin{dire}
+Git garde le code, DVC les données ; une seule commande, \fich{dvc repro}, rejoue la préparation et la
+validation. La validation fait 69 contrôles et arrête tout en cas d'échec. Elle nous a d'ailleurs protégés : en
+ajoutant les autres villes, elle a refusé 53 lignes absurdes d'un compteur défaillant, jusqu'à 4 fois la
+consommation habituelle. Nous avons retiré les 11 journées concernées.
+\end{dire}
+
+\diapo{6}{Version 1}
+\begin{lire}
+Une semaine de juin, zone 1 : en bleu la consommation mesurée, en orange la prévision de la forêt aléatoire. La
+forme générale est bonne, mais les pics sont souvent manqués de plusieurs milliers de kW.
+\end{lire}
+\begin{dire}
+Notre premier modèle, celui du TP, était une forêt aléatoire qui prévoyait la zone 1 à partir de l'heure, du jour
+et de la météo. Dans MLflow, il battait une référence simple, la moyenne par heure, et l'AutoML FLAML : 9,8 \%
+d'erreur en juin. Nous pensions avoir fini.
+\end{dire}
+
+\diapo{7}{Le choc}
+\begin{dire}
+Puis nous l'avons comparé à la méthode la plus simple possible : copier la consommation d'hier. Elle faisait
+4,4 \% en juillet, notre modèle 10,7 \%. Deux à trois fois mieux que nous. C'est la leçon principale du projet :
+toujours comparer à une méthode simple. Depuis, chaque version est jugée contre la copie de la veille.
+\end{dire}
+\begin{pourquoi}
+La consommation d'hier contient déjà la saison, la météo et la croissance de la ville. Un modèle qui part de
+l'heure et de la météo doit tout réapprendre ; un modèle qui part d'hier n'a qu'à corriger.
+\end{pourquoi}
+
+\diapo{8}{Version 2}
+\begin{dire}
+Nous avons changé de question. Le modèle part d'hier et prévoit de combien la journée va s'en écarter, en
+proportion de la consommation habituelle. Il regarde les 7 derniers jours, l'heure et le jour de la semaine. Nous
+avons comparé 15 méthodes sur les mêmes données, chacune prévoyant avril, mai et juin à partir des mois d'avant.
+Les arbres extrêmement aléatoires ont gagné, avec 3,6 \% d'erreur. La météo, testée à nouveau, n'apportait plus
+rien : nous l'avons retirée.
+\end{dire}
+Détails : section~\ref{sec:modele}.
+
+\diapo{9}{Pourquoi ce modèle}
+\begin{dire}
+Ils sont les plus précis sur la période de choix, apprennent en quelques secondes sans carte graphique, résistent
+au bruit et s'expliquent avec SHAP. LightGBM était presque égal : nous gardons le premier, sans prétendre qu'il est
+nettement meilleur. Un réseau de neurones aurait besoin de plusieurs années de données ; nous n'en avons qu'une.
+\end{dire}
+
+\diapo{10}{Version 3 : six améliorations}
+\begin{dire}
+La version 2 avait quatre points faibles mesurés : la zone 3, les jours fériés, une marge trop étroite, et aucune
+prévision si les mesures d'hier manquent. Avant de toucher au modèle, nous avons écrit la règle dans Git : une
+amélioration est gardée seulement si l'erreur moyenne de Tétouan baisse et qu'aucune zone n'est prouvée pire.
+Puis nous avons essayé six améliorations. Le calendrier marocain et les données de deux autres villes sont gardés :
+ensemble, ils font passer l'erreur de 3,88 à 3,71 \%. Le modèle de secours est gardé. La météo, même parfaite,
+n'apporte rien. Le modèle dédié à la zone 3 n'a rien prouvé.
+\end{dire}
+\begin{pourquoi}
+Écrire la règle avant empêche de choisir après coup le chiffre qui arrange.
+\end{pourquoi}
+
+\diapo{11}{Trois versions}
+\begin{dire}
+Voici l'histoire en une diapositive. Version 1 : deux à trois fois moins bonne que la copie. Version 2 : elle la
+bat, mais avec quatre points faibles. Version 3 : elle en corrige trois. Chaque changement a une raison mesurée.
+\end{dire}
+
+\diapo{12}{Test 1}
+\begin{lire}
+Pour chaque zone, deux barres : en vert le modèle, en gris la copie de la veille. Plus la barre est courte, plus
+l'erreur est petite. Le vert est plus court partout, nettement en zones 1 et 2, de peu en zone 3.
+\end{lire}
+\begin{dire}
+Pour prouver que le modèle est bon, nous avons écrit trois tests, avec des règles fixées avant de les lancer.
+Le premier porte sur septembre à décembre, quatre mois que le modèle n'a jamais vus. Il fallait gagner dans 2
+zones sur 3 ; il gagne dans les 3. La dernière colonne montre que la marge affichée, prévue pour 90 \%, contient
+bien 93, 91 et 88 \% des mesures.
+\end{dire}
+
+\diapo{13}{Tests 2 et 3}
+\begin{lire}
+À gauche, la même lecture pour le niveau du pic. À droite, 15 zones de trois villes ; une étoile marque les villes
+apprises jusqu'en août 2023, testées ensuite seulement. Les barres de Foum El Oued sont longues pour les deux
+méthodes : ses compteurs sont très irréguliers.
+\end{lire}
+\begin{dire}
+Le pic est ce que l'opérateur veut connaître : le modèle le prévoit mieux dans les trois zones et trouve l'heure du
+pic à une heure près 9 jours sur 10 en zone 1. Dans les autres villes, il gagne 11 zones sur 15 : toutes celles de
+Laâyoune et Boujdour, mais seulement 3 sur 7 à Foum El Oued, qu'il n'a jamais vue. Pour un nouveau client, il faut
+donc le réentraîner sur ses données.
+\end{dire}
+
+\diapo{14}{Est-ce de la chance ?}
+\begin{dire}
+Une moyenne peut être gagnée par chance. Nous comparons donc jour par jour. En zone 1, le modèle gagne 69 \% des
+jours ; à pile ou face, ce serait moins d'une chance sur mille. Ensuite, nous tirons 2\,000 fois des semaines au
+hasard pour encadrer le gain : en zones 1 et 2, il est toujours positif, le gain est prouvé. En zone 3,
+l'intervalle passe par zéro : le modèle gagne souvent de peu et perd parfois de beaucoup. Nous ne disons donc pas
+qu'il est meilleur en zone 3.
+\end{dire}
+Détails : section~\ref{sec:preuve}.
+
+\diapo{15}{Version 2 contre version 3}
+\begin{dire}
+La version 3 est meilleure là où nos règles l'exigeaient : Tétouan, sur des mois jamais vus. Elle est aussi plus
+solide : calendrier connu, marge juste, prévision même si les mesures d'hier manquent. Mais elle n'est pas
+meilleure partout : juillet est un peu moins bon, et Foum El Oued, jamais vue, est moins bien prévue. En apprenant
+Laâyoune et Boujdour, le modèle a pris leurs habitudes.
+\end{dire}
+
+\diapo{16}{MLflow}
+\begin{lire}
+La page du registre : les versions du modèle \fich{tetouan-power}, avec la date et les erreurs ; l'étiquette
+« production » est sur la version 4. Les autres versions restent disponibles.
+\end{lire}
+\begin{dire}
+Chaque entraînement est enregistré : paramètres, erreurs, graphiques, modèle. Le registre numérote les versions ;
+l'alias « production » dit à la chaîne quel modèle servir. Revenir en arrière, c'est déplacer l'alias. La version 4
+est en production, avec son modèle de secours.
+\end{dire}
+
+\diapo{17}{Dérive et réentraînement}
+\begin{lire}
+En haut, Evidently : pour chaque variable, en bleu les valeurs de l'apprentissage, en orange celles de l'été. Le
+premier graphique, la consommation habituelle, montre deux paquets presque séparés : l'été consomme beaucoup plus.
+Score 0,99 pour un seuil de 0,1 : dérive. En bas, Prefect : la frise des tâches du flux, toutes vertes.
+\end{lire}
+\begin{dire}
+En production, on ne connaît pas encore la vraie consommation : il faut un signal précoce. Evidently compare les
+données récentes à celles de l'apprentissage. Ici, les 5 variables ont changé. Prefect élargit alors la fenêtre
+d'un mois, entraîne un nouveau modèle, le compare à celui en production sur la même période, et ne le promeut que
+s'il est meilleur. Puis il prévient l'équipe. Aucune intervention humaine. Ce flux tourne en ce moment, lancé au
+début de la présentation.
+\end{dire}
+
+\diapo{18}{SHAP}
+\begin{lire}
+On part d'hier à la même heure (barre grise, 47\,700 kW). Chaque barre verte ajoute ce qu'une famille de variables
+apporte, chaque barre rouge retire. La barre foncée en bas est la prévision : 48\,962 kW.
+\end{lire}
+\begin{dire}
+SHAP découpe chaque prévision en contributions. Pour le pic du 24 juillet : les jours précédents ajoutent 839 kW,
+le jour de la semaine 302, le calendrier 66. La somme donne exactement la prévision. Sur 200 mesures, les jours
+précédents expliquent 53 \% des variations. Le modèle raisonne de façon sensée. Ce jour-là, la mesure réelle a été
+de 51\,540 kW : un pic exceptionnel que rien n'annonçait la veille. C'est une de nos limites.
+\end{dire}
+
+\diapo{19}{L'API}
+\begin{dire}
+Le modèle est servi par une API FastAPI, avec les 8 pratiques de sécurité du TP 10 : sans clé, refus ; plus de 60
+requêtes par minute, refus ; aucun secret dans le code. 22 tests automatiques, dont un qui supprime les mesures
+d'hier pour vérifier le modèle de secours.
+\end{dire}
+
+\diapo{20}{Docker et Kubernetes}
+\begin{dire}
+L'image Docker contient tout, aux versions exactes : la prévision est identique au kW près à celle de Windows. Sur
+Kubernetes, deux copies se partagent les requêtes ; si l'une tombe, elle est recréée seule en 12 secondes.
+\end{dire}
+
+\diapo{21}{Le site web}
+\begin{lire}
+Le simulateur pour le 24 août : en noir la journée normale, en vert avec l'hypothèse « jour férié ». La nuit ne
+change pas ; de midi à 21 h, la consommation baisse : bureaux et écoles fermés. Pic : $-$4\,114 kW.
+\end{lire}
+\begin{dire}
+Le site est fait pour l'opérateur : la page « Aujourd'hui » donne la réponse dans le titre ; le simulateur répond à
+« et si ? » ; l'historique garde les prévisions faites à minuit ; la page « Modèle » montre honnêtement la qualité,
+y compris la zone 3 ; la page « Données » permet à un client d'importer ses mesures.
+\end{dire}
+
+\diapo{22}{L'application mobile}
+\begin{dire}
+La même API sert l'application mobile : un seul modèle, une seule vérité. L'écran « Aujourd'hui » pour un coup
+d'œil, l'écran « Simuler » pour tester une hypothèse : +15 \% sur la veille donne environ +13\,000 kW sur le pic.
+\end{dire}
+\begin{pourquoi}
+Le modèle n'ajoute pas 15 \% : il s'attend à ce que la consommation revienne en partie vers l'habitude de la semaine.
+\end{pourquoi}
+
+\diapo{23}{Démonstration}
+Suivre la section~\ref{sec:demo}.
+
+\diapo{24}{Limites}
+Suivre la section~\ref{sec:limites} : une phrase par limite, avec sa cause et sa solution.
+
+\diapo{25}{Conclusion}
+\begin{dire}
+Nous avons construit une chaîne MLOps complète, un modèle qui bat la méthode simple, prouvé sur des mois jamais vus,
+et un produit utilisable. Nous retenons trois leçons : comparer à une méthode simple, fixer les règles avant de
+tester, et dire où le modèle est moins bon. La prochaine version affichera la semaine, et devra être vérifiée sur les
+données récentes d'un distributeur. Merci.
+\end{dire}
+
+% ====================================================================== 11
+\section{La démonstration en direct}\label{sec:demo}
+
+\subsection{Avant la présentation (10 minutes avant)}
+\begin{enumerate}
+\item Terminal 1 : \texttt{mlflow server -{}-host 127.0.0.1 -{}-port 5000 -{}-workers 1}.
+\item Terminal 2 : \fich{prefect server start}.
+\item Terminal 3 : \fich{python flows/drift_retrain.py} (environ 7 minutes). \textbf{Ne pas fermer} MLflow ni Prefect avant la fin.
+\item Double-cliquer sur \fich{demarrer.bat} ; se connecter au site avec le compte \fich{admin}.
+\item Ouvrir les onglets : site, mobile (F12 puis Ctrl+Maj+M pour la taille d'un téléphone), MLflow, Prefect.
+\end{enumerate}
+
+\subsection{Le parcours (5 minutes)}
+\begin{enumerate}
+\item \textbf{Aujourd'hui} : lire le titre, montrer que la courbe noire reste dans la zone claire. « En direct » : la prévision se corrige avec les mesures.
+\item \textbf{Simulateur} : 24 août, cocher « jour férié » : $-$4\,114 kW. Puis +15 \% : le pic monte d'environ 5 \%.
+\item \textbf{Modèle} : montrer la zone 3 en août (5,6 \% contre 4,0 \%), et l'expliquer avant qu'on vous le demande.
+\item \textbf{Mobile} : onglet « Simuler », trois fois « + », calculer.
+\item \textbf{MLflow} : Models $\to$ tetouan-power : version 4 en production. Experiments : les runs, dont \fich{secours_j2}.
+\item \textbf{Prefect} : Runs $\to$ le flux lancé au début : les tâches vertes, le journal « challenger accepté » ou « refusé ».
+\end{enumerate}
+
+\subsection{Après}
+\fich{reinitialiser_demo.bat} (MLflow doit être ouvert) : remet la version 4 en production et les paramètres d'origine.
+
+\subsection{Plan B}
+\begin{itemize}
+\item Le site ne répond pas : fermer les fenêtres et relancer \fich{demarrer.bat} ; sinon, montrer les captures des diapositives 2, 21 et 22.
+\item Le flux de dérive n'a pas fini : montrer la frise en cours, puis la capture de la diapositive 17.
+\item MLflow est lent : attendre 20 secondes, il charge beaucoup de runs.
+\end{itemize}
+
+% ====================================================================== 12
+\section{Questions probables et réponses}
+\begin{description}[style=nextline,leftmargin=0pt,itemsep=6pt]
+\item[Pourquoi ne pas utiliser la météo ?] Nous l'avons testée deux fois, la seconde avec la météo mesurée le jour même, donc parfaite. Aucun gain, dans aucune zone : la consommation d'hier contient déjà l'effet du temps.
+\item[Peut-on prévoir 2026 ?] Oui, un jour à l'avance, si on importe les mesures des 7 derniers jours. Le calendrier 2025--2027 est saisi. Mais sa précision en 2026 reste à mesurer sur de vraies données : celles que nous avons s'arrêtent en 2017.
+\item[Pourquoi ne pas avoir pris plus de données de Tétouan ?] Nous n'avons pas trouvé de données publiques après 2017. Il faudrait les demander au distributeur.
+\item[Le modèle marche-t-il pour tout le Maroc ?] Non. Il est prouvé à Tétouan et dans les villes qu'il a apprises. Dans une ville jamais vue, il fait à peu près comme la copie de la veille : il faut le réentraîner sur ses données, ce que la chaîne fait.
+\item[Pourquoi la zone 3 est-elle difficile ?] Sa consommation change énormément d'une saison à l'autre (28\,200 kW en juillet, 11\,000 en décembre). Avec une seule année, le modèle voit chaque situation une seule fois.
+\item[Comment savez-vous que ce n'est pas de la chance ?] Test du signe et intervalle à 95 \% par bootstrap sur des semaines entières : gain prouvé en zones 1 et 2, pas en zone 3, et nous le disons.
+\item[Pourquoi des règles fixées avant ?] Pour ne pas choisir après coup le chiffre qui arrange. Elles sont dans le code et dans l'historique Git avec leur date.
+\item[Pourquoi les arbres extrêmement aléatoires ?] Premiers sur 15 méthodes, rapides, robustes au bruit, explicables. LightGBM était presque égal.
+\item[Pourquoi pas un réseau de neurones ?] Une seule année de données : trop peu d'exemples.
+\item[Que se passe-t-il si les mesures d'hier n'arrivent pas ?] Le modèle de secours prévoit à partir d'avant-hier. Erreur 3,2 / 4,4 / 6,3 \% au lieu de 4,6 / 7,8 / 6,7 \% en copiant le dernier jour connu. L'écran le signale.
+\item[Et si le nouveau modèle est moins bon ?] Le flux Prefect le compare au modèle en production sur la même période et le refuse s'il n'est pas meilleur. Le flux du lundi refuse aussi tout modèle au-dessus de 5 \% d'erreur.
+\item[Pourquoi la version 3 est-elle moins bonne en juillet ?] En apprenant d'autres villes, elle a pris d'autres habitudes. Nos règles portaient sur des mois jamais vus (septembre à décembre), où elle est meilleure. Nous l'avons gardée et nous le disons.
+\item[À quoi sert DVC si Git existe ?] Git n'est pas fait pour de gros fichiers de données. DVC garde leur historique à part, et \fich{dvc repro} ne rejoue que ce qui a changé.
+\item[À quoi sert le registre MLflow ?] À savoir quel modèle est en production et à revenir en arrière : il suffit de déplacer l'alias.
+\item[Pourquoi Kubernetes ?] Un seul conteneur qui tombe arrête le service. Avec deux répliques, l'autre répond, et le conteneur tombé est recréé en 12 secondes.
+\item[Comment la sécurité est-elle assurée ?] Clé d'API, HTTPS, limite de 60 requêtes par minute, secrets hors du code et de Git, conteneur non root, journal sans données personnelles.
+\item[Quelle est la différence entre la prévision et la prévision corrigée ?] La prévision est faite à minuit. Pendant la journée, chaque nouvelle mesure corrige la suite. L'historique garde la prévision de minuit, celle qui était vraiment faite à l'avance.
+\item[Pourquoi la somme des pics des zones dépasse-t-elle le pic de la ville ?] Les zones n'atteignent pas leur pic à la même minute.
+\item[Combien de temps prend un entraînement ?] Environ 2 minutes pour les trois modèles ; le flux complet sur dérive, environ 7 minutes.
+\item[Pourquoi FLAML n'est-il pas retenu ?] Il est entraîné à chaque fois et comparé dans MLflow ; il reste derrière (4,4 \% contre 3,7 \% en juillet).
+\end{description}
+
+% ====================================================================== 13
+\section{Glossaire : chaque mot technique expliqué}
+\begin{description}[style=nextline,leftmargin=0pt,itemsep=4pt]
+\item[MLOps] Faire passer un modèle d'apprentissage automatique de l'expérience à la production, puis le garder fiable : données versionnées, essais suivis, déploiement, surveillance, réentraînement.
+\item[Copier la veille (référence, baseline)] Prévoir qu'aujourd'hui à 20 h 10 sera comme hier à 20 h 10. La méthode la plus simple ; tout modèle doit la battre.
+\item[Erreur moyenne (MAPE)] Écart moyen entre prévu et mesuré, en pourcentage de la mesure. 3 \% sur 40\,000 kW = 1\,200 kW.
+\item[MAE] Le même écart moyen, en kW.
+\item[R²] Part des variations de la consommation expliquée par le modèle (1 = parfait).
+\item[Variable (feature)] Une information donnée au modèle : l'heure, le jour, l'écart d'hier\ldots
+\item[Apprentissage, test, production] Les périodes : apprendre, mesurer l'erreur, simuler l'usage réel.
+\item[Arbre de décision] Suite de questions qui mène à une valeur. \textbf{Forêt} : moyenne de nombreux arbres. \textbf{Extrêmement aléatoires} : seuils tirés au hasard.
+\item[AutoML (FLAML)] Outil qui essaie automatiquement plusieurs algorithmes et réglages.
+\item[Marge à 90 \%] Zone qui contient 90 \% des erreurs passées, heure par heure.
+\item[Test du signe] Compte les jours gagnés ; dit si ce nombre peut venir du hasard.
+\item[Bootstrap] Retirer des données au hasard des milliers de fois pour voir comment varie un résultat ; donne l'intervalle à 95 \%.
+\item[Dérive (drift)] Les données récentes ne ressemblent plus à celles de l'apprentissage (l'été après l'hiver). Le modèle risque de se tromper davantage.
+\item[Distance de Wasserstein] Mesure de la différence entre deux distributions ; au-dessus de 0,1, Evidently signale une dérive.
+\item[Champion, challenger] Le modèle en production et le nouveau candidat ; le challenger ne remplace le champion que s'il fait mieux sur la même période.
+\item[Run (MLflow)] Un entraînement enregistré : paramètres, erreurs, graphiques, modèle.
+\item[Registre, version, alias] Le registre numérote les modèles enregistrés ; l'alias « production » désigne celui que l'on sert.
+\item[Flux, tâche, worker (Prefect)] Un flux enchaîne des tâches ; un worker exécute les flux planifiés.
+\item[SHAP] Méthode qui découpe une prévision en contributions de chaque variable.
+\item[API, route] Adresse que d'autres programmes interrogent ; chaque route fait une chose (\fich{/v2/journee}).
+\item[Clé d'API, 401, 429] Mot de passe des programmes ; 401 = clé absente ou fausse ; 429 = trop de requêtes.
+\item[Image, conteneur (Docker)] L'image est le paquet complet (Python, bibliothèques, code, modèle) ; le conteneur est cette image en marche.
+\item[Pod, réplique, sonde (Kubernetes)] Un pod fait tourner un conteneur ; deux répliques = deux pods ; les sondes vérifient qu'un pod est prêt et vivant.
+\item[DVC] Versionne les données comme Git versionne le code, et rejoue le pipeline.
+\end{description}
+
+% ====================================================================== 14
+\section{Les chiffres à connaître par cœur}
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+Mesures de Tétouan 2017 & 52\,416 (toutes les 10 min) \\
+Version 1, erreur en juillet & 10,7 \% \\
+Copier la veille, juillet & 4,4 -- 4,6 \% \\
+Version 3, juillet & 3,7 \% \\
+Version 3, sept. -- déc. (zones 1 / 2 / 3) & 2,7 / 3,3 / 5,2 \% \\
+Copie, sept. -- déc. & 3,8 / 6,0 / 5,5 \% \\
+Tests réussis & 3 sur 3 \\
+Test 3 & 11 zones sur 15 \\
+Jours gagnés en zone 1 & 69 \% \\
+Marge à 90 \% & 93 / 91 / 88 \% \\
+Contrôles des données & 69 \\
+Tests de l'API / du site & 22 / 10 \\
+Modèle en production & version 4 (MLflow) \\
+Image Docker & \fich{tetouan-power:3.0} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\end{document}
