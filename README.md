@@ -75,6 +75,7 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
 - [x] Arbres extrêmement aléatoires + FLAML comparés dans MLflow (MAE, RMSE, R²) — `src/train.py`
 - [ ] (bonus) réglage des hyperparamètres avec Optuna, essais suivis dans MLflow
 - [x] 15 méthodes comparées, contrôle sur 4 mois jamais vus — `src/comparer.py`
+- [x] 3 tests du modèle, règles fixées avant (mois jamais vus, pic du jour, 3 autres villes du Maroc) — `src/verifier_modele.py` : 3 réussis
 - [x] Meilleur modèle enregistré dans le registre, alias `production` — `src/register.py`
 
 ### 4. Pipelines — Prefect (TP 7)

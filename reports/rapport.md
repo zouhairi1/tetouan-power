@@ -947,6 +947,54 @@ L'API garde les mesures dans une base (`api/mesures.py`). Au départ, elle conti
 
 L'image Docker `tetouan-power:2.0` est déployée sur Kubernetes. Les deux répliques partagent un volume : une mesure reçue par l'une est lue par l'autre (vérifié). Avec plusieurs serveurs, il faudrait une base PostgreSQL.
 
+### Trois tests pour vérifier le modèle
+
+Pour vérifier le modèle, nous avons écrit trois tests (`src/verifier_modele.py`). Chacun compare le modèle en service à la copie de la veille, sur des données qu'il n'a jamais vues. Les règles de réussite ont été fixées **avant** de lancer les tests. Pour les relancer : `python src/verifier_modele.py` (30 secondes).
+
+**Test 1 – Tétouan, septembre à décembre 2017.** Réussi si le modèle fait mieux dans au moins 2 zones sur 3. Résultat : **réussi**, 3 zones sur 3. En zone 3, l'écart est très faible (0,1 point).
+
+| Zone | Notre modèle | Copier la veille |
+| --- | --- | --- |
+| Zone 1 | 2,7 % | 3,8 % |
+| Zone 2 | 3,5 % | 6,0 % |
+| Zone 3 | 5,4 % | 5,5 % |
+
+<img src="verif_1_mois.png" width="700">
+
+Test 1. Erreur moyenne de chaque méthode par zone, de septembre à décembre 2017, des mois jamais utilisés par le projet. Plus la barre est courte, meilleure est la prévision. Le modèle (vert) gagne dans les trois zones, de très peu en zone 3.
+
+**Test 2 – Le pic de chaque journée.** Mêmes mois, 121 journées par zone. Réussi si le niveau du pic est plus juste dans au moins 2 zones sur 3. Résultat : **réussi**, 3 zones sur 3. Le modèle trouve aussi plus souvent l'heure du pic à une heure près.
+
+| Zone | Niveau : modèle | Niveau : copier la veille | Heure à 1 h près : modèle | Heure : copier la veille |
+| --- | --- | --- | --- | --- |
+| Zone 1 | 2,1 % | 2,7 % | 93 % | 84 % |
+| Zone 2 | 3,1 % | 4,5 % | 86 % | 74 % |
+| Zone 3 | 3,8 % | 3,9 % | 74 % | 71 % |
+
+<img src="verif_2_pic.png" width="700">
+
+Test 2. Erreur moyenne sur le niveau du pic de chaque journée, de septembre à décembre 2017. Le pic est ce que l'opérateur veut connaître en premier. Le modèle est plus juste dans les trois zones.
+
+**Test 3 – Trois autres villes du Maroc.** Laâyoune, Boujdour et Foum El Oued : 15 zones mesurées toutes les 10 minutes, de septembre 2022 à mai 2024 ([UCI, jeu 1158](https://archive.ics.uci.edu/dataset/1158), publié en 2025). Le modèle n'a jamais vu ces villes ; il est utilisé tel quel. Les journées avec une coupure de compteur sont écartées, pour les deux méthodes. Réussi si le modèle fait mieux dans au moins 8 zones sur 15. Résultat : **réussi**, 14 zones sur 15.
+
+<img src="verif_3_villes.png" width="700">
+
+Test 3. Erreur moyenne dans les 15 zones de Laâyoune, Boujdour et Foum El Oued, de septembre 2022 à mai 2024. Le modèle gagne dans 14 zones. Mais les erreurs restent fortes pour les deux méthodes (jusqu'à 34 % à Foum El Oued) : la consommation de ces zones change beaucoup d'un jour à l'autre.
+
+#### Est-ce du hasard ?
+
+Une moyenne peut être gagnée par chance. Le script compare donc les deux méthodes **jour par jour** et donne, pour chaque zone, trois chiffres : la part des journées gagnées par le modèle ; la probabilité de gagner autant de journées si les deux méthodes étaient égales (test du signe) ; et l'intervalle où se trouve le gain moyen avec 95 % de confiance. Pour cet intervalle, des semaines entières sont tirées 2 000 fois au hasard (bootstrap), car deux jours qui se suivent se ressemblent. Si tout l'intervalle est au-dessus de 0, le gain est prouvé.
+
+| Test | Gain prouvé | Pas de conclusion | Perte prouvée |
+| --- | --- | --- | --- |
+| 1 – Tétouan, septembre à décembre | 2 zones sur 3 | zone 3 | aucune |
+| 2 – Niveau du pic | 2 zones sur 3 | zone 3 | aucune |
+| 3 – Autres villes | 11 zones sur 15 | 3 zones | 1 zone (Foum El Oued 6) |
+
+En zones 1 et 2 de Tétouan, le gain est net : en zone 1, le modèle gagne 78 % des journées, et son erreur est plus petite de 0,85 à 1,30 point avec 95 % de confiance. En zone 3, il gagne 66 % des journées, mais son gain moyen n'est pas prouvé (entre −0,76 et +0,66 point) : il gagne souvent de peu et perd parfois de beaucoup.
+
+**Ce que montrent ces tests.** Le modèle fait mieux que la méthode simple à Tétouan, et ne se dégrade pas sur des réseaux qu'il ne connaît pas. En revanche, dans les autres villes, son erreur reste trop grande pour un usage réel : il faudrait le réentraîner sur les données du client.
+
 ## Partie 10 — Applications web et mobile (TP 11)
 
 Côté Django, l'application `previsions` contient le modèle, les formulaires, les vues et les gabarits ; `supervision` affiche la qualité du modèle ; `mesures` importe les données du client. Seul `previsions/services.py` appelle l'API, et la clé reste sur le serveur. L'administration garde l'apparence standard de Django. Côté mobile, les écrans (`src/app`), les composants (`src/components`) et les appels à l'API (`src/services`) sont séparés.
@@ -1044,6 +1092,7 @@ LightGBM est presque aussi bon : l'écart est trop petit pour en faire un gagnan
 | Pics exceptionnels sous-estimés | Rien ne les annonce la veille. Le 24 juillet, en zone 1 : 47 887 kW prévus, 51 540 kW mesurés. | La correction en direct aide pendant la journée |
 | Marge trop étroite en zone 3 | Elle est calculée sur un seul mois, juillet. | La recalculer chaque mois |
 | Mobile sans connexion par utilisateur | La clé de l'API est dans l'application et peut être extraite. | Comptes utilisateurs avant une vente |
+| Autres villes : erreur forte | Dans 15 zones d'autres villes, l'erreur va de 5 % à 34 %, pour le modèle comme pour la copie de la veille. | Réentraîner sur les données du client |
 
 ## Partie 12 — Questions et réponses
 

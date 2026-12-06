@@ -1160,6 +1160,75 @@ L'API garde les mesures dans une base (\fichier{api/mesures.py}). Au départ, el
 
 L'image Docker \fichier{tetouan-power:2.0} est déployée sur Kubernetes. Les deux répliques partagent un volume : une mesure reçue par l'une est lue par l'autre (vérifié). Avec plusieurs serveurs, il faudrait une base PostgreSQL.
 
+\subsection{Trois tests pour vérifier le modèle}\label{sec:tests}
+
+Pour vérifier le modèle, nous avons écrit trois tests (\fichier{src/verifier\_modele.py}). Chacun compare le modèle en service à la copie de la veille, sur des données qu'il n'a jamais vues. Les règles de réussite ont été fixées \textbf{avant} de lancer les tests. Pour les relancer : \fichier{python src/verifier\_modele.py} (30 secondes).
+
+\textbf{Test 1 – Tétouan, septembre à décembre 2017.} Réussi si le modèle fait mieux dans au moins 2 zones sur 3. Résultat : \textbf{réussi}, 3 zones sur 3. En zone 3, l'écart est très faible (0,1 point).
+
+\begin{center}\small
+\begin{tabular}{@{}l r r@{}}
+\toprule
+Zone & Notre modèle & Copier la veille \\
+\midrule
+Zone 1 & 2,7 \% & 3,8 \% \\
+Zone 2 & 3,5 \% & 6,0 \% \\
+Zone 3 & 5,4 \% & 5,5 \% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.75\textwidth]{reports/verif_1_mois.png}
+\caption[Test 1 : erreur moyenne par zone, septembre à décembre 2017.]{Test 1. Erreur moyenne de chaque méthode par zone, de septembre à décembre 2017, des mois jamais utilisés par le projet. Plus la barre est courte, meilleure est la prévision. Le modèle (vert) gagne dans les trois zones, de très peu en zone 3.}
+\end{figure}
+
+\textbf{Test 2 – Le pic de chaque journée.} Mêmes mois, 121 journées par zone. Réussi si le niveau du pic est plus juste dans au moins 2 zones sur 3. Résultat : \textbf{réussi}, 3 zones sur 3. Le modèle trouve aussi plus souvent l'heure du pic à une heure près.
+
+\begin{center}\small
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+Zone & Niveau : modèle & Niveau : copier la veille & Heure à 1 h près : modèle & Heure : copier la veille \\
+\midrule
+Zone 1 & 2,1 \% & 2,7 \% & 93 \% & 84 \% \\
+Zone 2 & 3,1 \% & 4,5 \% & 86 \% & 74 \% \\
+Zone 3 & 3,8 \% & 3,9 \% & 74 \% & 71 \% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.75\textwidth]{reports/verif_2_pic.png}
+\caption[Test 2 : erreur sur le niveau du pic de chaque journée.]{Test 2. Erreur moyenne sur le niveau du pic de chaque journée, de septembre à décembre 2017. Le pic est ce que l'opérateur veut connaître en premier. Le modèle est plus juste dans les trois zones.}
+\end{figure}
+
+\textbf{Test 3 – Trois autres villes du Maroc.} Laâyoune, Boujdour et Foum El Oued : 15 zones mesurées toutes les 10 minutes, de septembre 2022 à mai 2024 (\href{https://archive.ics.uci.edu/dataset/1158}{UCI, jeu 1158}, publié en 2025). Le modèle n'a jamais vu ces villes ; il est utilisé tel quel. Les journées avec une coupure de compteur sont écartées, pour les deux méthodes. Réussi si le modèle fait mieux dans au moins 8 zones sur 15. Résultat : \textbf{réussi}, 14 zones sur 15.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.6\textwidth]{reports/verif_3_villes.png}
+\caption[Test 3 : erreur moyenne dans 15 zones de trois autres villes, 2022 à 2024.]{Test 3. Erreur moyenne dans les 15 zones de Laâyoune, Boujdour et Foum El Oued, de septembre 2022 à mai 2024. Le modèle gagne dans 14 zones. Mais les erreurs restent fortes pour les deux méthodes (jusqu'à 34 \% à Foum El Oued) : la consommation de ces zones change beaucoup d'un jour à l'autre.}
+\end{figure}
+
+\subsubsection{Est-ce du hasard ?}
+
+Une moyenne peut être gagnée par chance. Le script compare donc les deux méthodes \textbf{jour par jour} et donne, pour chaque zone, trois chiffres : la part des journées gagnées par le modèle ; la probabilité de gagner autant de journées si les deux méthodes étaient égales (test du signe) ; et l'intervalle où se trouve le gain moyen avec 95 \% de confiance. Pour cet intervalle, des semaines entières sont tirées 2 000 fois au hasard (bootstrap), car deux jours qui se suivent se ressemblent. Si tout l'intervalle est au-dessus de 0, le gain est prouvé.
+
+\begin{center}\small
+\begin{tabular}{@{}l r r r@{}}
+\toprule
+Test & Gain prouvé & Pas de conclusion & Perte prouvée \\
+\midrule
+1 – Tétouan, septembre à décembre & 2 zones sur 3 & zone 3 & aucune \\
+2 – Niveau du pic & 2 zones sur 3 & zone 3 & aucune \\
+3 – Autres villes & 11 zones sur 15 & 3 zones & 1 zone (Foum El Oued 6) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+En zones 1 et 2 de Tétouan, le gain est net : en zone 1, le modèle gagne 78 \% des journées, et son erreur est plus petite de 0,85 à 1,30 point avec 95 \% de confiance. En zone 3, il gagne 66 \% des journées, mais son gain moyen n'est pas prouvé (entre $-$0,76 et +0,66 point) : il gagne souvent de peu et perd parfois de beaucoup.
+
+\textbf{Ce que montrent ces tests.} Le modèle fait mieux que la méthode simple à Tétouan, et ne se dégrade pas sur des réseaux qu'il ne connaît pas. En revanche, dans les autres villes, son erreur reste trop grande pour un usage réel : il faudrait le réentraîner sur les données du client.
+
 % =====================================================================
 \section{Applications web et mobile}\label{sec:apps}
 % =====================================================================
@@ -1291,6 +1360,7 @@ Fêtes mal prévues & Une seule année de données : chaque fête n'y apparaît 
 Pics exceptionnels sous-estimés & Rien ne les annonce la veille. Le 24 juillet, en zone 1 : 47 887 kW prévus, 51 540 kW mesurés. & La correction en direct aide pendant la journée \\[2pt]
 Marge trop étroite en zone 3 & Elle est calculée sur un seul mois, juillet. & La recalculer chaque mois \\[2pt]
 Mobile sans connexion par utilisateur & La clé de l'API est dans l'application et peut être extraite. & Comptes utilisateurs avant une vente \\[2pt]
+Autres villes : erreur forte & Dans 15 zones d'autres villes, l'erreur va de 5 \% à 34 \%, pour le modèle comme pour la copie de la veille. & Réentraîner sur les données du client \\[2pt]
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -1359,6 +1429,7 @@ Sécurité & 401 sans clé, 429 au-delà de 60/min, aucun secret, journal propre
 Docker & même prévision ; aucune clé dans l'image ; utilisateur \fichier{app} & \textcolor{vert}{\textbf{OK}} \\
 Kubernetes & 2 répliques, répartition 49/52, pod recréé en 12\,s & \textcolor{vert}{\textbf{OK}} \\
 Modèle (version 2) & 2,7 / 3,6 / 5,5\,\% d'erreur par zone, sur 4 mois jamais vus & \textcolor{vert}{\textbf{OK}} \\
+Trois tests du modèle & réussis : 3 zones sur 3, 3 sur 3, 14 sur 15 (section~\ref{sec:tests}) & \textcolor{vert}{\textbf{OK}} \\
 Applications & site : 10 tests verts ; import des mesures d'un client vérifié & \textcolor{vert}{\textbf{OK}} \\
 \bottomrule
 \end{tabularx}
@@ -1431,6 +1502,7 @@ python flows/drift_retrain.py      # boucle derive -> reentrainement (modifie pa
 reinitialiser_demo.bat             # remet la demonstration a zero apres la boucle de derive
 python monitoring/drift.py prod    # rapport de derive
 python src/explain.py              # explications SHAP
+python src/verifier_modele.py      # les trois tests du modele (30 s)
 python -m pytest -q                # 20 tests de l'API
 \end{shcode}
 
