@@ -8,7 +8,7 @@
 \usepackage{tabularx}
 \usepackage{array}
 \usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta}
+\usetikzlibrary{positioning,arrows.meta,calc}
 
 % ---------------------------------------------------------------- couleurs et style
 \definecolor{nuit}{HTML}{0D3B30}
@@ -36,6 +36,15 @@
 \tikzset{b/.style={draw=#1,fill=#1!10,rounded corners=3pt,align=center,font=\scriptsize,minimum width=2.15cm,minimum height=0.95cm},
   f/.style={-{Stealth[length=2mm]},thick,gray!70!black}}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\definecolor{cDon}{HTML}{4F6FD0}
+\definecolor{cExp}{HTML}{14B39A}
+\definecolor{cOrc}{HTML}{1E2A5A}
+\definecolor{cPak}{HTML}{E8A33D}
+\definecolor{cSer}{HTML}{E5625E}
+\definecolor{cSur}{HTML}{00796B}
+\tikzset{et/.style={fill=#1,text=white,rounded corners=3pt,font=\footnotesize\bfseries,minimum width=1.98cm,minimum height=0.8cm,align=center},
+  ou/.style={draw=black!15,fill=black!3,rounded corners=2pt,font=\scriptsize,minimum width=1.98cm,minimum height=0.55cm,align=center},
+  alt/.style={font=\tiny,text=black!50,align=center,text width=1.98cm}}
 \newcommand{\IR}{../images_report/}
 \newcommand{\RP}{../reports/}
 
@@ -135,6 +144,68 @@ septembre -- décembre & \textbf{contrôle final} & jamais utilisés avant les t
 \medskip
 
 {\small Chaque outil vient d'un TP du module. \textbf{La même chaîne a servi aux trois versions du modèle} : c'est elle qui a permis de changer de modèle deux fois sans tout reconstruire.}
+\end{frame}
+
+% ================================================================ 5. cycle mlops
+\begin{frame}{Les 6 étapes du cycle MLOps : un outil par étape}
+\centering
+\begin{tikzpicture}[node distance=0.22cm]
+\node[et=cDon] (a) {Données};
+\node[et=cExp,right=of a] (b) {Expérimentation};
+\node[et=cOrc,right=of b] (c) {Orchestration};
+\node[et=cPak,right=of c] (d) {Packaging};
+\node[et=cSer,right=of d] (e) {Service};
+\node[et=cSur,right=of e] (f) {Surveillance};
+\foreach \x/\y in {a/b,b/c,c/d,d/e,e/f} \draw[-{Stealth[length=1.6mm]},thick,cExp] (\x)--(\y);
+\node[ou,below=0.35cm of a] (a1) {\textbf{DVC}};
+\node[ou,below=0.12cm of a1] (a2) {\textbf{validate.py}\\[-2pt]{\tiny 69 contrôles}};
+\node[ou,below=0.35cm of b] (b1) {\textbf{MLflow}};
+\node[ou,below=0.12cm of b1] (b2) {\textbf{FLAML}\\[-2pt]{\tiny AutoML}};
+\node[ou,below=0.35cm of c] (c1) {\textbf{Prefect}};
+\node[ou,below=0.12cm of c1] (c2) {\textbf{Node-RED}\\[-2pt]{\tiny boutons}};
+\node[ou,below=0.35cm of d] (d1) {\textbf{Docker}};
+\node[ou,below=0.12cm of d1] (d2) {\textbf{Kubernetes}\\[-2pt]{\tiny 2 répliques}};
+\node[ou,below=0.35cm of e] (e1) {\textbf{FastAPI}};
+\node[ou,below=0.12cm of e1] (e2) {\textbf{Django, Expo}\\[-2pt]{\tiny site, mobile}};
+\node[ou,below=0.35cm of f] (f1) {\textbf{Evidently}};
+\node[ou,below=0.12cm of f1] (f2) {\textbf{SHAP}\\[-2pt]{\tiny explications}};
+\node[alt,below=0.1cm of a2] {autres : LakeFS, Great Expectations};
+\node[alt,below=0.1cm of b2] {autres : Weights \& Biases, Neptune};
+\node[alt,below=0.1cm of c2] {autres : Airflow, Kubeflow};
+\node[alt,below=0.1cm of d2] {autres : Conda, BentoML};
+\node[alt,below=0.1cm of e2] {autres : KServe, TorchServe};
+\node[alt,below=0.1cm of f2] {autres : Prometheus, Grafana};
+\draw[-{Stealth[length=2mm]},thick,cSer] ([yshift=-1.55cm]f2.south) -- ++(0,-0.25) -| ([yshift=-0.1cm]a.south west) ;
+\node[font=\scriptsize\itshape,text=cSer] at ([yshift=-2.05cm]$(c2.south)!0.5!(d2.south)$) {la dérive relance l'apprentissage (Prefect) : la chaîne est une boucle};
+\end{tikzpicture}
+\end{frame}
+
+% ================================================================ 6. cycle detail
+\begin{frame}{Ce que nous faisons à chaque étape}
+\scriptsize
+\begin{columns}[T]
+\column{0.32\textwidth}
+\begin{block}{1. Données}
+DVC versionne les données ; \texttt{dvc repro} prépare et valide. \textbf{69 contrôles} ; un échec arrête tout. 11 journées absurdes refusées.
+\end{block}
+\begin{block}{4. Packaging}
+Image Docker \texttt{tetouan-power:3.0} : même prévision au kW près partout, sans clé, non root. Kubernetes : 2 répliques, pod recréé en 12 s.
+\end{block}
+\column{0.32\textwidth}
+\begin{block}{2. Expérimentation}
+MLflow enregistre chaque essai : copie de la veille, modèle retenu, FLAML, secours. Registre : \textbf{version 4} en « production ».
+\end{block}
+\begin{block}{5. Service}
+API FastAPI sécurisée (clé, 401, 429), \textbf{22 tests}. Le site Django et l'application mobile l'utilisent.
+\end{block}
+\column{0.32\textwidth}
+\begin{block}{3. Orchestration}
+Prefect : réentraînement chaque lundi, règle de qualité ; flux sur dérive, \textbf{champion contre challenger}. Node-RED : boutons.
+\end{block}
+\begin{block}{6. Surveillance}
+Evidently : dérive des données (5 variables sur 5 en été) $\to$ relance Prefect. SHAP explique ; la page « Modèle » affiche l'erreur.
+\end{block}
+\end{columns}
 \end{frame}
 
 % ================================================================ 5. etapes donnees
@@ -584,6 +655,49 @@ Sans clé : \textbf{401}. Plus de 60 requêtes/min : \textbf{429}.\\
 \small La courbe noire (mesure) reste dans la zone claire (marge) presque toute la journée.
 \end{block}
 \end{columns}
+\end{frame}
+
+% ================================================================ 27. problemes modele
+\begin{frame}{Problèmes du modèle, et nos solutions}
+\scriptsize
+\centering
+\begin{tabular}{P{0.3\textwidth}P{0.34\textwidth}P{0.26\textwidth}}
+\toprule
+Problème & Solution & Résultat \\
+\midrule
+Version 1 moins bonne que copier la veille & partir d'hier, prévoir l'écart & 10,7 $\to$ 3,7 \% en juillet \\
+La météo n'aide pas & retirée (testée deux fois, même parfaite) & modèle plus simple \\
+Jours fériés mal prévus & calendrier marocain & 7,3 $\to$ 6,4 \% \\
+Zone 3 difficile & données de Laâyoune et Boujdour & gain prouvé, pas encore suffisant \\
+Marge trop étroite en zone 3 & calibrée sur juillet et août & 77 $\to$ 88 \% (90 \% visés) \\
+Mesures d'hier absentes & modèle de secours depuis avant-hier & 4,6 / 7,8 / 6,7 $\to$ 3,2 / 4,4 / 6,3 \% \\
+Compteurs défaillants dans les nouvelles villes & la validation les refuse & 11 journées retirées \\
+L'été ne ressemble pas à l'hiver (dérive) & Evidently + Prefect, champion contre challenger & réentraînement automatique \\
+Pics exceptionnels sous-estimés & correction en direct pendant la journée & erreur à 1 h : 4,5 $\to$ 1,8 \% \\
+\bottomrule
+\end{tabular}
+\end{frame}
+
+% ================================================================ 28. problemes techniques
+\begin{frame}{Problèmes techniques rencontrés, et ce qu'ils nous ont appris}
+\scriptsize
+\centering
+\begin{tabular}{P{0.28\textwidth}P{0.33\textwidth}P{0.29\textwidth}}
+\toprule
+Problème & Cause & Solution \\
+\midrule
+Evidently ne s'importe pas & pandas trop récent & figer les versions \\
+Un ancien modèle promu & erreurs comparées sur des périodes différentes & comparer sur la même période \\
+Le registre aurait gardé l'ancien modèle & il choisissait sur juillet seul & enregistrer le run validé par les tests \\
+2 s par requête & modèle lourd, un seul processus sous Windows & plusieurs répliques (Kubernetes) \\
+Modèle de 362 Mo & arbres très profonds & réglages plus sobres : 97 Mo \\
+Prefect plante sous Windows & encodage des caractères & forcer l'UTF-8 \\
+Surveillance faussée par les autres villes & référence mélangée & comparer Tétouan à Tétouan \\
+\bottomrule
+\end{tabular}
+\medskip
+
+\normalsize Chaque problème a laissé une trace : un test, un contrôle ou une règle.
 \end{frame}
 
 % ================================================================ 24. limites
