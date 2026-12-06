@@ -178,7 +178,7 @@ def test_2(X):
 
 # --- Test 3 ------------------------------------------------------------------
 def test_3():
-    print("\nTEST 3 - Trois autres villes du Maroc, septembre 2022 à mai 2024 (le modèle n'a jamais vu ces villes)")
+    print("\nTEST 3 - Trois autres villes du Maroc, septembre 2022 à mai 2024 (Foum El Oued jamais vue ; Laâyoune et Boujdour apprises jusqu'à août 2023)")
     lignes = []
     for ville, fichier in VILLES.items():
         d = lire_ville(f"data/autres_villes/{fichier}.csv")
