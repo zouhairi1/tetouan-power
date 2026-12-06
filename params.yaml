@@ -22,7 +22,7 @@ monitoring:                     # surveillance de la derive (Evidently) : ce que
   drift_share: 0.5              # derive du jeu si au moins 50 % des colonnes derivent
 
 explain:                        # explications SHAP (src/explain.py)
-  n_global: 1500                # mesures de test expliquees
+  n_global: 200                 # mesures de test expliquees (version 3 : arbres plus profonds, 1,5 s par mesure)
   seed: 0
 
 quality:                        # regle de qualite du workflow Prefect

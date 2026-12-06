@@ -12,6 +12,7 @@ images_report
 flows
 src/*
 !src/variables.py
+!src/calendrier.py
 donnees
 tests
 **/__pycache__

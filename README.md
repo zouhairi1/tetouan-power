@@ -76,6 +76,8 @@ Cochez `[x]` quand l'étape est terminée et vérifiée.
 - [ ] (bonus) réglage des hyperparamètres avec Optuna, essais suivis dans MLflow
 - [x] 15 méthodes comparées, contrôle sur 4 mois jamais vus — `src/comparer.py`
 - [x] 3 tests du modèle, règles fixées avant (mois jamais vus, pic du jour, 3 autres villes du Maroc) — `src/verifier_modele.py` : 3 réussis
+- [x] Version 3 : 6 améliorations essayées, règles fixées avant — `src/essai_ameliorations.py` ; calendrier marocain + Laâyoune et Boujdour gardés (3,88 → 3,71 %), modèle de secours si hier manque, météo inutile
+- [x] Modèle version 4 dans MLflow, image `tetouan-power:3.0` sur Kubernetes, 22 tests API + 10 tests site
 - [x] Meilleur modèle enregistré dans le registre, alias `production` — `src/register.py`
 
 ### 4. Pipelines — Prefect (TP 7)

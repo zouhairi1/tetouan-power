@@ -3,7 +3,7 @@ import json
 
 from django.conf import settings
 
-NOMS = {"jours_precedents": "Jours précédents", "jour": "Jour de la semaine", "heure": "Heure de la journée",
+NOMS = {"jours_precedents": "Jours précédents", "calendrier_marocain": "Calendrier marocain", "jour": "Jour de la semaine", "heure": "Heure de la journée",
         "zone": "Zone", "tendance": "Tendance de la veille",
         "niveau": "Consommation habituelle", "r_2j": "Évolution sur 2 jours", "r_7j": "Évolution sur 7 jours",
         "r_moy7": "Écart à la moyenne de la semaine", "d_niveau": "Évolution de la consommation habituelle"}

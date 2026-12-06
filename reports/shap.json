@@ -1,35 +1,38 @@
 {
-  "modele": "tetouan-power version 1",
+  "modele": "tetouan-power version 4",
   "cas": {
     "pic": {
       "horodatage": "2017-07-24 20:10:00",
       "reel_kw": 51540.19934,
-      "prevision_kw": 47887.4,
+      "prevision_kw": 48961.8,
       "hier_kw": 47700.2,
       "contributions_kw": {
-        "jour": 388.2,
-        "tendance": -143.3,
-        "heure": -106.0,
-        "jours_precedents": 64.6,
-        "zone": -47.7
+        "jours_precedents": 839.0,
+        "jour": 302.2,
+        "heure": 80.5,
+        "calendrier_marocain": 65.5,
+        "tendance": -29.9,
+        "zone": -8.4
       }
     }
   },
   "global": {
-    "n_lignes": 1500,
+    "n_lignes": 200,
     "importance_kw": {
-      "jours_precedents": 632.7,
-      "jour": 527.0,
-      "heure": 167.9,
-      "zone": 153.7,
-      "tendance": 91.7
+      "jours_precedents": 842.0,
+      "jour": 309.7,
+      "zone": 142.8,
+      "heure": 129.8,
+      "tendance": 121.6,
+      "calendrier_marocain": 45.2
     },
     "part": {
-      "jours_precedents": 0.402,
-      "jour": 0.335,
-      "heure": 0.107,
-      "zone": 0.098,
-      "tendance": 0.058
+      "jours_precedents": 0.529,
+      "jour": 0.195,
+      "zone": 0.09,
+      "heure": 0.082,
+      "tendance": 0.076,
+      "calendrier_marocain": 0.028
     }
   }
 }

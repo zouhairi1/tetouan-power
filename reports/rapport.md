@@ -931,11 +931,11 @@ Nous avons comparé 15 méthodes (`src/comparer.py`) et choisi la meilleure sur 
 
 ### Marge d'erreur
 
-La marge affichée contient 90 % des erreurs de juillet, heure par heure. Vérifiée sur d'autres mois, elle contient la consommation réelle de la ville 85 % du temps en août et 94 % de septembre à décembre. Pour la zone 3, seulement 73 % et 76 %.
+La marge affichée contient 90 % des erreurs de juillet, heure par heure. Vérifiée sur d'autres mois, elle contient la consommation réelle de la ville 85 % du temps en août et 94 % de septembre à décembre. Pour la zone 3, seulement 73 % et 76 %. **Version 3** : la marge est calculée sur juillet et août ; de septembre à décembre, elle contient 93 %, 91 % et 88 % des mesures des zones 1, 2 et 3.
 
 ### Jours fériés
 
-Un jour férié peut être traité comme un dimanche. Sur 6 jours fériés de 2017, cela réduit l'erreur 5 fois. Exemple : le 1er mai, de 7,5 % à 3,6 %.
+Un jour férié peut être traité comme un dimanche. Sur 6 jours fériés de 2017, cela réduit l'erreur 5 fois. Exemple : le 1er mai, de 7,5 % à 3,6 %. **Version 3** : le modèle connaît le calendrier marocain (jours fériés, Ramadan) ; il n'est plus nécessaire de le lui dire.
 
 ### Un client peut utiliser ses propres données
 
@@ -945,41 +945,41 @@ L'API garde les mesures dans une base (`api/mesures.py`). Au départ, elle conti
 
 ### Déploiement
 
-L'image Docker `tetouan-power:2.0` est déployée sur Kubernetes. Les deux répliques partagent un volume : une mesure reçue par l'une est lue par l'autre (vérifié). Avec plusieurs serveurs, il faudrait une base PostgreSQL.
+L'image Docker `tetouan-power:2.0` est déployée sur Kubernetes ; depuis la version 3, c'est `tetouan-power:3.0`. Les deux répliques partagent un volume : une mesure reçue par l'une est lue par l'autre (vérifié). Avec plusieurs serveurs, il faudrait une base PostgreSQL.
 
 ### Trois tests pour vérifier le modèle
 
-Pour vérifier le modèle, nous avons écrit trois tests (`src/verifier_modele.py`). Chacun compare le modèle en service à la copie de la veille, sur des données qu'il n'a jamais vues. Les règles de réussite ont été fixées **avant** de lancer les tests. Pour les relancer : `python src/verifier_modele.py` (30 secondes).
+Pour vérifier le modèle, nous avons écrit trois tests (`src/verifier_modele.py`). Chacun compare le modèle en service à la copie de la veille, sur des données qu'il n'a jamais vues. Les règles de réussite ont été fixées **avant** de lancer les tests. Pour les relancer : `python src/verifier_modele.py` (une minute). Les chiffres ci-dessous sont ceux du modèle en service, la version 3 (section suivante).
 
-**Test 1 – Tétouan, septembre à décembre 2017.** Réussi si le modèle fait mieux dans au moins 2 zones sur 3. Résultat : **réussi**, 3 zones sur 3. En zone 3, l'écart est très faible (0,1 point).
+**Test 1 – Tétouan, septembre à décembre 2017.** Réussi si le modèle fait mieux dans au moins 2 zones sur 3. Résultat : **réussi**, 3 zones sur 3. La dernière colonne dit quelle part des mesures tombe dans la marge affichée, prévue pour 90 %.
 
-| Zone | Notre modèle | Copier la veille |
-| --- | --- | --- |
-| Zone 1 | 2,7 % | 3,8 % |
-| Zone 2 | 3,5 % | 6,0 % |
-| Zone 3 | 5,4 % | 5,5 % |
+| Zone | Notre modèle | Copier la veille | Dans la marge à 90 % |
+| --- | --- | --- | --- |
+| Zone 1 | 2,7 % | 3,8 % | 93 % |
+| Zone 2 | 3,3 % | 6,0 % | 91 % |
+| Zone 3 | 5,2 % | 5,5 % | 88 % |
 
 <img src="verif_1_mois.png" width="700">
 
-Test 1. Erreur moyenne de chaque méthode par zone, de septembre à décembre 2017, des mois jamais utilisés par le projet. Plus la barre est courte, meilleure est la prévision. Le modèle (vert) gagne dans les trois zones, de très peu en zone 3.
+Test 1. Erreur moyenne de chaque méthode par zone, de septembre à décembre 2017, des mois jamais utilisés pour apprendre. Plus la barre est courte, meilleure est la prévision. Le modèle (vert) gagne dans les trois zones, de peu en zone 3.
 
 **Test 2 – Le pic de chaque journée.** Mêmes mois, 121 journées par zone. Réussi si le niveau du pic est plus juste dans au moins 2 zones sur 3. Résultat : **réussi**, 3 zones sur 3. Le modèle trouve aussi plus souvent l'heure du pic à une heure près.
 
 | Zone | Niveau : modèle | Niveau : copier la veille | Heure à 1 h près : modèle | Heure : copier la veille |
 | --- | --- | --- | --- | --- |
-| Zone 1 | 2,1 % | 2,7 % | 93 % | 84 % |
-| Zone 2 | 3,1 % | 4,5 % | 86 % | 74 % |
-| Zone 3 | 3,8 % | 3,9 % | 74 % | 71 % |
+| Zone 1 | 2,3 % | 2,7 % | 90 % | 84 % |
+| Zone 2 | 2,9 % | 4,5 % | 86 % | 74 % |
+| Zone 3 | 3,7 % | 3,9 % | 74 % | 71 % |
 
 <img src="verif_2_pic.png" width="700">
 
 Test 2. Erreur moyenne sur le niveau du pic de chaque journée, de septembre à décembre 2017. Le pic est ce que l'opérateur veut connaître en premier. Le modèle est plus juste dans les trois zones.
 
-**Test 3 – Trois autres villes du Maroc.** Laâyoune, Boujdour et Foum El Oued : 15 zones mesurées toutes les 10 minutes, de septembre 2022 à mai 2024 ([UCI, jeu 1158](https://archive.ics.uci.edu/dataset/1158), publié en 2025). Le modèle n'a jamais vu ces villes ; il est utilisé tel quel. Les journées avec une coupure de compteur sont écartées, pour les deux méthodes. Réussi si le modèle fait mieux dans au moins 8 zones sur 15. Résultat : **réussi**, 14 zones sur 15.
+**Test 3 – Trois autres villes du Maroc.** Laâyoune, Boujdour et Foum El Oued : 15 zones mesurées toutes les 10 minutes, de septembre 2022 à mai 2024 ([UCI, jeu 1158](https://archive.ics.uci.edu/dataset/1158), publié en 2025). Depuis la version 3, Laâyoune et Boujdour servent aussi à l'apprentissage, jusqu'à août 2023 : elles ne sont donc testées que de septembre 2023 à mai 2024 (zones marquées d'une étoile). Foum El Oued, jamais vue, est testée sur toute la période. Les journées avec une coupure de compteur sont écartées, pour les deux méthodes. Réussi si le modèle fait mieux dans au moins 8 zones sur 15. Résultat : **réussi**, 11 zones sur 15 : les 8 zones de Laâyoune et Boujdour, mais seulement 3 zones sur 7 à Foum El Oued.
 
 <img src="verif_3_villes.png" width="700">
 
-Test 3. Erreur moyenne dans les 15 zones de Laâyoune, Boujdour et Foum El Oued, de septembre 2022 à mai 2024. Le modèle gagne dans 14 zones. Mais les erreurs restent fortes pour les deux méthodes (jusqu'à 34 % à Foum El Oued) : la consommation de ces zones change beaucoup d'un jour à l'autre.
+Test 3. Erreur moyenne dans les 15 zones de Laâyoune, Boujdour et Foum El Oued. Étoile : ville apprise jusqu'à août 2023, testée ensuite. Le modèle gagne nettement dans les villes qu'il a apprises. À Foum El Oued, qu'il n'a jamais vue, il fait à peu près comme la copie de la veille, et les erreurs restent fortes pour les deux méthodes (jusqu'à 36 %).
 
 #### Est-ce du hasard ?
 
@@ -989,11 +989,63 @@ Une moyenne peut être gagnée par chance. Le script compare donc les deux méth
 | --- | --- | --- | --- |
 | 1 – Tétouan, septembre à décembre | 2 zones sur 3 | zone 3 | aucune |
 | 2 – Niveau du pic | 2 zones sur 3 | zone 3 | aucune |
-| 3 – Autres villes | 11 zones sur 15 | 3 zones | 1 zone (Foum El Oued 6) |
+| 3 – Autres villes | 10 zones sur 15 | 5 zones | aucune |
 
-En zones 1 et 2 de Tétouan, le gain est net : en zone 1, le modèle gagne 78 % des journées, et son erreur est plus petite de 0,85 à 1,30 point avec 95 % de confiance. En zone 3, il gagne 66 % des journées, mais son gain moyen n'est pas prouvé (entre −0,76 et +0,66 point) : il gagne souvent de peu et perd parfois de beaucoup.
+En zones 1 et 2 de Tétouan, le gain est net : en zone 1, le modèle gagne 69 % des journées, et son erreur est plus petite de 0,86 à 1,21 point avec 95 % de confiance. En zone 3, il gagne 69 % des journées, mais son gain moyen n'est pas prouvé (entre −0,75 et +1,02 point) : il gagne souvent de peu et perd parfois de beaucoup.
 
-**Ce que montrent ces tests.** Le modèle fait mieux que la méthode simple à Tétouan, et ne se dégrade pas sur des réseaux qu'il ne connaît pas. En revanche, dans les autres villes, son erreur reste trop grande pour un usage réel : il faudrait le réentraîner sur les données du client.
+**Ce que montrent ces tests.** Le modèle fait mieux que la méthode simple à Tétouan, et dans les villes dont il a appris les mesures. Dans une ville jamais vue, il ne fait pas mieux que la copie de la veille : pour un nouveau client, il faut le réentraîner sur ses données.
+
+### Version 3 : six améliorations testées
+
+Avant de changer le modèle, nous avons essayé six améliorations (`src/essai_ameliorations.py`), chacune comparée au modèle en service. Les règles ont été écrites et enregistrées dans Git **avant** de lancer l'essai. Chaque candidat a les mêmes réglages que le modèle en service, apprend sur janvier à juin 2017 et est jugé sur septembre à décembre 2017. Tétouan décide : une amélioration est gardée si l'erreur moyenne des trois zones baisse et si aucune zone n'est prouvée pire.
+
+| Amélioration | Résultat (septembre à décembre 2017) | Décision |
+| --- | --- | --- |
+| A – Calendrier marocain (fériés, Ramadan) | erreur 3,88 → 3,80 % ; jours fériés et lendemains 7,3 → 6,4 % ; gain non prouvé seul | gardée |
+| B – Plus de données : Laâyoune et Boujdour jusqu'à août 2023 | erreur 3,88 → 3,80 % ; gain prouvé en zone 3 | gardée |
+| C – Plusieurs jours à l'avance | J+2 à J+6 font mieux que les méthodes simples ; J+7 non | validée, pas encore dans l'application |
+| D – Les mesures d'hier manquent | modèle J+2 : 3,2 / 4,4 / 6,3 % contre 4,6 / 7,8 / 6,7 % en copiant le dernier jour connu | gardée, en service |
+| E – Un modèle pour la zone 3 | 5,4 → 5,2 %, non prouvé ; rien de plus que A + B | non retenue |
+| F – Météo parfaite (mesurée le jour même) | aucun gain dans aucune zone | la météo n'apporte rien |
+
+**La météo n'apporte rien.** Même parfaite, c'est-à-dire mesurée le jour même, elle n'améliore pas la prévision : la consommation de la veille contient déjà l'effet du temps qu'il fait. Payer un service de prévisions météo ne servirait donc pas ce modèle.
+
+**La combinaison A + B** fait mieux que chaque amélioration seule : 3,71 % d'erreur moyenne contre 3,88 %. Le gain est prouvé à 95 % en zone 2 (+0,06 à +0,63 point) et en zone 3 (+0,01 à +0,49 point) ; la zone 1 reste égale. C'est le modèle mis en service.
+
+### Ce qui a été mis en service
+
+Le modèle passe par toute la chaîne MLOps, comme les précédents :
+
+- `src/variables.py` ajoute les quatre variables du calendrier (`src/calendrier.py`, dates de 2017 et de 2022 à 2027) ;
+- `src/prepare.py` ajoute Laâyoune et Boujdour à l'apprentissage. La validation (`src/validate.py`, 69 contrôles) a refusé une première fois les données : 53 lignes avaient des écarts absurdes, jusqu'à 4 fois la consommation habituelle (compteur défaillant). Les 11 journées concernées sont maintenant retirées ;
+- `src/train.py` apprend aussi un modèle de secours, qui part d'avant-hier ; l'API s'en sert quand les mesures d'hier ne sont pas arrivées. Le site et l'application l'indiquent alors à l'opérateur ;
+- le modèle est enregistré dans MLflow (version 4) avec l'alias « production » ; les versions précédentes restent disponibles ;
+- la marge affichée est maintenant calculée sur juillet et août, et non plus sur juillet seul ;
+- l'image Docker `tetouan-power:3.0` est déployée sur Kubernetes ; 22 tests de l'API et 10 tests du site réussissent.
+
+<img src="../images_report/model_registry.png" width="700">
+
+Registre MLflow. La version 4 (version 3 du produit) porte l'alias « production ». Les versions 1 à 3 restent enregistrées : on peut revenir en arrière à tout moment.
+
+<img src="../images_report/mlflow_runs_v4.png" width="700">
+
+Expérience MLflow. Les quatre essais du haut sont ceux de la version 3 : la copie de la veille, les arbres extrêmement aléatoires (retenus), FLAML et le modèle de secours `secours_j2`.
+
+### Avant et après, honnêtement
+
+| Critère | Version 2 | Version 3 |
+| --- | --- | --- |
+| Erreur, septembre à décembre (zones 1 / 2 / 3) | 2,7 / 3,5 / 5,4 % | **2,7 / 3,3 / 5,2 %** |
+| Erreur en juillet | **3,48 %** | 3,70 % |
+| Erreur en août | 3,98 % | **3,87 %** |
+| Niveau du pic (zones 1 / 2 / 3) | **2,1** / 3,1 / 3,8 % | 2,3 / **2,9** / **3,7** % |
+| Heure du pic à 1 h près (zones 1 / 2 / 3) | **93** / 86 / 74 % | 90 / 86 / 74 % |
+| Mesures dans la marge à 90 % (zones 1 / 2 / 3) | 95 / 91 / 77 % | 93 / 91 / **88 %** |
+| Foum El Oued, jamais vue : zones mieux prévues que la copie | **6 sur 7** | 3 sur 7 |
+| Mesures d'hier absentes | pas de prévision | **prévision depuis avant-hier** |
+| Jours fériés et Ramadan | à cocher à la main | **connus du modèle** |
+
+La version 3 est meilleure là où nos règles l'exigeaient : Tétouan, de septembre à décembre. Elle est aussi plus solide (veille manquante, calendrier, marge juste). Mais elle n'est pas meilleure partout : juillet, le pic de la zone 1 et surtout Foum El Oued, la ville jamais vue, sont moins bien prévus. En apprenant Laâyoune et Boujdour, le modèle a pris leurs habitudes. Pour une nouvelle ville, le réentraînement sur ses propres mesures reste indispensable.
 
 ## Partie 10 — Applications web et mobile (TP 11)
 
@@ -1009,11 +1061,11 @@ Page de connexion. Sans compte Django, aucune page du site n'est accessible. Le 
 
 <img src="../images_report/web_aujourdhui.png" width="800">
 
-Page « Aujourd'hui ». Le titre donne la réponse : pic prévu à 20 h 20, à 125 182 kW pour toute la ville. La courbe verte est la prévision, la zone claire la marge d'erreur habituelle et la courbe noire la consommation mesurée jusqu'à l'heure actuelle (trait vertical). On choisit la zone et la journée en haut à droite. En bas : le pic, le creux et l'énergie, puis le pic de chaque zone.
+Page « Aujourd'hui ». Le titre donne la réponse : pic prévu à 20 h 10, à 123 991 kW pour toute la ville. La courbe verte est la prévision, la zone claire la marge d'erreur habituelle et la courbe noire la consommation mesurée jusqu'à l'heure actuelle (trait vertical). On choisit la zone et la journée en haut à droite. En bas : le pic, le creux et l'énergie, puis le pic de chaque zone.
 
 <img src="../images_report/web_simulateur.png" width="800">
 
-Page « Simulateur ». Ici, la consommation de la veille est augmentée de 15 % : le pic du 24 août 2017 passe à 128 640 kW, soit 8 286 kW de plus qu'une journée normale. La case « jour férié » traite la journée comme un dimanche. La courbe verte suit les hypothèses, la noire est la journée normale. Le scénario peut être enregistré.
+Page « Simulateur ». Ici, la case « jour férié » est cochée pour le 24 août 2017 : le pic passe à 116 348 kW à 19 h 50, soit 4 114 kW de moins qu'une journée normale. Le modèle connaît le calendrier marocain : les vrais jours fériés sont pris en compte sans cocher la case. Le curseur augmente ou baisse la consommation de la veille. La courbe verte suit les hypothèses, la noire est la journée normale. Le scénario peut être enregistré.
 
 <img src="../images_report/web_historique.png" width="800">
 
@@ -1021,7 +1073,7 @@ Page « Historique ». Chaque ligne est une prévision enregistrée : zone, jour
 
 <img src="../images_report/web_modele.png" width="800">
 
-Page « Modèle ». Le nouveau modèle fait 3,5 % d'erreur en juillet, contre 4,6 % pour la copie de la veille. Le deuxième tableau détaille août zone par zone, y compris la zone 3, où la copie reste meilleure. En bas : la dérive des données et l'influence de chaque famille de variables (les jours précédents comptent pour 40 %).
+Page « Modèle ». Le modèle en service (version 4 dans MLflow) fait 3,7 % d'erreur en juillet, contre 4,6 % pour la copie de la veille. Le deuxième tableau détaille août zone par zone, y compris la zone 3, où la copie reste meilleure (5,6 % contre 4,0 %). En bas : la dérive des données et l'influence de chaque famille de variables (les jours précédents comptent pour 53 %).
 
 <img src="../images_report/web_donnees.png" width="800">
 
@@ -1039,11 +1091,11 @@ Administration Django, avec son apparence standard. L'administrateur gère les u
 
 <img src="../images_report/mobile_prevoir.png" width="300">
 
-Écran « Simuler ». Avec une veille plus forte de 15 %, le pic du 4 août passe à 129 595 kW, soit 5 832 kW de plus que la normale. L'interrupteur « Jour férié » traite la journée comme un dimanche.
+Écran « Simuler ». Avec une veille plus forte de 15 %, le pic du 6 août passe à 137 587 kW, soit 12 992 kW de plus que la normale. L'interrupteur « Jour férié » indique au modèle que la journée est fériée.
 
 ### Tests
 
-API : 20 tests réussis. Site : 10 tests réussis. Site et application mobile : parcours complet dans un navigateur, sans erreur. L'application mobile a été testée à la taille d'un téléphone (390 x 844).
+API : 22 tests réussis. Site : 10 tests réussis. Site et application mobile : parcours complet dans un navigateur, sans erreur. L'application mobile a été testée à la taille d'un téléphone (390 x 844).
 
 ## Partie 11 — Choix techniques et limites
 
@@ -1084,21 +1136,24 @@ LightGBM est presque aussi bon : l'écart est trop petit pour en faire un gagnan
 
 | Limite | Pourquoi | Comment l'améliorer |
 | --- | --- | --- |
-| Zone 3 : pas mieux que copier la veille | Sa consommation change beaucoup plus que les autres : 28 200 kW en moyenne en juillet, 11 000 kW en décembre. | Plusieurs années de données, réentraînement fréquent |
-| Un seul jour à l'avance | La prévision part de la consommation de la veille. | Un deuxième modèle pour la semaine |
-| 7 jours de mesures obligatoires | Le modèle compare la veille à la semaine passée. | Importer les mesures automatiquement |
+| Zone 3 : à peine mieux que copier la veille | Sa consommation change beaucoup plus que les autres : 28 200 kW en moyenne en juillet, 11 000 kW en décembre. Aucune des six améliorations ne règle ce point. | Plusieurs années de données, réentraînement fréquent |
+| Un seul jour à l'avance dans l'application | Les modèles de J+2 à J+6 sont validés (section « Six améliorations »), mais pas encore affichés. | Un écran « Semaine » |
+| Un trou au milieu de la semaine bloque la prévision | Le modèle de secours couvre seulement l'absence des mesures d'hier. | Combler les trous courts, importer les mesures automatiquement |
 | Précision inconnue en 2026 | Nous n'avons pas trouvé de données publiques de Tétouan après 2017. | Données du distributeur |
-| Fêtes mal prévues | Une seule année de données : chaque fête n'y apparaît qu'une fois. L'erreur dépasse 10 % le jour de l'Aïd. | Plusieurs années et un calendrier des fêtes |
+| Fêtes encore difficiles | Le calendrier aide (7,3 → 6,4 % sur les jours fériés et leurs lendemains), mais Tétouan n'a qu'une année : chaque fête n'y apparaît qu'une fois. | Plusieurs années de Tétouan |
+| Calendrier à tenir à jour | Les fêtes religieuses suivent la lune : leurs dates changent chaque année. 2025 à 2027 sont saisies, à confirmer. | Mettre à jour `src/calendrier.py` chaque année (10 minutes) |
 | Pics exceptionnels sous-estimés | Rien ne les annonce la veille. Le 24 juillet, en zone 1 : 47 887 kW prévus, 51 540 kW mesurés. | La correction en direct aide pendant la journée |
-| Marge trop étroite en zone 3 | Elle est calculée sur un seul mois, juillet. | La recalculer chaque mois |
+| Juillet moins bien prévu qu'avec la version 2 | 3,70 % contre 3,48 % : en apprenant d'autres villes, le modèle a changé d'habitudes. | Le flux de dérive réentraîne quand les données changent |
+| Ville jamais vue : pas mieux que la copie | À Foum El Oued, 3 zones sur 7 seulement ; la version 2 en gagnait 6. | Réentraîner sur les données du client |
+| Marge un peu étroite en zone 3 | Corrigée en partie : 88 % des mesures dedans au lieu de 77 %, pour 90 % prévus. | La recalculer chaque mois |
 | Mobile sans connexion par utilisateur | La clé de l'API est dans l'application et peut être extraite. | Comptes utilisateurs avant une vente |
-| Autres villes : erreur forte | Dans 15 zones d'autres villes, l'erreur va de 5 % à 34 %, pour le modèle comme pour la copie de la veille. | Réentraîner sur les données du client |
+| Autres villes : erreur forte | Dans certaines zones, l'erreur dépasse 30 %, pour le modèle comme pour la copie de la veille. | Réentraîner sur les données du client |
 
 ## Partie 12 — Questions et réponses
 
 ### Peut-on prévoir la consommation de 2026 ou 2027 ?
 
-Oui, un jour à l'avance, si l'on importe les mesures des 7 derniers jours. Le modèle part de ces mesures, donc il suit la croissance de la ville. Il ne peut pas prévoir aujourd'hui une journée de 2027. Sa précision en 2026 reste à mesurer sur de vraies données : celles que nous avons s'arrêtent en 2017.
+Oui, un jour à l'avance, si l'on importe les mesures des 7 derniers jours. Le modèle part de ces mesures, donc il suit la croissance de la ville. Il ne peut pas prévoir aujourd'hui une journée de 2027. Sa précision en 2026 reste à mesurer sur de vraies données : celles que nous avons s'arrêtent en 2017. Le calendrier marocain de 2025 à 2027 est déjà saisi, et le flux de dérive réentraîne le modèle quand les nouvelles mesures changent.
 
 ### Et pour 2024 et 2025 ?
 
@@ -1116,7 +1171,7 @@ Inventer des données de 2026 pour entraîner le modèle n'aurait aucun sens.
 
 ### Est-il utile d'ajouter la météo récente ?
 
-Non. Nous l'avions d'abord ajoutée (bouton « Météo actuelle »), puis nous avons mesuré son effet : une fois la consommation de la veille connue, la météo n'améliore pas la prévision. Le bouton a été retiré.
+Non. Nous l'avions d'abord ajoutée (bouton « Météo actuelle »), puis nous avons mesuré son effet : une fois la consommation de la veille connue, la météo n'améliore pas la prévision. Le bouton a été retiré. Nous l'avons vérifié une seconde fois avec la météo mesurée le jour même, comme si la prévision météo était parfaite : aucun gain dans aucune zone.
 
 ### Pourquoi le premier modèle ne prévoyait-il qu'une seule zone ?
 
@@ -1124,4 +1179,4 @@ C'était un choix de départ, pour construire la chaîne simplement. La version 
 
 ### Comment savoir que le modèle est bon et qu'il sert à quelque chose ?
 
-En le comparant à la copie de la veille, sur des mois qu'il n'a jamais vus. De septembre à décembre, il fait nettement mieux en zones 1 et 2, et aussi bien en zone 3. Il sert à connaître à l'avance l'heure et le niveau du pic.
+En le comparant à la copie de la veille, sur des mois qu'il n'a jamais vus, avec trois tests dont les règles sont fixées à l'avance. De septembre à décembre, la version 3 se trompe de 2,7 %, 3,3 % et 5,2 % selon la zone, contre 3,8 %, 6,0 % et 5,5 % pour la copie : nettement mieux en zones 1 et 2, à peine mieux en zone 3. Il sert à connaître à l'avance l'heure et le niveau du pic.
