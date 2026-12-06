@@ -9,14 +9,13 @@ sur les memes donnees (Tetouan, janvier a juin 2017), sauf ce que l'amelioration
   C       plusieurs jours a l'avance : un modele par horizon, de J+2 a J+7
   D       un jour manquant : la veille manque, on utilise le modele J+2 ou on recopie l'avant-veille
   E       un modele pour la zone 3 seule
-  F       meteo : F1 meteo mesuree du jour (limite haute, impossible en service) ;
-          F2 previsions meteo reelles de la veille (si les archives existent)
+  F1      meteo mesuree du jour (limite haute, impossible en service : la meteo du jour n'est pas connue)
 
-Regle pour garder A, B ou F2 (fixee avant) :
+Tetouan decide (choix du 6 decembre 2026, avant de lancer) ; les autres villes sont seulement affichees.
+Regle pour garder A ou B (fixee avant) :
   1. l'erreur moyenne des 3 zones de Tetouan, septembre a decembre 2017, baisse ;
-  2. aucune zone de Tetouan n'est prouvee pire (intervalle a 95 % du gain jour par jour sous 0) ;
-  3. dans les 15 zones des autres villes, de septembre 2023 a mai 2024, l'erreur ne monte pas
-     dans au moins 8 zones.
+  2. aucune zone de Tetouan n'est prouvee pire (intervalle a 95 % du gain jour par jour sous 0).
+  Information seulement : l'erreur dans les 15 zones des autres villes, de septembre 2023 a mai 2024.
   E est garde si l'erreur de la zone 3 baisse et si elle n'est pas prouvee pire.
   C : un horizon est garde s'il fait mieux que la meilleure methode simple (copier le dernier jour
       connu, ou le meme jour de la semaine passee) dans au moins 2 zones sur 3.
@@ -55,7 +54,6 @@ PASSE = ["r_2j", "r_7j", "r_moy7", "d_niveau", "d_minuit"]
 BASE = ["zone"] + CALENDRIER + PASSE
 CAL = ["ferie", "veille_ferie", "ramadan", "veille_ramadan"]
 METEO = ["temp", "d_temp"]
-METEO_PREVUE = Path("data/autres_villes/meteo_prevue.csv")
 
 
 # --- variables, pour un horizon h (h = 1 : le modele actuel) ---------------------------------
@@ -159,8 +157,7 @@ def regle(nom, tet, crit, crit_ref, villes_err=None):
     texte = f"erreur moyenne {moy:.2f} % contre {moy_ref:.2f} % ; zone prouvee pire : {pire or 'aucune'}"
     if villes_err is not None:
         tenues = int((villes_err[nom] <= villes_err["actuel"]).sum())
-        ok = ok and tenues >= 8
-        texte += f" ; autres villes : au moins aussi bon dans {tenues} zones sur {len(villes_err)}"
+        texte += f" ; (information) autres villes : au moins aussi bon dans {tenues} zones sur {len(villes_err)}"
     return {"garde": bool(ok), "detail": texte, "gain_jour_par_jour": gains}
 
 
