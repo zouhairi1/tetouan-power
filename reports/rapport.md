@@ -905,6 +905,22 @@ modèles doit comparer des choses comparables, et il faut tester la chaîne de b
 le clic Node-RED qui a révélé le problème). L'API n'a pas été touchée : elle sert le fichier exporté
 de la version 4, identique en performance à la version 6.
 
+## Partie 8 bis — Histoire du modèle : trois versions, et pourquoi chacune
+
+Le modèle a été changé deux fois. Chaque changement a une raison **mesurée** : une comparaison avec la méthode la plus simple, copier la consommation de la veille, ou un test dont les règles étaient fixées avant de le lancer. Les trois versions sont enregistrées dans MLflow et dans Git : on peut revenir à n'importe laquelle.
+
+| Version | Ce qu'elle fait | Résultat mesuré | Pourquoi l'améliorer ? |
+| --- | --- | --- | --- |
+| **1 – Premier modèle** (TP) | Forêt aléatoire, zone 1 seulement. Entrées : l'heure, le jour et la météo. | 9,8 % d'erreur en juin, 10,7 % en juillet, 12,2 % en août. | Copier la veille faisait 4,4 % en juillet et 3,7 % en août : notre modèle était **deux à trois fois moins bon** que la méthode la plus simple. |
+| **2 – Partir de la veille** | Arbres extrêmement aléatoires, 3 zones et la ville. Part de la consommation d'hier et prévoit l'écart, avec les 7 derniers jours. Météo retirée. | Septembre à décembre : 2,7 / 3,5 / 5,4 % (zones 1 / 2 / 3). Mieux que la copie, prouvé en zones 1 et 2. | Quatre points faibles mesurés : zone 3 égale à la copie ; jours fériés à 7,3 % ; marge trop étroite en zone 3 (77 % au lieu de 90 %) ; aucune prévision si les mesures d'hier manquent. |
+| **3 – Calendrier, plus de données, secours** | Même méthode, plus le calendrier marocain (fériés, Ramadan) et les mesures de Laâyoune et Boujdour. Modèle de secours depuis avant-hier. MLflow version 4. | 2,7 / 3,3 / 5,2 % (moyenne 3,88 → 3,71 %). Fériés 6,4 %. Marge zone 3 : 88 %. Prévision même sans les mesures d'hier. | Reste à faire : juillet un peu moins bon (3,70 % contre 3,48 %), ville jamais vue moins bien prévue, zone 3 encore difficile, prévision à plusieurs jours pas encore affichée. |
+
+**Pourquoi la version 2 ?** Un modèle qui perd contre « copier la veille » ne sert à rien à un opérateur. La consommation d'hier contient déjà presque tout : la saison, le temps qu'il fait, la croissance de la ville. Nous avons donc changé de question : au lieu de prévoir la consommation à partir de la météo, le modèle prévoit **de combien la journée va s'écarter de la veille**. Nous avons comparé 15 méthodes et gardé la meilleure (partie 9 et « Pourquoi ce modèle ? »). La météo, testée à nouveau, n'apportait plus rien : elle a été retirée.
+
+**Pourquoi la version 3 ?** La version 2 battait la copie, mais ses points faibles étaient mesurés. Avant de toucher au modèle, nous avons écrit les règles, puis essayé six améliorations (section « Version 3 : six améliorations testées »). Seules celles qui faisaient mieux à Tétouan, sans rendre aucune zone pire, ont été gardées : le calendrier marocain (les jours fériés ne ressemblent pas aux autres jours), plus de données (Tétouan n'a qu'une année, Laâyoune et Boujdour en ajoutent), et le modèle de secours (les mesures arrivent parfois en retard). La météo parfaite et un modèle séparé pour la zone 3 n'apportaient rien : ils n'ont pas été gardés.
+
+**Ce qui n'a pas changé.** La chaîne MLOps est la même pour les trois versions : DVC pour les données, MLflow pour les essais et le registre, Prefect pour le réentraînement, Evidently pour la dérive, SHAP pour les explications, FastAPI, Docker et Kubernetes pour le service. C'est ce qui a permis de changer de modèle deux fois sans tout reconstruire.
+
 ## Partie 9 — Version 2 : un modèle plus fort pour un vrai produit
 
 ### Pourquoi un nouveau modèle ?
@@ -1180,3 +1196,20 @@ C'était un choix de départ, pour construire la chaîne simplement. La version 
 ### Comment savoir que le modèle est bon et qu'il sert à quelque chose ?
 
 En le comparant à la copie de la veille, sur des mois qu'il n'a jamais vus, avec trois tests dont les règles sont fixées à l'avance. De septembre à décembre, la version 3 se trompe de 2,7 %, 3,3 % et 5,2 % selon la zone, contre 3,8 %, 6,0 % et 5,5 % pour la copie : nettement mieux en zones 1 et 2, à peine mieux en zone 3. Il sert à connaître à l'avance l'heure et le niveau du pic.
+
+## Partie 13 — Démonstration pas à pas
+
+1. **Avant de commencer (7 minutes).** Dans trois terminaux, depuis `tetouan-power` (environnement activé) : `mlflow server --host 127.0.0.1 --port 5000 --workers 1`, puis `prefect server start`, puis `python flows/drift_retrain.py`. La boucle dérive → réentraînement tourne pendant la présentation.
+2. **Démarrer l'application.** Double-cliquer sur `demarrer.bat` : trois fenêtres s'ouvrent (API sur 8010, site sur 8090, application mobile sur 8083).
+3. **Se connecter.** Ouvrir http://localhost:8090 et se connecter (identifiant `admin`). Sans compte, aucune page n'est accessible.
+4. **Page « Aujourd'hui ».** Le titre donne la réponse : l'heure et le niveau du pic. La courbe verte est la prévision, la zone claire la marge, la courbe noire la mesure. En haut à droite : choisir la zone et la journée ; « En direct » montre la correction au fil de la journée.
+5. **Page « Simulateur ».** Choisir le 24 août 2017, cocher « jour férié » : le pic baisse de 4 114 kW. Le curseur augmente la consommation de la veille : le pic monte.
+6. **Page « Historique ».** Les prévisions enregistrées, exportables en CSV.
+7. **Page « Modèle ».** L'erreur du modèle comparée à la copie de la veille, la dérive des données et ce qui fait changer la prévision (les jours précédents : 53 % ; le calendrier marocain : 3 %).
+8. **Page « Données ».** Un client importe ses propres mesures (fichier CSV) ; après 7 jours, les prévisions portent sur ses données.
+9. **Administration.** http://localhost:8090/admin : l'administration standard de Django (utilisateurs, prévisions enregistrées).
+10. **Application mobile.** Ouvrir http://localhost:8083 (ou scanner le QR code avec Expo Go). Onglet « Aujourd'hui » : le pic prévu. Onglet « Simuler » : appuyer trois fois sur « + » (+15 %), puis « Calculer la prévision ».
+11. **MLflow.** http://127.0.0.1:5000 : « Models » → `tetouan-power` → la version 4 porte l'alias « production ». « Experiments » : les essais, dont le modèle de secours `secours_j2`.
+12. **Prefect.** http://127.0.0.1:4200 : le flux `reentrainement-sur-derive` lancé au début, avec ses tâches (dérive, nouvelle fenêtre, challenger, comparaison, promotion).
+13. **Preuve du modèle.** Dans un terminal : `python src/verifier_modele.py` (1 minute) : les trois tests réussissent.
+14. **Après la démonstration.** `reinitialiser_demo.bat` remet la version 4 en production et les paramètres d'origine.
