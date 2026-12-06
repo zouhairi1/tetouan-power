@@ -22,7 +22,8 @@ periode = sys.argv[1] if len(sys.argv) > 1 else "prod"
 P = yaml.safe_load(open("params.yaml", encoding="utf-8"))["monitoring"]
 cols = P["columns"]
 
-reference = pd.read_csv("data/prepared/train.csv")[cols]
+train = pd.read_csv("data/prepared/train.csv")
+reference = train[train["reseau"] == "tetouan"][cols]      # version 3 : on surveille Tetouan, pas les autres villes apprises
 courant = pd.read_csv(f"data/prepared/{periode}.csv")[cols]
 
 rapport = Report([DataDriftPreset(drift_share=P["drift_share"])])
