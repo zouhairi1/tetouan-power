@@ -3,44 +3,60 @@ stages:
   prepare:
     cmd: python src/prepare.py
     deps:
+    - path: data/autres_villes/boujdour.csv
+      hash: md5
+      md5: 2fc91f4af232c539167473fc9e7ec1a4
+      size: 3689620
+    - path: data/autres_villes/laayoune.csv
+      hash: md5
+      md5: b90ec285f956ab58d4142f75ad199ec5
+      size: 5182628
     - path: data/raw/tetouan_power.csv
       hash: md5
       md5: 03d1833b9c7b4fb5f218a67bcb5ed299
       size: 4222390
+    - path: src/calendrier.py
+      hash: md5
+      md5: 40fa1b70f32a9209be351ca13506ca52
+      size: 3212
     - path: src/prepare.py
       hash: md5
-      md5: be62994ad40e363ab4da52d479c9f99e
-      size: 2613
+      md5: ce7f6d0303f23fcc260903688863386f
+      size: 5575
     - path: src/variables.py
       hash: md5
-      md5: f43f4be8e9c3056d9a5101de8e5b9c80
-      size: 2976
+      md5: d96750b7060a5c36849a92f8aa2e2c72
+      size: 3963
     params:
       params.yaml:
         prepare:
           train_end: '2017-07-01'
           test_end: '2017-08-01'
           prod_end: '2017-09-01'
+          autres_villes:
+          - laayoune
+          - boujdour
+          fin_autres_villes: '2023-09-01'
     outs:
     - path: data/prepared
       hash: md5
-      md5: b0973eda28c17394f047ba2987b9c9a2.dir
-      size: 25272440
-      nfiles: 3
+      md5: 85e31de01938986150296fbeeff039db.dir
+      size: 140023544
+      nfiles: 5
   validate:
     cmd: python src/validate.py
     deps:
     - path: data/prepared
       hash: md5
-      md5: b0973eda28c17394f047ba2987b9c9a2.dir
-      size: 25272440
-      nfiles: 3
+      md5: 85e31de01938986150296fbeeff039db.dir
+      size: 140023544
+      nfiles: 5
     - path: src/validate.py
       hash: md5
-      md5: 311cc147f76e3f09b4bf206d21a12a58
-      size: 3478
+      md5: 6f0cac79dd625a6015b53273056b0d6c
+      size: 4495
     outs:
     - path: reports/validation.json
       hash: md5
-      md5: 1c70de243c4215a9b3e9347b72d3fa16
-      size: 8657
+      md5: ff9bc4b8e9edd48b57841aab77b07f9d
+      size: 10871

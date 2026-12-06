@@ -1,6 +1,6 @@
 {
   "valide": true,
-  "nb_controles": 55,
+  "nb_controles": 69,
   "nb_echecs": 0,
   "resultats": [
     {
@@ -13,7 +13,7 @@
       "partie": "train",
       "controle": "au moins 1 000 lignes",
       "ok": true,
-      "detail": "75168 lignes"
+      "detail": "431280 lignes"
     },
     {
       "partie": "train",
@@ -29,51 +29,33 @@
     },
     {
       "partie": "train",
-      "controle": "conso dans [1000, 100000]",
-      "ok": true,
-      "detail": "min 8560.08, max 49360.53, 0 hors bornes"
-    },
-    {
-      "partie": "train",
-      "controle": "hier dans [1000, 100000]",
-      "ok": true,
-      "detail": "min 8560.08, max 49360.53, 0 hors bornes"
-    },
-    {
-      "partie": "train",
-      "controle": "niveau dans [1000, 100000]",
-      "ok": true,
-      "detail": "min 16567.41, max 36620.11, 0 hors bornes"
-    },
-    {
-      "partie": "train",
       "controle": "r_2j dans [-1.5, 1.5]",
       "ok": true,
-      "detail": "min -0.78, max 0.83, 0 hors bornes"
+      "detail": "min -1.41, max 1.47, 0 hors bornes"
     },
     {
       "partie": "train",
       "controle": "r_7j dans [-1.5, 1.5]",
       "ok": true,
-      "detail": "min -0.74, max 0.66, 0 hors bornes"
+      "detail": "min -1.50, max 1.49, 0 hors bornes"
     },
     {
       "partie": "train",
       "controle": "r_moy7 dans [-1.5, 1.5]",
       "ok": true,
-      "detail": "min -0.60, max 0.49, 0 hors bornes"
+      "detail": "min -1.12, max 1.31, 0 hors bornes"
     },
     {
       "partie": "train",
       "controle": "d_niveau dans [-1, 1]",
       "ok": true,
-      "detail": "min -0.24, max 0.18, 0 hors bornes"
+      "detail": "min -0.59, max 0.73, 0 hors bornes"
     },
     {
       "partie": "train",
       "controle": "d_minuit dans [-1, 1]",
       "ok": true,
-      "detail": "min -0.26, max 0.18, 0 hors bornes"
+      "detail": "min -0.95, max 1.00, 0 hors bornes"
     },
     {
       "partie": "train",
@@ -107,6 +89,60 @@
     },
     {
       "partie": "train",
+      "controle": "ferie dans [0, 1]",
+      "ok": true,
+      "detail": "min 0.00, max 1.00, 0 hors bornes"
+    },
+    {
+      "partie": "train",
+      "controle": "veille_ferie dans [0, 1]",
+      "ok": true,
+      "detail": "min 0.00, max 1.00, 0 hors bornes"
+    },
+    {
+      "partie": "train",
+      "controle": "ramadan dans [0, 1]",
+      "ok": true,
+      "detail": "min 0.00, max 1.00, 0 hors bornes"
+    },
+    {
+      "partie": "train",
+      "controle": "veille_ramadan dans [0, 1]",
+      "ok": true,
+      "detail": "min 0.00, max 1.00, 0 hors bornes"
+    },
+    {
+      "partie": "train",
+      "controle": "conso dans [1000, 100000]",
+      "ok": true,
+      "detail": "min 8560.08, max 49360.53, 0 hors bornes"
+    },
+    {
+      "partie": "train",
+      "controle": "hier dans [1000, 100000]",
+      "ok": true,
+      "detail": "min 8560.08, max 49360.53, 0 hors bornes"
+    },
+    {
+      "partie": "train",
+      "controle": "niveau dans [1000, 100000]",
+      "ok": true,
+      "detail": "min 16567.41, max 36620.11, 0 hors bornes"
+    },
+    {
+      "partie": "train",
+      "controle": "autres villes : consommations positives",
+      "ok": true,
+      "detail": "0 valeur(s) <= 0"
+    },
+    {
+      "partie": "train",
+      "controle": "autres villes : journees completes",
+      "ok": true,
+      "detail": "0 journee(s) incomplete(s)"
+    },
+    {
+      "partie": "train",
       "controle": "pas de temps regulier (10 min)",
       "ok": true,
       "detail": "0 ecart(s) irregulier(s)"
@@ -134,24 +170,6 @@
       "controle": "zone dans [1, 3]",
       "ok": true,
       "detail": "min 1.00, max 3.00, 0 hors bornes"
-    },
-    {
-      "partie": "test",
-      "controle": "conso dans [1000, 100000]",
-      "ok": true,
-      "detail": "min 12497.47, max 51540.20, 0 hors bornes"
-    },
-    {
-      "partie": "test",
-      "controle": "hier dans [1000, 100000]",
-      "ok": true,
-      "detail": "min 12497.47, max 51540.20, 0 hors bornes"
-    },
-    {
-      "partie": "test",
-      "controle": "niveau dans [1000, 100000]",
-      "ok": true,
-      "detail": "min 19461.75, max 37816.15, 0 hors bornes"
     },
     {
       "partie": "test",
@@ -215,6 +233,48 @@
     },
     {
       "partie": "test",
+      "controle": "ferie dans [0, 1]",
+      "ok": true,
+      "detail": "min 0.00, max 1.00, 0 hors bornes"
+    },
+    {
+      "partie": "test",
+      "controle": "veille_ferie dans [0, 1]",
+      "ok": true,
+      "detail": "min 0.00, max 1.00, 0 hors bornes"
+    },
+    {
+      "partie": "test",
+      "controle": "ramadan dans [0, 1]",
+      "ok": true,
+      "detail": "min 0.00, max 0.00, 0 hors bornes"
+    },
+    {
+      "partie": "test",
+      "controle": "veille_ramadan dans [0, 1]",
+      "ok": true,
+      "detail": "min 0.00, max 0.00, 0 hors bornes"
+    },
+    {
+      "partie": "test",
+      "controle": "conso dans [1000, 100000]",
+      "ok": true,
+      "detail": "min 12497.47, max 51540.20, 0 hors bornes"
+    },
+    {
+      "partie": "test",
+      "controle": "hier dans [1000, 100000]",
+      "ok": true,
+      "detail": "min 12497.47, max 51540.20, 0 hors bornes"
+    },
+    {
+      "partie": "test",
+      "controle": "niveau dans [1000, 100000]",
+      "ok": true,
+      "detail": "min 19461.75, max 37816.15, 0 hors bornes"
+    },
+    {
+      "partie": "test",
       "controle": "pas de temps regulier (10 min)",
       "ok": true,
       "detail": "0 ecart(s) irregulier(s)"
@@ -242,24 +302,6 @@
       "controle": "zone dans [1, 3]",
       "ok": true,
       "detail": "min 1.00, max 3.00, 0 hors bornes"
-    },
-    {
-      "partie": "prod",
-      "controle": "conso dans [1000, 100000]",
-      "ok": true,
-      "detail": "min 9961.13, max 52204.40, 0 hors bornes"
-    },
-    {
-      "partie": "prod",
-      "controle": "hier dans [1000, 100000]",
-      "ok": true,
-      "detail": "min 10821.82, max 52204.40, 0 hors bornes"
-    },
-    {
-      "partie": "prod",
-      "controle": "niveau dans [1000, 100000]",
-      "ok": true,
-      "detail": "min 20624.99, max 37893.69, 0 hors bornes"
     },
     {
       "partie": "prod",
@@ -323,13 +365,55 @@
     },
     {
       "partie": "prod",
+      "controle": "ferie dans [0, 1]",
+      "ok": true,
+      "detail": "min 0.00, max 1.00, 0 hors bornes"
+    },
+    {
+      "partie": "prod",
+      "controle": "veille_ferie dans [0, 1]",
+      "ok": true,
+      "detail": "min 0.00, max 1.00, 0 hors bornes"
+    },
+    {
+      "partie": "prod",
+      "controle": "ramadan dans [0, 1]",
+      "ok": true,
+      "detail": "min 0.00, max 0.00, 0 hors bornes"
+    },
+    {
+      "partie": "prod",
+      "controle": "veille_ramadan dans [0, 1]",
+      "ok": true,
+      "detail": "min 0.00, max 0.00, 0 hors bornes"
+    },
+    {
+      "partie": "prod",
+      "controle": "conso dans [1000, 100000]",
+      "ok": true,
+      "detail": "min 9961.13, max 52204.40, 0 hors bornes"
+    },
+    {
+      "partie": "prod",
+      "controle": "hier dans [1000, 100000]",
+      "ok": true,
+      "detail": "min 10821.82, max 52204.40, 0 hors bornes"
+    },
+    {
+      "partie": "prod",
+      "controle": "niveau dans [1000, 100000]",
+      "ok": true,
+      "detail": "min 20624.99, max 37893.69, 0 hors bornes"
+    },
+    {
+      "partie": "prod",
       "controle": "pas de temps regulier (10 min)",
       "ok": true,
       "detail": "0 ecart(s) irregulier(s)"
     },
     {
       "partie": "toutes",
-      "controle": "ordre chronologique train < test < prod",
+      "controle": "ordre chronologique train < test < prod (Tetouan)",
       "ok": true,
       "detail": "sans chevauchement"
     }

@@ -42,9 +42,9 @@ import yaml
 from sklearn.ensemble import ExtraTreesRegressor
 
 from calendrier import variables_calendrier
-from prepare import RAW, charger, nettoyer
+from prepare import RAW, charger, lire_ville, nettoyer
 from variables import CALENDRIER, PAR_JOUR, ajouter_temps
-from verifier_modele import VILLES, confiance, lire_ville
+from verifier_modele import VILLES, confiance
 
 PARAMS = yaml.safe_load(open("params.yaml", encoding="utf-8"))
 T, FEN = PARAMS["train"], PARAMS["prepare"]

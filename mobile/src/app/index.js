@@ -69,6 +69,7 @@ export default function Aujourdhui() {
           </View>
         )}
         {journee.rejeu && <Text style={s.note}>Démonstration : nous rejouons le {new Date(`${journee.jour}T12:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}.</Text>}
+        {journee.secours && <Text style={s.note}>Les mesures d'hier ne sont pas encore arrivées : prévision faite à partir d'avant-hier.</Text>}
       </View>
     </ScrollView>
   );

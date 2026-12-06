@@ -10,6 +10,9 @@ de lancer les tests.
            reussi si le niveau du pic est plus juste que copier la veille dans au moins 2 zones sur 3.
   Test 3 - Trois autres villes du Maroc, 2022 a 2024 (15 zones, donnees recentes et reelles)
            reussi si le modele fait mieux que copier la veille dans au moins la moitie des zones.
+           Version 3 : Laayoune et Boujdour servent a l'entrainement jusqu'a aout 2023 ; elles ne sont donc
+           testees qu'a partir de septembre 2023. Foum El Oued, jamais vue, est testee sur toute la periode.
+Le test 1 dit aussi quelle part des mesures tombe dans la marge affichee (prevue : 90 %).
 
 Lancer depuis le dossier tetouan-power :
   python src/verifier_modele.py          les trois tests
@@ -33,13 +36,17 @@ import numpy as np
 import pandas as pd
 from scipy.stats import binomtest
 
-from prepare import RAW, charger, nettoyer
+import yaml
+
+from prepare import RAW, charger, lire_ville, nettoyer
 from variables import FEATURES, JOURS_REQUIS, PAR_JOUR, ZONES, construire, en_kw
 
 DEBUT_CONTROLE = "2017-09-01"                            # le modele en service a appris avant juillet 2017
 VILLES = {"Laâyoune": "laayoune", "Boujdour": "boujdour", "Foum El Oued": "foum_eloued"}
 VERT, ENCRE = "#00855f", "#50665e"
 modele = joblib.load("models/model.pkl")
+INFO = json.load(open("models/model_info.json"))
+PREPARE = yaml.safe_load(open("params.yaml", encoding="utf-8"))["prepare"]
 resultats = {}
 
 
@@ -123,11 +130,14 @@ def test_1(X):
     lignes = []
     for numero in (1, 2, 3):
         z = X[X["zone"] == numero]
+        marge = z["datetime"].dt.hour.map(lambda h: INFO["marges"][ZONES[numero - 1]][h]) * z["niveau"]
         lignes.append({"zone": f"Zone {numero}", "modele": erreur(z, "modele"), "veille": erreur(z, "veille"),
+                       "dans_la_marge": float(((z["modele"] - z["conso"]).abs() <= marge).mean() * 100),
                        "confiance": confiance(par_jour(z, "modele"), par_jour(z, "veille"))})
     for l in lignes:
         print(f"   {l['zone']} : modèle {l['modele']:4.1f} %   copier la veille {l['veille']:4.1f} %   "
-              f"{'mieux' if l['modele'] < l['veille'] else 'PAS MIEUX'}\n      {texte_confiance(l['confiance'])}")
+              f"{'mieux' if l['modele'] < l['veille'] else 'PAS MIEUX'}   dans la marge à 90 % : {l['dans_la_marge']:.0f} %"
+              f"\n      {texte_confiance(l['confiance'])}")
     graphique("reports/verif_1_mois.png", "Test 1 – Tétouan, septembre à décembre 2017",
               [l["zone"] for l in lignes], [l["modele"] for l in lignes], [l["veille"] for l in lignes])
     gagnees = sum(l["modele"] < l["veille"] for l in lignes)
@@ -167,35 +177,28 @@ def test_2(X):
 
 
 # --- Test 3 ------------------------------------------------------------------
-def lire_ville(fichier):
-    """Grille reguliere de 10 minutes. Les journees avec une coupure (0) ou un trou de plus d'une heure sont ecartees."""
-    d = pd.read_csv(fichier, parse_dates=["datetime"]).drop_duplicates("datetime")    # changements d'heure
-    d = d.set_index("datetime").sort_index()
-    grille = pd.date_range(d.index[0].normalize() + pd.Timedelta(days=1), d.index[-1].normalize(),
-                           freq="10min", inclusive="left")
-    d = d.reindex(grille).where(lambda v: v > 0)                                       # 0 = compteur coupe
-    d = d.interpolate(limit=5, limit_area="inside")
-    incomplets = d.isna().groupby(d.index.normalize()).transform("any")
-    return d.mask(incomplets).rename_axis("datetime")
-
-
 def test_3():
     print("\nTEST 3 - Trois autres villes du Maroc, septembre 2022 à mai 2024 (le modèle n'a jamais vu ces villes)")
     lignes = []
     for ville, fichier in VILLES.items():
         d = lire_ville(f"data/autres_villes/{fichier}.csv")
+        appris = fichier in PREPARE.get("autres_villes", [])
         for colonne in d.columns:
             # chaque zone passe par le modele comme une zone 1 de Tetouan (regle fixee avant le test)
             serie = d[colonne]
             X = prevoir(pd.DataFrame({"datetime": d.index, **{z: serie.to_numpy() for z in ZONES}}))
             X = X[X["zone"] == 1]
-            lignes.append({"zone": f"{ville} {colonne.replace('zone', 'zone ')}", "jours": int(X["jour"].nunique()),
+            if appris:                                   # mois deja vus a l'entrainement : exclus
+                X = X[X["datetime"] >= PREPARE["fin_autres_villes"]]
+            lignes.append({"zone": f"{ville} {colonne.replace('zone', 'zone ')}" + (" *" if appris else ""),
+                           "jours": int(X["jour"].nunique()),
                            "modele": erreur(X, "modele"), "veille": erreur(X, "veille"),
                            "confiance": confiance(par_jour(X, "modele"), par_jour(X, "veille"))})
     for l in lignes:
         print(f"   {l['zone']:22s} ({l['jours']:3d} jours) : modèle {l['modele']:5.1f} %   copier la veille "
               f"{l['veille']:5.1f} %   {'mieux' if l['modele'] < l['veille'] else 'PAS MIEUX'}\n      {texte_confiance(l['confiance'])}")
-    graphique("reports/verif_3_villes.png", "Test 3 – Autres villes du Maroc, septembre 2022 à mai 2024",
+    print("   * ville apprise jusqu'à août 2023 : testée de septembre 2023 à mai 2024 seulement")
+    graphique("reports/verif_3_villes.png", "Test 3 – Autres villes du Maroc, 2022 à 2024 (* : depuis septembre 2023)",
               [l["zone"] for l in lignes], [l["modele"] for l in lignes], [l["veille"] for l in lignes])
     gagnees = sum(l["modele"] < l["veille"] for l in lignes)
     return {"zones": lignes, "reussi": verdict("Test 3", gagnees, len(lignes), (len(lignes) + 1) // 2)}

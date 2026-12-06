@@ -3,46 +3,49 @@
     "zones": [
       {
         "zone": "Zone 1",
-        "modele": 2.6583484473584456,
+        "modele": 2.7057811445464597,
         "veille": 3.753371925033348,
+        "dans_la_marge": 93.2449494949495,
         "confiance": {
           "jours": 121,
-          "jours_gagnes_pct": 78.5,
-          "hasard_p": 9.96009786778143e-11,
-          "gain_points": 1.1,
+          "jours_gagnes_pct": 68.6,
+          "hasard_p": 2.633665468533018e-05,
+          "gain_points": 1.05,
           "intervalle_95": [
-            0.85,
-            1.3
+            0.86,
+            1.21
           ]
         }
       },
       {
         "zone": "Zone 2",
-        "modele": 3.5486510422068656,
+        "modele": 3.2736762843633005,
         "veille": 6.00512266591197,
+        "dans_la_marge": 91.47727272727273,
         "confiance": {
           "jours": 121,
-          "jours_gagnes_pct": 71.9,
-          "hasard_p": 7.858268594332723e-07,
-          "gain_points": 2.46,
+          "jours_gagnes_pct": 79.3,
+          "hasard_p": 2.6515465918393152e-11,
+          "gain_points": 2.73,
           "intervalle_95": [
-            1.8,
-            3.07
+            2.23,
+            3.24
           ]
         }
       },
       {
         "zone": "Zone 3",
-        "modele": 5.442075457299344,
+        "modele": 5.221885274432781,
         "veille": 5.529111353402615,
+        "dans_la_marge": 87.73530762167125,
         "confiance": {
           "jours": 121,
-          "jours_gagnes_pct": 66.1,
-          "hasard_p": 0.0002492809788487098,
-          "gain_points": 0.09,
+          "jours_gagnes_pct": 68.6,
+          "hasard_p": 2.633665468533018e-05,
+          "gain_points": 0.31,
           "intervalle_95": [
-            -0.76,
-            0.66
+            -0.75,
+            1.02
           ]
         }
       }
@@ -54,54 +57,54 @@
       {
         "zone": "Zone 1",
         "jours": 121,
-        "modele": 2.1287324512144865,
-        "modele_heure_1h": 93.38842975206612,
+        "modele": 2.256511576863994,
+        "modele_heure_1h": 90.08264462809917,
         "veille": 2.695266646756051,
         "veille_heure_1h": 84.29752066115702,
         "confiance": {
           "jours": 121,
-          "jours_gagnes_pct": 62.0,
-          "hasard_p": 0.005305729962669115,
-          "gain_points": 0.57,
+          "jours_gagnes_pct": 54.5,
+          "hasard_p": 0.18168163027404854,
+          "gain_points": 0.44,
           "intervalle_95": [
-            0.26,
-            0.84
+            0.11,
+            0.75
           ]
         }
       },
       {
         "zone": "Zone 2",
         "jours": 121,
-        "modele": 3.0784153150604494,
+        "modele": 2.9477984693399284,
         "modele_heure_1h": 85.9504132231405,
         "veille": 4.485499237603488,
         "veille_heure_1h": 73.55371900826447,
         "confiance": {
           "jours": 121,
-          "jours_gagnes_pct": 66.1,
-          "hasard_p": 0.0002492809788487098,
-          "gain_points": 1.41,
+          "jours_gagnes_pct": 64.5,
+          "hasard_p": 0.0009365474650161143,
+          "gain_points": 1.54,
           "intervalle_95": [
-            0.77,
-            1.99
+            0.98,
+            2.06
           ]
         }
       },
       {
         "zone": "Zone 3",
         "jours": 121,
-        "modele": 3.770447409148972,
+        "modele": 3.709204371374663,
         "modele_heure_1h": 73.55371900826447,
         "veille": 3.947182312422127,
         "veille_heure_1h": 71.07438016528926,
         "confiance": {
           "jours": 121,
-          "jours_gagnes_pct": 46.3,
-          "hasard_p": 0.8183183697259515,
-          "gain_points": 0.18,
+          "jours_gagnes_pct": 52.1,
+          "hasard_p": 0.35814705728832064,
+          "gain_points": 0.24,
           "intervalle_95": [
-            -0.4,
-            0.77
+            -0.38,
+            0.88
           ]
         }
       }
@@ -111,241 +114,241 @@
   "test_3": {
     "zones": [
       {
-        "zone": "Laâyoune zone 1",
-        "jours": 585,
-        "modele": 20.626070048637622,
-        "veille": 23.327768675771743,
+        "zone": "Laâyoune zone 1 *",
+        "jours": 258,
+        "modele": 17.65135985233267,
+        "veille": 21.5609182647475,
         "confiance": {
-          "jours": 585,
-          "jours_gagnes_pct": 71.6,
-          "hasard_p": 1.6519423907152677e-26,
-          "gain_points": 2.7,
+          "jours": 258,
+          "jours_gagnes_pct": 70.9,
+          "hasard_p": 6.84180573233467e-12,
+          "gain_points": 3.91,
           "intervalle_95": [
-            2.17,
-            3.22
+            3.17,
+            4.69
           ]
         }
       },
       {
-        "zone": "Laâyoune zone 2",
-        "jours": 560,
-        "modele": 10.313288119379441,
-        "veille": 11.074247785270725,
+        "zone": "Laâyoune zone 2 *",
+        "jours": 250,
+        "modele": 8.590004051474917,
+        "veille": 9.58339982752934,
         "confiance": {
-          "jours": 560,
-          "jours_gagnes_pct": 68.6,
-          "hasard_p": 4.342851144120435e-19,
-          "gain_points": 0.76,
+          "jours": 250,
+          "jours_gagnes_pct": 68.8,
+          "hasard_p": 1.3305139724157625e-09,
+          "gain_points": 0.99,
           "intervalle_95": [
-            0.29,
-            1.27
+            0.05,
+            1.9
           ]
         }
       },
       {
-        "zone": "Laâyoune zone 3",
-        "jours": 563,
-        "modele": 6.298004880870072,
-        "veille": 6.897728568624902,
+        "zone": "Laâyoune zone 3 *",
+        "jours": 248,
+        "modele": 7.682131742462298,
+        "veille": 8.76740819363069,
         "confiance": {
-          "jours": 563,
-          "jours_gagnes_pct": 71.4,
-          "hasard_p": 4.453987475384777e-25,
-          "gain_points": 0.6,
+          "jours": 248,
+          "jours_gagnes_pct": 73.0,
+          "hasard_p": 1.3611916127658937e-13,
+          "gain_points": 1.09,
           "intervalle_95": [
-            0.37,
-            0.84
+            0.6,
+            1.52
           ]
         }
       },
       {
-        "zone": "Laâyoune zone 4",
-        "jours": 542,
-        "modele": 4.651550613710025,
-        "veille": 5.058215302391878,
+        "zone": "Laâyoune zone 4 *",
+        "jours": 232,
+        "modele": 4.794025743770439,
+        "veille": 5.665820240967541,
         "confiance": {
-          "jours": 542,
-          "jours_gagnes_pct": 63.1,
-          "hasard_p": 5.626703794367516e-10,
-          "gain_points": 0.41,
+          "jours": 232,
+          "jours_gagnes_pct": 62.9,
+          "hasard_p": 4.94052214962626e-05,
+          "gain_points": 0.87,
           "intervalle_95": [
-            0.19,
-            0.61
+            0.36,
+            1.41
           ]
         }
       },
       {
-        "zone": "Laâyoune zone 5",
-        "jours": 555,
-        "modele": 15.61146487000236,
-        "veille": 15.96022782310432,
+        "zone": "Laâyoune zone 5 *",
+        "jours": 240,
+        "modele": 6.128395994638634,
+        "veille": 9.039429079210525,
         "confiance": {
-          "jours": 555,
-          "jours_gagnes_pct": 67.2,
-          "hasard_p": 1.8793751960525532e-16,
-          "gain_points": 0.35,
+          "jours": 240,
+          "jours_gagnes_pct": 71.7,
+          "hasard_p": 7.107849496654608e-12,
+          "gain_points": 2.91,
           "intervalle_95": [
-            -0.35,
-            0.93
+            0.77,
+            7.09
           ]
         }
       },
       {
-        "zone": "Boujdour zone 1",
-        "jours": 558,
-        "modele": 12.879176585193358,
-        "veille": 14.087702686820746,
+        "zone": "Boujdour zone 1 *",
+        "jours": 248,
+        "modele": 9.766572449551418,
+        "veille": 10.749991008061878,
         "confiance": {
-          "jours": 558,
-          "jours_gagnes_pct": 74.4,
-          "hasard_p": 5.166845688560671e-32,
-          "gain_points": 1.21,
+          "jours": 248,
+          "jours_gagnes_pct": 72.6,
+          "hasard_p": 3.665702611938174e-13,
+          "gain_points": 0.98,
           "intervalle_95": [
-            0.83,
-            1.58
+            -0.02,
+            1.65
           ]
         }
       },
       {
-        "zone": "Boujdour zone 2",
-        "jours": 538,
-        "modele": 7.950300367817656,
-        "veille": 8.598057160996362,
+        "zone": "Boujdour zone 2 *",
+        "jours": 248,
+        "modele": 9.97672661933185,
+        "veille": 12.434860376585783,
         "confiance": {
-          "jours": 538,
-          "jours_gagnes_pct": 71.2,
-          "hasard_p": 1.3873997919372127e-23,
-          "gain_points": 0.65,
+          "jours": 248,
+          "jours_gagnes_pct": 77.8,
+          "hasard_p": 1.8356969083946642e-19,
+          "gain_points": 2.46,
           "intervalle_95": [
-            0.32,
-            0.97
+            1.72,
+            3.27
           ]
         }
       },
       {
-        "zone": "Boujdour zone 3",
-        "jours": 555,
-        "modele": 15.028955785088712,
-        "veille": 16.14660673203532,
+        "zone": "Boujdour zone 3 *",
+        "jours": 248,
+        "modele": 12.4458871424684,
+        "veille": 15.213616937014457,
         "confiance": {
-          "jours": 555,
-          "jours_gagnes_pct": 63.2,
-          "hasard_p": 2.2869869514038555e-10,
-          "gain_points": 1.12,
+          "jours": 248,
+          "jours_gagnes_pct": 67.3,
+          "hasard_p": 2.5067039339426697e-08,
+          "gain_points": 2.77,
           "intervalle_95": [
-            0.55,
-            1.66
+            1.42,
+            4.41
           ]
         }
       },
       {
         "zone": "Foum El Oued zone 1",
         "jours": 515,
-        "modele": 34.23848066318643,
+        "modele": 36.3179607772083,
         "veille": 35.79235733196604,
         "confiance": {
           "jours": 515,
-          "jours_gagnes_pct": 63.5,
-          "hasard_p": 4.756876348899742e-10,
-          "gain_points": 1.55,
+          "jours_gagnes_pct": 60.6,
+          "hasard_p": 8.941241915802326e-07,
+          "gain_points": -0.53,
           "intervalle_95": [
-            0.05,
-            3.44
+            -3.25,
+            1.96
           ]
         }
       },
       {
         "zone": "Foum El Oued zone 2",
         "jours": 558,
-        "modele": 21.621807479464447,
+        "modele": 22.106443664779086,
         "veille": 21.876352693482406,
         "confiance": {
           "jours": 558,
-          "jours_gagnes_pct": 57.2,
-          "hasard_p": 0.0004048458210095766,
-          "gain_points": 0.25,
+          "jours_gagnes_pct": 60.2,
+          "hasard_p": 7.951454045342769e-07,
+          "gain_points": -0.23,
           "intervalle_95": [
-            -0.7,
-            1.22
+            -2.24,
+            1.55
           ]
         }
       },
       {
         "zone": "Foum El Oued zone 3",
         "jours": 566,
-        "modele": 23.683821258473493,
+        "modele": 23.838444447343594,
         "veille": 25.873602767762616,
         "confiance": {
           "jours": 566,
           "jours_gagnes_pct": 66.3,
           "hasard_p": 4.227692296747881e-15,
-          "gain_points": 2.19,
+          "gain_points": 2.04,
           "intervalle_95": [
-            1.32,
-            3.01
+            0.2,
+            3.62
           ]
         }
       },
       {
         "zone": "Foum El Oued zone 4",
         "jours": 523,
-        "modele": 32.22977954392709,
+        "modele": 35.90813846399386,
         "veille": 33.49427708519404,
         "confiance": {
           "jours": 523,
-          "jours_gagnes_pct": 60.4,
-          "hasard_p": 1.074980726193903e-06,
-          "gain_points": 1.26,
+          "jours_gagnes_pct": 59.8,
+          "hasard_p": 3.842741183783434e-06,
+          "gain_points": -2.41,
           "intervalle_95": [
-            -0.03,
-            2.56
+            -5.89,
+            0.73
           ]
         }
       },
       {
         "zone": "Foum El Oued zone 5",
         "jours": 557,
-        "modele": 10.62390037113275,
+        "modele": 10.173848064671077,
         "veille": 12.27864747389464,
         "confiance": {
           "jours": 557,
-          "jours_gagnes_pct": 86.2,
-          "hasard_p": 1.8926746132470482e-72,
-          "gain_points": 1.65,
+          "jours_gagnes_pct": 89.0,
+          "hasard_p": 4.933442166686001e-86,
+          "gain_points": 2.1,
           "intervalle_95": [
-            1.46,
-            1.83
+            1.87,
+            2.34
           ]
         }
       },
       {
         "zone": "Foum El Oued zone 6",
         "jours": 540,
-        "modele": 6.509490627921756,
+        "modele": 6.145519188268482,
         "veille": 5.903551940474977,
         "confiance": {
           "jours": 540,
-          "jours_gagnes_pct": 53.7,
-          "hasard_p": 0.046599057111377906,
-          "gain_points": -0.61,
+          "jours_gagnes_pct": 56.5,
+          "hasard_p": 0.0014750514660663906,
+          "gain_points": -0.24,
           "intervalle_95": [
-            -1.08,
-            -0.18
+            -0.94,
+            0.27
           ]
         }
       },
       {
         "zone": "Foum El Oued zone 7",
         "jours": 562,
-        "modele": 24.84838671751818,
+        "modele": 25.326348251237384,
         "veille": 26.797069244019934,
         "confiance": {
           "jours": 562,
-          "jours_gagnes_pct": 65.8,
-          "hasard_p": 2.552878390625542e-14,
-          "gain_points": 1.95,
+          "jours_gagnes_pct": 64.4,
+          "hasard_p": 4.00919730910726e-12,
+          "gain_points": 1.47,
           "intervalle_95": [
-            1.17,
+            0.12,
             2.72
           ]
         }

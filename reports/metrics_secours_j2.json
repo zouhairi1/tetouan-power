@@ -1,0 +1,11 @@
+{
+  "run_id": "d98af3115ba345f79a594cea33b3dd46",
+  "test_mae": 1282.6,
+  "test_rmse": 1777.4,
+  "test_r2": 0.9506,
+  "test_mape": 4.46,
+  "test_pic": 1495.9,
+  "test_mape_zone1": 3.87,
+  "test_mape_zone2": 4.69,
+  "test_mape_zone3": 4.83
+}

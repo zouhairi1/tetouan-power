@@ -4,7 +4,10 @@ stages:
     deps:                                   # si l'un change, l'etape est rejouee
       - src/prepare.py
       - src/variables.py
+      - src/calendrier.py                   # version 3 : calendrier marocain
       - data/raw/tetouan_power.csv
+      - data/autres_villes/laayoune.csv     # version 3 : autres villes, ajoutees a l'entrainement
+      - data/autres_villes/boujdour.csv
     params:
       - prepare                             # dates de decoupage
     outs:

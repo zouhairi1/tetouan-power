@@ -13,6 +13,8 @@ import pandas as pd
 
 from src.variables import JOURS_REQUIS, PAR_JOUR, ZONES
 
+JOURS_LUS = JOURS_REQUIS + 1                             # un jour de plus : le modele de secours part d'avant-hier
+
 BASE = Path(os.getenv("BASE_MESURES", "donnees/mesures.db"))
 DEMO = "models/mesures_demo.csv"
 TROU_MAX = 5                                             # trous de moins d'une heure : completes (mesures horaires acceptees)
@@ -46,7 +48,7 @@ def jours_previsibles():
         derniere = c.execute("SELECT max(datetime) FROM mesures").fetchone()[0]
     premier = jours[0]
     for j in jours[1:]:
-        if premier - j > timedelta(1):
+        if premier - j > timedelta(2):                   # un jour manquant n'interrompt pas (modele de secours)
             break
         premier = j
     complet = derniere[11:13] == "23"                    # journee terminee : on peut prevoir le lendemain
@@ -54,13 +56,13 @@ def jours_previsibles():
 
 
 def lire(jour):
-    """Les 7 jours avant la journee, puis la journee elle-meme (vide si elle n'est pas encore mesuree)."""
-    grille = pd.date_range(jour - timedelta(JOURS_REQUIS), periods=(JOURS_REQUIS + 1) * PAR_JOUR, freq="10min")
+    """Les 8 jours avant la journee, puis la journee elle-meme (vide si elle n'est pas encore mesuree)."""
+    grille = pd.date_range(jour - timedelta(JOURS_LUS), periods=(JOURS_LUS + 1) * PAR_JOUR, freq="10min")
     with closing(connexion()) as c:
         df = pd.read_sql_query("SELECT * FROM mesures WHERE datetime BETWEEN ? AND ?", c, parse_dates=["datetime"],
                                params=(str(grille[0]), str(grille[-1])))
     df = df.set_index("datetime").reindex(grille).astype(float)
     df = df.interpolate(limit=TROU_MAX, limit_area="inside")
-    passe = JOURS_REQUIS * PAR_JOUR
+    passe = JOURS_LUS * PAR_JOUR
     df.iloc[:passe] = df.iloc[:passe].ffill(limit=TROU_MAX)
     return df.rename_axis("datetime").reset_index()

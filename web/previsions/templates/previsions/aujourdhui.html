@@ -4,7 +4,7 @@
 {% block titre %}
 <div>
   <h1 id="titre">Pic prévu à {{ prevu.pic_heure|slice:":2" }} h {{ prevu.pic_heure|slice:"3:" }}</h1>
-  <p><span id="detail">{{ prevu.pic_kw|floatformat:"0g" }} kW, {{ nom_zone|lower }}</span>. {% if direct and journee.rejeu %}Démonstration : nous rejouons le {{ jour|date:"j F Y" }}.{% elif not direct %}Journée du {{ jour|date:"j F Y" }}.{% endif %}</p>
+  <p><span id="detail">{{ prevu.pic_kw|floatformat:"0g" }} kW, {{ nom_zone|lower }}</span>. {% if direct and journee.rejeu %}Démonstration : nous rejouons le {{ jour|date:"j F Y" }}.{% elif not direct %}Journée du {{ jour|date:"j F Y" }}.{% endif %}{% if journee.secours %} Les mesures d'hier ne sont pas encore arrivées : prévision faite à partir d'avant-hier.{% endif %}</p>
 </div>
 {% include "previsions/_jours.html" %}
 {% endblock %}

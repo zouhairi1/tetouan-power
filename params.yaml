@@ -2,6 +2,8 @@ prepare:
   train_end: "2017-07-01"       # fin de l'entrainement (exclue) ; au depart 2017-06-01 (janvier-mai)
   test_end: "2017-08-01"        # fin du test ; au depart 2017-07-01 (juin)
   prod_end: "2017-09-01"        # fin de la production simulee (ete)
+  autres_villes: [laayoune, boujdour]   # version 3 : ajoutees a l'entrainement (Foum El Oued reste jamais vue)
+  fin_autres_villes: "2023-09-01"       # au-dela : reserve aux tests
 
 train:
   seed: 42

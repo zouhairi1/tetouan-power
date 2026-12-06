@@ -3,6 +3,7 @@ Lancer depuis le dossier tetouan-power : python -m pytest -q
 """
 import os
 import tempfile
+from contextlib import closing
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -128,6 +129,22 @@ def test_client_envoie_ses_mesures(base_vide):           # ses propres donnees, 
     assert not j["rejeu"] and j["jour"] == date.today().isoformat()
     assert j["points"][0]["reel_kw"] is None             # la journee n'est pas encore mesuree
     assert 1_000 < max(p["prevision_kw"] for p in j["points"]) < 6_000
+
+
+def test_hier_manquant(base_vide):                       # les mesures d'hier ne sont pas arrivees : modele de secours
+    with closing(mesures.connexion()) as c, c:
+        c.execute("DELETE FROM mesures WHERE date(datetime) = '2017-08-23'")
+    j = journee(zone="zone1").json()
+    assert j["secours"] and len(j["points"]) == 144
+    assert all(10_000 < p["prevision_kw"] < 60_000 for p in j["points"])
+    assert not journee(jour="2017-08-22").json()["secours"]                   # journee normale avant le trou
+    assert journee(jour="2017-08-25").status_code == 409                      # le trou est au milieu des 7 jours
+
+
+def test_calendrier_connu():                             # le 14 aout 2017 est ferie : le modele le sait sans qu'on le dise
+    ferie = max(p["prevision_kw"] for p in journee(jour="2017-08-14").json()["points"])
+    dit = max(p["prevision_kw"] for p in journee(jour="2017-08-14", jour_ferie=True).json()["points"])
+    assert ferie == dit
 
 
 def test_mesure_negative_refusee():

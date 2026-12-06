@@ -1,31 +1,49 @@
-"""Calcul d'une journee de prevision : modele, total de la ville, correction en cours de journee, marges."""
+"""Calcul d'une journee de prevision : modele, total de la ville, correction en cours de journee, marges.
+
+Version 3 : le calendrier marocain est une variable du modele (un jour ferie n'est plus traite comme un
+dimanche) ; si les mesures d'hier manquent, le modele de secours prevoit a partir d'avant-hier.
+"""
 import numpy as np
 import pandas as pd
 
-from src.variables import FEATURES, JOURS_REQUIS, PAR_JOUR, ZONES, construire, en_kw
+from src.variables import FEATURES, FEATURES_SECOURS, JOURS_REQUIS, PAR_JOUR, ZONES, construire, en_kw
 
 DERNIERE_HEURE = 6                                       # mesures utilisees pour corriger la suite de la journee
+JOURS_LUS = JOURS_REQUIS + 1                             # 8 jours : 7 pour le modele, un de plus pour le secours
 
 
 class HistoriqueInsuffisant(Exception):
     pass
 
 
-def calculer(modele, info, mesures, ecart_hier=0.0, jour_ferie=False, connues=0):
-    """Renvoie un tableau par zone et pour la ville : reel, prevision (faite a minuit), actuelle (corrigee), marge, en kW.
+def choisir(mesures):
+    """'normal' si les 7 derniers jours sont complets, 'secours' si seule la veille manque, sinon erreur."""
+    jours = mesures.iloc[:JOURS_LUS * PAR_JOUR][ZONES].isna().any(axis=1).to_numpy().reshape(JOURS_LUS, PAR_JOUR).any(1)
+    if not jours[1:].any():
+        return "normal"
+    if not jours[:-1].any():
+        return "secours"
+    raise HistoriqueInsuffisant
 
-    connues : nombre de mesures de la journee deja recues a l'heure actuelle (0 = prevision de minuit).
+
+def calculer(modeles, info, mesures, ecart_hier=0.0, jour_ferie=False, connues=0):
+    """modeles : {'normal': ..., 'secours': ...}. mesures : 8 jours, puis la journee a prevoir.
+
+    Renvoie (tables, mode). Un tableau par zone et pour la ville : reel, prevision (faite a minuit),
+    actuelle (corrigee), marge, en kW. connues : mesures de la journee deja recues (0 = prevision de minuit).
     """
-    passe = JOURS_REQUIS * PAR_JOUR
-    if mesures.iloc[:passe][ZONES].isna().any().any():
-        raise HistoriqueInsuffisant
+    mode = choisir(mesures)
+    passe = JOURS_LUS * PAR_JOUR
+    horizon = 1 if mode == "normal" else 2
     m = mesures.copy()
-    m.loc[passe - PAR_JOUR:passe - 1, ZONES] *= 1 + ecart_hier / 100     # scenario : et si hier avait ete plus haut ?
-    X = construire(m)
+    dernier = passe - horizon * PAR_JOUR                                 # debut du dernier jour connu
+    m.loc[dernier:dernier + PAR_JOUR - 1, ZONES] *= 1 + ecart_hier / 100  # scenario : et si ce jour avait ete plus haut ?
+    X = construire(m, horizon)
     X = X[X["datetime"] >= m["datetime"].iloc[passe]].reset_index(drop=True)
-    if jour_ferie:                                                       # un jour ferie se comporte comme un dimanche
-        X["dayofweek"], X["is_weekend"] = 6, 1
-    X["prevision"] = en_kw(X, modele.predict(X[FEATURES]))
+    if jour_ferie:                                                       # scenario : la journee est feriee
+        X["ferie"] = 1
+    variables = FEATURES if mode == "normal" else FEATURES_SECOURS
+    X["prevision"] = en_kw(X, modeles[mode].predict(X[variables]))
 
     tables = {}
     for numero, zone in enumerate(ZONES, start=1):
@@ -38,7 +56,7 @@ def calculer(modele, info, mesures, ecart_hier=0.0, jour_ferie=False, connues=0)
     heures = np.arange(PAR_JOUR) // 6
     for zone, t in tables.items():
         t["marge"] = np.array(info["marges"][zone])[heures] * t["niveau"]
-    return tables
+    return tables, mode
 
 
 def corriger(t, connues, part):

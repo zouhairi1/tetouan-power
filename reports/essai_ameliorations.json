@@ -1,0 +1,624 @@
+{
+  "A": {
+    "garde": true,
+    "detail": "erreur moyenne 3.80 % contre 3.88 % ; zone prouvee pire : aucune ; (information) autres villes : au moins aussi bon dans 1 zones sur 15",
+    "gain_jour_par_jour": {
+      "1": {
+        "jours": 121,
+        "jours_gagnes_pct": 60.3,
+        "hasard_p": 0.014351599586868494,
+        "gain_points": 0.06,
+        "intervalle_95": [
+          -0.02,
+          0.16
+        ]
+      },
+      "2": {
+        "jours": 121,
+        "jours_gagnes_pct": 49.6,
+        "hasard_p": 0.5720892003944603,
+        "gain_points": 0.15,
+        "intervalle_95": [
+          -0.01,
+          0.36
+        ]
+      },
+      "3": {
+        "jours": 121,
+        "jours_gagnes_pct": 58.7,
+        "hasard_p": 0.03429681906030716,
+        "gain_points": 0.04,
+        "intervalle_95": [
+          -0.06,
+          0.16
+        ]
+      }
+    },
+    "jours_speciaux": {
+      "actuel": {
+        "feries_tetouan": 7.260922435258068,
+        "ramadan_villes": 16.005542151880334
+      },
+      "A": {
+        "feries_tetouan": 6.402976526292198,
+        "ramadan_villes": 16.31895277553118
+      }
+    }
+  },
+  "B": {
+    "garde": true,
+    "detail": "erreur moyenne 3.80 % contre 3.88 % ; zone prouvee pire : aucune ; (information) autres villes : au moins aussi bon dans 13 zones sur 15",
+    "gain_jour_par_jour": {
+      "1": {
+        "jours": 121,
+        "jours_gagnes_pct": 41.3,
+        "hasard_p": 0.977474130137132,
+        "gain_points": -0.08,
+        "intervalle_95": [
+          -0.24,
+          0.11
+        ]
+      },
+      "2": {
+        "jours": 121,
+        "jours_gagnes_pct": 56.2,
+        "hasard_p": 0.10146214527571876,
+        "gain_points": 0.09,
+        "intervalle_95": [
+          -0.04,
+          0.28
+        ]
+      },
+      "3": {
+        "jours": 121,
+        "jours_gagnes_pct": 61.2,
+        "hasard_p": 0.008864760634485252,
+        "gain_points": 0.23,
+        "intervalle_95": [
+          0.08,
+          0.41
+        ]
+      }
+    },
+    "foum_el_oued_jamais_vue": "5 zones sur 7 au moins aussi bonnes"
+  },
+  "E": {
+    "garde": true,
+    "detail": "zone 3 : 5.16 % contre 5.43 %",
+    "gain_jour_par_jour": {
+      "3": {
+        "jours": 121,
+        "jours_gagnes_pct": 53.7,
+        "hasard_p": 0.2336035510384832,
+        "gain_points": 0.26,
+        "intervalle_95": [
+          -0.14,
+          0.85
+        ]
+      }
+    }
+  },
+  "F1": {
+    "garde": false,
+    "detail": "limite haute seulement (meteo du jour inconnue a l'avance)",
+    "gain_jour_par_jour": {
+      "1": {
+        "jours": 121,
+        "jours_gagnes_pct": 47.9,
+        "hasard_p": 0.7071872410722497,
+        "gain_points": -0.0,
+        "intervalle_95": [
+          -0.04,
+          0.04
+        ]
+      },
+      "2": {
+        "jours": 121,
+        "jours_gagnes_pct": 48.8,
+        "hasard_p": 0.6418529427116794,
+        "gain_points": 0.01,
+        "intervalle_95": [
+          -0.04,
+          0.07
+        ]
+      },
+      "3": {
+        "jours": 121,
+        "jours_gagnes_pct": 50.4,
+        "hasard_p": 0.5000000000000003,
+        "gain_points": -0.02,
+        "intervalle_95": [
+          -0.08,
+          0.04
+        ]
+      }
+    }
+  },
+  "C": {
+    "J+2": {
+      "garde": true,
+      "zones": {
+        "1": {
+          "modele": 3.1840437319761183,
+          "dernier_jour": 4.592363503845534,
+          "semaine_passee": 4.405572196074419,
+          "mieux": true
+        },
+        "2": {
+          "modele": 4.3519250960421285,
+          "dernier_jour": 7.807610157037972,
+          "semaine_passee": 6.186810075705304,
+          "mieux": true
+        },
+        "3": {
+          "modele": 6.282153602512673,
+          "dernier_jour": 6.684708813021234,
+          "semaine_passee": 9.690789465953452,
+          "mieux": true
+        }
+      }
+    },
+    "J+3": {
+      "garde": true,
+      "zones": {
+        "1": {
+          "modele": 3.5001727479953093,
+          "dernier_jour": 5.276266066563681,
+          "semaine_passee": 4.405572196074419,
+          "mieux": true
+        },
+        "2": {
+          "modele": 4.734340385481981,
+          "dernier_jour": 8.8194633173927,
+          "semaine_passee": 6.186810075705304,
+          "mieux": true
+        },
+        "3": {
+          "modele": 6.849805809550155,
+          "dernier_jour": 7.122143124085614,
+          "semaine_passee": 9.690789465953452,
+          "mieux": true
+        }
+      }
+    },
+    "J+4": {
+      "garde": true,
+      "zones": {
+        "1": {
+          "modele": 3.725900407494747,
+          "dernier_jour": 5.3549675323321635,
+          "semaine_passee": 4.405572196074419,
+          "mieux": true
+        },
+        "2": {
+          "modele": 5.187315991096037,
+          "dernier_jour": 9.041247163951564,
+          "semaine_passee": 6.186810075705304,
+          "mieux": true
+        },
+        "3": {
+          "modele": 7.345811280422833,
+          "dernier_jour": 7.057680219625014,
+          "semaine_passee": 9.690789465953452,
+          "mieux": false
+        }
+      }
+    },
+    "J+5": {
+      "garde": true,
+      "zones": {
+        "1": {
+          "modele": 3.9596946372318342,
+          "dernier_jour": 5.191854889271977,
+          "semaine_passee": 4.405572196074419,
+          "mieux": true
+        },
+        "2": {
+          "modele": 5.532869465953366,
+          "dernier_jour": 8.756704081726143,
+          "semaine_passee": 6.186810075705304,
+          "mieux": true
+        },
+        "3": {
+          "modele": 8.362812634666096,
+          "dernier_jour": 8.286194935964263,
+          "semaine_passee": 9.690789465953452,
+          "mieux": false
+        }
+      }
+    },
+    "J+6": {
+      "garde": true,
+      "zones": {
+        "1": {
+          "modele": 4.22484884526807,
+          "dernier_jour": 4.972943626490689,
+          "semaine_passee": 4.405572196074419,
+          "mieux": true
+        },
+        "2": {
+          "modele": 5.757871120981608,
+          "dernier_jour": 8.190231862438221,
+          "semaine_passee": 6.186810075705304,
+          "mieux": true
+        },
+        "3": {
+          "modele": 9.307678466629815,
+          "dernier_jour": 9.068564891463577,
+          "semaine_passee": 9.690789465953452,
+          "mieux": false
+        }
+      }
+    },
+    "J+7": {
+      "garde": false,
+      "zones": {
+        "1": {
+          "modele": 4.538103555442148,
+          "dernier_jour": 4.405572196074419,
+          "semaine_passee": 4.405572196074419,
+          "mieux": false
+        },
+        "2": {
+          "modele": 5.971372300770458,
+          "dernier_jour": 6.186810075705304,
+          "semaine_passee": 6.186810075705304,
+          "mieux": true
+        },
+        "3": {
+          "modele": 10.095052846706016,
+          "dernier_jour": 9.690789465953452,
+          "semaine_passee": 9.690789465953452,
+          "mieux": false
+        }
+      }
+    }
+  },
+  "D": {
+    "garde": true,
+    "solution": "modele_J2",
+    "zones": {
+      "1": {
+        "complet": 2.667143005951074,
+        "modele_J2": 3.1840437319761183,
+        "recopie": 3.3116160565804837,
+        "copier_dernier_jour": 4.592363503845534
+      },
+      "2": {
+        "complet": 3.5465582616349076,
+        "modele_J2": 4.351925096042128,
+        "recopie": 4.902372937975005,
+        "copier_dernier_jour": 7.807610157037972
+      },
+      "3": {
+        "complet": 5.425601231422792,
+        "modele_J2": 6.282153602512673,
+        "recopie": 6.563797932075634,
+        "copier_dernier_jour": 6.684708813021234
+      }
+    }
+  },
+  "criteres": {
+    "actuel": {
+      "1": {
+        "erreur": 2.667143005951074,
+        "pic": 2.121579078208104,
+        "heure_1h": 92.56198347107438,
+        "marge_90": 94.5821854912764,
+        "contre_veille": {
+          "jours": 121,
+          "jours_gagnes_pct": 78.5,
+          "hasard_p": 9.96009786778143e-11,
+          "gain_points": 1.09,
+          "intervalle_95": [
+            0.84,
+            1.29
+          ]
+        }
+      },
+      "2": {
+        "erreur": 3.5465582616349076,
+        "pic": 3.087496119694992,
+        "heure_1h": 86.77685950413223,
+        "marge_90": 91.48875114784207,
+        "contre_veille": {
+          "jours": 121,
+          "jours_gagnes_pct": 71.9,
+          "hasard_p": 7.858268594332723e-07,
+          "gain_points": 2.46,
+          "intervalle_95": [
+            1.81,
+            3.07
+          ]
+        }
+      },
+      "3": {
+        "erreur": 5.425601231422792,
+        "pic": 3.765665070918927,
+        "heure_1h": 74.3801652892562,
+        "marge_90": 77.11202938475665,
+        "contre_veille": {
+          "jours": 121,
+          "jours_gagnes_pct": 65.3,
+          "hasard_p": 0.0004915142485634474,
+          "gain_points": 0.1,
+          "intervalle_95": [
+            -0.74,
+            0.68
+          ]
+        }
+      }
+    },
+    "A": {
+      "1": {
+        "erreur": 2.6110738060795953,
+        "pic": 2.1196514137154345,
+        "heure_1h": 94.21487603305785,
+        "marge_90": 93.9623507805326,
+        "contre_veille": {
+          "jours": 121,
+          "jours_gagnes_pct": 74.4,
+          "hasard_p": 3.740118792947271e-08,
+          "gain_points": 1.14,
+          "intervalle_95": [
+            0.89,
+            1.36
+          ]
+        }
+      },
+      "2": {
+        "erreur": 3.3917237387574497,
+        "pic": 3.009782654808301,
+        "heure_1h": 86.77685950413223,
+        "marge_90": 92.23484848484848,
+        "contre_veille": {
+          "jours": 121,
+          "jours_gagnes_pct": 74.4,
+          "hasard_p": 3.740118792947271e-08,
+          "gain_points": 2.61,
+          "intervalle_95": [
+            2.04,
+            3.19
+          ]
+        }
+      },
+      "3": {
+        "erreur": 5.388076341007102,
+        "pic": 3.7614420914834663,
+        "heure_1h": 72.72727272727273,
+        "marge_90": 80.33172635445362,
+        "contre_veille": {
+          "jours": 121,
+          "jours_gagnes_pct": 63.6,
+          "hasard_p": 0.001725469985091268,
+          "gain_points": 0.14,
+          "intervalle_95": [
+            -0.71,
+            0.71
+          ]
+        }
+      }
+    },
+    "B": {
+      "1": {
+        "erreur": 2.750853481623419,
+        "pic": 2.295388534398973,
+        "heure_1h": 90.08264462809917,
+        "marge_90": 94.93801652892562,
+        "contre_veille": {
+          "jours": 121,
+          "jours_gagnes_pct": 68.6,
+          "hasard_p": 2.633665468533018e-05,
+          "gain_points": 1.0,
+          "intervalle_95": [
+            0.84,
+            1.16
+          ]
+        }
+      },
+      "2": {
+        "erreur": 3.4566831566565357,
+        "pic": 3.131288776500703,
+        "heure_1h": 88.42975206611571,
+        "marge_90": 91.31083562901745,
+        "contre_veille": {
+          "jours": 121,
+          "jours_gagnes_pct": 76.9,
+          "hasard_p": 1.2200521597382524e-09,
+          "gain_points": 2.55,
+          "intervalle_95": [
+            2.03,
+            3.08
+          ]
+        }
+      },
+      "3": {
+        "erreur": 5.197171197948033,
+        "pic": 3.743410229844822,
+        "heure_1h": 75.20661157024794,
+        "marge_90": 78.94857667584941,
+        "contre_veille": {
+          "jours": 121,
+          "jours_gagnes_pct": 70.2,
+          "hasard_p": 4.907495505969648e-06,
+          "gain_points": 0.33,
+          "intervalle_95": [
+            -0.61,
+            0.99
+          ]
+        }
+      }
+    },
+    "E": {
+      "1": {
+        "erreur": 2.667143005951074,
+        "pic": 2.121579078208104,
+        "heure_1h": 92.56198347107438,
+        "marge_90": 94.5821854912764,
+        "contre_veille": {
+          "jours": 121,
+          "jours_gagnes_pct": 78.5,
+          "hasard_p": 9.96009786778143e-11,
+          "gain_points": 1.09,
+          "intervalle_95": [
+            0.84,
+            1.29
+          ]
+        }
+      },
+      "2": {
+        "erreur": 3.5465582616349076,
+        "pic": 3.087496119694992,
+        "heure_1h": 86.77685950413223,
+        "marge_90": 91.48875114784207,
+        "contre_veille": {
+          "jours": 121,
+          "jours_gagnes_pct": 71.9,
+          "hasard_p": 7.858268594332723e-07,
+          "gain_points": 2.46,
+          "intervalle_95": [
+            1.81,
+            3.07
+          ]
+        }
+      },
+      "3": {
+        "erreur": 5.161335122002631,
+        "pic": 3.823617989101169,
+        "heure_1h": 73.55371900826447,
+        "marge_90": 76.73324150596878,
+        "contre_veille": {
+          "jours": 121,
+          "jours_gagnes_pct": 70.2,
+          "hasard_p": 4.907495505969648e-06,
+          "gain_points": 0.37,
+          "intervalle_95": [
+            0.08,
+            0.61
+          ]
+        }
+      }
+    },
+    "F1": {
+      "1": {
+        "erreur": 2.667775349889787,
+        "pic": 2.1276453711417505,
+        "heure_1h": 94.21487603305785,
+        "marge_90": 95.27662993572085,
+        "contre_veille": {
+          "jours": 121,
+          "jours_gagnes_pct": 78.5,
+          "hasard_p": 9.96009786778143e-11,
+          "gain_points": 1.09,
+          "intervalle_95": [
+            0.84,
+            1.29
+          ]
+        }
+      },
+      "2": {
+        "erreur": 3.5364411643308364,
+        "pic": 3.0540397726803206,
+        "heure_1h": 85.9504132231405,
+        "marge_90": 91.55188246097336,
+        "contre_veille": {
+          "jours": 121,
+          "jours_gagnes_pct": 71.1,
+          "hasard_p": 2.0020569518538423e-06,
+          "gain_points": 2.47,
+          "intervalle_95": [
+            1.86,
+            3.05
+          ]
+        }
+      },
+      "3": {
+        "erreur": 5.445435417394204,
+        "pic": 3.8353215680243005,
+        "heure_1h": 73.55371900826447,
+        "marge_90": 75.01721763085399,
+        "contre_veille": {
+          "jours": 121,
+          "jours_gagnes_pct": 62.8,
+          "hasard_p": 0.003075404074997681,
+          "gain_points": 0.08,
+          "intervalle_95": [
+            -0.81,
+            0.67
+          ]
+        }
+      }
+    }
+  },
+  "autres_villes": {
+    "actuel": {
+      "Boujdour zone 1": 10.12,
+      "Boujdour zone 2": 11.23,
+      "Boujdour zone 3": 14.08,
+      "Foum El Oued zone 1": 26.89,
+      "Foum El Oued zone 2": 19.04,
+      "Foum El Oued zone 3": 23.25,
+      "Foum El Oued zone 4": 30.38,
+      "Foum El Oued zone 5": 10.22,
+      "Foum El Oued zone 6": 5.31,
+      "Foum El Oued zone 7": 24.08,
+      "Laâyoune zone 1": 19.36,
+      "Laâyoune zone 2": 9.23,
+      "Laâyoune zone 3": 8.25,
+      "Laâyoune zone 4": 5.46,
+      "Laâyoune zone 5": 8.39
+    },
+    "A": {
+      "Boujdour zone 1": 10.27,
+      "Boujdour zone 2": 11.38,
+      "Boujdour zone 3": 14.3,
+      "Foum El Oued zone 1": 27.36,
+      "Foum El Oued zone 2": 19.47,
+      "Foum El Oued zone 3": 23.71,
+      "Foum El Oued zone 4": 31.02,
+      "Foum El Oued zone 5": 10.24,
+      "Foum El Oued zone 6": 5.42,
+      "Foum El Oued zone 7": 24.24,
+      "Laâyoune zone 1": 19.18,
+      "Laâyoune zone 2": 9.44,
+      "Laâyoune zone 3": 8.31,
+      "Laâyoune zone 4": 5.51,
+      "Laâyoune zone 5": 8.65
+    },
+    "B": {
+      "Boujdour zone 1": 9.74,
+      "Boujdour zone 2": 9.98,
+      "Boujdour zone 3": 12.44,
+      "Foum El Oued zone 1": 28.92,
+      "Foum El Oued zone 2": 18.31,
+      "Foum El Oued zone 3": 22.68,
+      "Foum El Oued zone 4": 31.97,
+      "Foum El Oued zone 5": 9.82,
+      "Foum El Oued zone 6": 4.87,
+      "Foum El Oued zone 7": 23.8,
+      "Laâyoune zone 1": 17.72,
+      "Laâyoune zone 2": 8.59,
+      "Laâyoune zone 3": 7.75,
+      "Laâyoune zone 4": 4.8,
+      "Laâyoune zone 5": 6.28
+    },
+    "hier": {
+      "Boujdour zone 1": 10.75,
+      "Boujdour zone 2": 12.43,
+      "Boujdour zone 3": 15.21,
+      "Foum El Oued zone 1": 28.03,
+      "Foum El Oued zone 2": 18.99,
+      "Foum El Oued zone 3": 25.73,
+      "Foum El Oued zone 4": 32.65,
+      "Foum El Oued zone 5": 11.82,
+      "Foum El Oued zone 6": 5.24,
+      "Foum El Oued zone 7": 25.58,
+      "Laâyoune zone 1": 21.56,
+      "Laâyoune zone 2": 9.58,
+      "Laâyoune zone 3": 8.77,
+      "Laâyoune zone 4": 5.67,
+      "Laâyoune zone 5": 9.04
+    }
+  },
+  "ecart_avec_service_kw": 448.12814872739546
+}

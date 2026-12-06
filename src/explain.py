@@ -24,7 +24,8 @@ from variables import FEATURES, en_kw
 P = yaml.safe_load(open("params.yaml", encoding="utf-8"))["explain"]
 INFO = json.load(open("models/model_info.json"))
 FAMILLES = {"heure": ["hour", "hour_sin", "hour_cos"], "jour": ["dayofweek", "is_weekend"],
-            "jours_precedents": ["r_2j", "r_7j", "r_moy7"], "tendance": ["d_niveau", "d_minuit"], "zone": ["zone"]}
+            "jours_precedents": ["r_2j", "r_7j", "r_moy7"], "tendance": ["d_niveau", "d_minuit"], "zone": ["zone"],
+            "calendrier_marocain": ["ferie", "veille_ferie", "ramadan", "veille_ramadan"]}
 
 modele = joblib.load("models/model.pkl")
 test = pd.read_csv("data/prepared/test.csv", parse_dates=["datetime"])

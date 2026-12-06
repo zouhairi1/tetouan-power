@@ -7,6 +7,7 @@ Securisee selon les 8 pratiques du TP 10 : HTTPS (au lancement), cle d'API, secr
 l'environnement, validation, limite de debit, erreurs discretes, conteneur non root (Dockerfile),
 journal sans donnees sensibles.
 La version 1 demandait la meteo. La version 2 prevoit a partir de la consommation des 7 derniers jours.
+La version 3 connait le calendrier marocain, et prevoit encore si les mesures d'hier manquent (modele de secours).
 Lancer depuis le dossier tetouan-power :
   uvicorn api.main:app --port 8443 --env-file .env --ssl-certfile certs/server.pem --ssl-keyfile certs/server.key
 """
@@ -38,7 +39,8 @@ LIMITE = int(os.getenv("LIMITE_PAR_MINUTE", "60"))       # pratique 5 : requetes
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 journal = logging.getLogger("tetouan-api")
 modele = joblib.load("models/model.pkl")                 # (1) charge une seule fois, au demarrage
-modele.n_jobs = 1   # une requete = 1 coeur ; le parallelisme vient des processus (--workers), pas de chaque requete
+secours = joblib.load("models/secours.pkl")              # si les mesures d'hier manquent : prevision depuis avant-hier
+modele.n_jobs = secours.n_jobs = 1   # une requete = 1 coeur ; le parallelisme vient des processus (--workers)
 mesures.initialiser()
 app = FastAPI(title="API Tetouan Power - prevision de consommation", version=VERSION_MODELE)
 
@@ -88,7 +90,7 @@ class Demande(BaseModel):
     maintenant: str | None = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$",
                                    description="heure actuelle : la suite de la journee est corrigee avec les mesures recues")
     ecart_hier: float = Field(0, ge=-30, le=30, description="scenario : % ajoute a la consommation de la veille")
-    jour_ferie: bool = Field(False, description="scenario : la journee est feriee")
+    jour_ferie: bool = Field(False, description="scenario : la journee est feriee (les vrais feries sont deja connus)")
 
 
 class Point(BaseModel):
@@ -110,6 +112,7 @@ class Journee(BaseModel):
     jour: date
     jour_courant: date                                   # la journee en cours, ou celle que l'on rejoue
     rejeu: bool                                          # True : les mesures ne vont pas jusqu'a aujourd'hui
+    secours: bool                                        # True : mesures d'hier absentes, prevision depuis avant-hier
     premier_jour: date
     dernier_jour: date
     points: list[Point]
@@ -152,7 +155,7 @@ def infos_modele():
 def jour_courant(premier, dernier):
     """Aujourd'hui si les mesures sont a jour. Sinon on rejoue le meme jour du dernier mois mesure."""
     aujourdhui = date.today()
-    if premier <= aujourdhui <= dernier:
+    if premier <= aujourdhui <= dernier + timedelta(1):    # +1 jour : le modele de secours (hier pas encore recu)
         return aujourdhui, False
     fin = dernier - timedelta(1)                         # derniere journee entierement mesuree
     candidats = [fin - timedelta(k) for k in range(31)]
@@ -167,13 +170,14 @@ def journee(d: Demande):
         raise HTTPException(status_code=409, detail="il faut 7 jours de mesures sans interruption")
     courant, rejeu = jour_courant(premier, dernier)
     jour = d.jour or courant
-    if not premier <= jour <= dernier:
+    if not premier <= jour <= dernier + timedelta(1):
         raise HTTPException(status_code=404, detail="aucune prevision possible pour cette journee")
     connues = 0 if d.maintenant is None else int(d.maintenant[:2]) * 6 + int(d.maintenant[3:]) // 10
     try:
-        tables = calculer(modele, INFO, mesures.lire(jour), d.ecart_hier, d.jour_ferie, connues)
+        tables, mode = calculer({"normal": modele, "secours": secours}, INFO, mesures.lire(jour), d.ecart_hier,
+                                d.jour_ferie, connues)
     except HistoriqueInsuffisant:
-        raise HTTPException(status_code=409, detail="il manque des mesures dans les 7 jours precedents") from None
+        raise HTTPException(status_code=409, detail="il manque des mesures dans les jours precedents") from None
     heures = [f"{i // 6:02d}:{i % 6}0" for i in range(144)]
     points = [Point(heure=h, prevision_kw=round(l.prevision, 1), actuelle_kw=round(l.actuelle, 1),
                     marge_kw=round(l.marge, 1), reel_kw=None if pd.isna(l.reel) else round(l.reel, 1))
@@ -181,9 +185,10 @@ def journee(d: Demande):
     pics = [Pic(zone=z, pic_kw=round(t["actuelle"].max(), 1), pic_heure=heures[int(t["actuelle"].argmax())])
             for z, t in tables.items()]
     rid = uuid.uuid4().hex[:8]
-    journal.info("journee id=%s version=%s zone=%s duree_ms=%.1f",
-                 rid, VERSION_MODELE, d.zone, (time.perf_counter() - debut) * 1000)     # (5) aucune consommation au journal
-    return Journee(zone=d.zone, jour=jour, jour_courant=courant, rejeu=rejeu, premier_jour=premier, dernier_jour=dernier,
+    journal.info("journee id=%s version=%s zone=%s mode=%s duree_ms=%.1f",
+                 rid, VERSION_MODELE, d.zone, mode, (time.perf_counter() - debut) * 1000)     # (5) aucune consommation au journal
+    return Journee(zone=d.zone, jour=jour, jour_courant=courant, rejeu=rejeu, secours=mode == "secours",
+                   premier_jour=premier, dernier_jour=dernier,
                    points=points, pics=pics, version_modele=VERSION_MODELE, id_requete=rid)
 
 
