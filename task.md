@@ -172,8 +172,8 @@ accepte n'importe quelle date ; la précision en 2026 reste à vérifier avec le
 
 ## Étape 13 — Les documents (3 min)
 
-- [ ] `presentation/presentation.pdf` : 26 diapositives principales (2 : plan, 6 à 8 : les 6 étapes et le pourquoi de chaque outil) ; 26 pages en tout ; les détails (Node-RED, SHAP, API, mobile…) sont dans le guide, D1 à D9.
-- [ ] `presentation/guide_presentation.pdf` : 31 pages ; section 17 = démonstration.
+- [ ] `presentation/presentation.pdf` : 26 pages (2 : plan ; 6 à 8 : les 6 étapes et le pourquoi de chaque outil ; 20 : site + mobile ; 22 : problèmes du modèle et techniques) ; les détails (Node-RED, SHAP, API, mobile…) sont dans le guide, D1 à D9.
+- [ ] `presentation/guide_presentation.pdf` : 33 pages ; une entrée par diapositive (1 à 25) + réponses détaillées D1 à D9 ; section 17 = démonstration.
 - [ ] `reports/latex/rapport_tetouan_power.pdf` : 44 pages ; couverture avec les logos EMSI et Honoris, les noms (Omar Zouhairi, Hiba Berni, Zineb Azoulay) et l'encadrant (Pr. El Mehdi El Graoui), comme les deux autres PDF.
 - [ ] `presentation/demo_tetouan_power.mp4` : la vidéo se lit (1 min 56).
 - [ ] Copier ces 4 fichiers sur une clé USB (plan B).
