@@ -525,21 +525,25 @@ dérive détectée $\to$ fenêtre élargie $\to$ challenger entraîné $\to$ \te
 \end{frame}
 
 % ================================================================ 21. site
-\begin{frame}{Le site web (Django)}
+\begin{frame}{Le site web (Django) et l'application mobile}
 \begin{columns}[c]
-\column{0.5\textwidth}
+\column{0.45\textwidth}
 \centering\img{width=\linewidth}{\IR web_simulateur.png}\\
 {\scriptsize Simulateur : 24 août, « jour férié » : $-$4\,114 kW.}
-\column{0.47\textwidth}
-\begin{itemize}\small
+\column{0.15\textwidth}
+\centering\img{height=0.62\textheight}{\IR mobile_aujourdhui.png}\\
+{\scriptsize Mobile (Expo)}
+\column{0.37\textwidth}
+\begin{itemize}\scriptsize
 \item \textbf{Aujourd'hui} : pic prévu, marge, mesure, correction en direct
 \item \textbf{Simulateur} : « et si hier avait été différent ? », jour férié
 \item \textbf{Historique} : prévisions enregistrées, export CSV
 \item \textbf{Modèle} : erreur contre la copie, dérive, influences
 \item \textbf{Données} : un client importe ses mesures
 \item Administration Django standard, connexion obligatoire
+\item \textbf{Mobile} : la même API, pour l'opérateur sur le terrain
 \end{itemize}
-\small 10 tests du site réussis.
+\scriptsize 10 tests du site réussis.
 \end{columns}
 \end{frame}
 
@@ -563,22 +567,28 @@ dérive détectée $\to$ fenêtre élargie $\to$ challenger entraîné $\to$ \te
 \end{frame}
 
 % ================================================================ 27. problemes modele
-\begin{frame}{Problèmes du modèle, et nos solutions}
+\begin{frame}{Problèmes rencontrés, et nos solutions}
 \scriptsize
 \centering
-\begin{tabular}{P{0.3\textwidth}P{0.34\textwidth}P{0.26\textwidth}}
+\renewcommand{\arraystretch}{0.98}\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}P{0.36\textwidth}P{0.36\textwidth}P{0.27\textwidth}@{}}
 \toprule
 Problème & Solution & Résultat \\
 \midrule
+\multicolumn{3}{@{}l}{\textbf{\color{vert}Modèle}} \\
 Version 1 moins bonne que copier la veille & partir d'hier, prévoir l'écart & 10,7 $\to$ 3,7 \% en juillet \\
-La météo n'aide pas & retirée (testée deux fois, même parfaite) & modèle plus simple \\
+La météo n'aide pas & retirée (testée deux fois) & modèle plus simple \\
 Jours fériés mal prévus & calendrier marocain & 7,3 $\to$ 6,4 \% \\
-Zone 3 difficile & données de Laâyoune et Boujdour & gain prouvé, pas encore suffisant \\
-Marge trop étroite en zone 3 & calibrée sur juillet et août & 77 $\to$ 88 \% (90 \% visés) \\
-Mesures d'hier absentes & modèle de secours depuis avant-hier & 4,6 / 7,8 / 6,7 $\to$ 3,2 / 4,4 / 6,3 \% \\
-Compteurs défaillants dans les nouvelles villes & la validation les refuse & 11 journées retirées \\
-L'été ne ressemble pas à l'hiver (dérive) & Evidently + Prefect, champion contre challenger & réentraînement automatique \\
-Pics exceptionnels sous-estimés & correction en direct pendant la journée & erreur à 1 h : 4,5 $\to$ 1,8 \% \\
+Zone 3 difficile, marge trop étroite & Laâyoune et Boujdour ; marge calibrée & marge : 77 $\to$ 88 \% \\
+Mesures d'hier absentes & modèle de secours depuis avant-hier & 4,6/7,8/6,7 $\to$ 3,2/4,4/6,3 \% \\
+Dérive : l'été ne ressemble pas à l'hiver & Evidently + Prefect, champion/challenger & réentraînement automatique \\
+Pics exceptionnels sous-estimés & correction en direct dans la journée & erreur à 1 h : 4,5 $\to$ 1,8 \% \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{\color{vert}Technique}} \\
+Evidently bloqué (pandas trop récent) & figer les versions & environnement reproductible \\
+2 s par requête sous Windows & 2 répliques sur Kubernetes & pod recréé seul \\
+Modèle de 362 Mo & arbres moins profonds & 362 $\to$ 97 Mo \\
+Prefect plante sous Windows (encodage) & forcer l'UTF-8 & flux stables \\
 \bottomrule
 \end{tabular}
 \end{frame}

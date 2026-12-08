@@ -960,26 +960,34 @@ L'image Docker contient tout, aux versions exactes : la prévision est identique
 Kubernetes, deux copies se partagent les requêtes ; si l'une tombe, elle est recréée seule en 12 secondes.
 \end{dire}
 
-\diapo{20}{Le site web}
+\diapo{20}{Le site web et l'application mobile}
 \begin{lire}
-Le simulateur pour le 24 août : en noir la journée normale, en vert avec l'hypothèse « jour férié ». La nuit ne
-change pas ; de midi à 21 h, la consommation baisse : bureaux et écoles fermés. Pic : $-$4\,114 kW.
+À gauche, le simulateur pour le 24 août : en noir la journée normale, en vert avec l'hypothèse « jour férié ». La nuit
+ne change pas ; de midi à 21 h, la consommation baisse : bureaux et écoles fermés. Pic : $-$4\,114 kW. Au milieu,
+l'écran « Aujourd'hui » de l'application mobile : le pic prévu, l'heure, et les prochaines heures.
 \end{lire}
 \begin{dire}
 Le site est fait pour l'opérateur : la page « Aujourd'hui » donne la réponse dans le titre ; le simulateur répond à
 « et si ? » ; l'historique garde les prévisions faites à minuit ; la page « Modèle » montre honnêtement la qualité,
-y compris la zone 3 ; la page « Données » permet à un client d'importer ses mesures.
+y compris la zone 3 ; la page « Données » permet à un client d'importer ses mesures. L'application mobile utilise
+la même API : l'opérateur voit le pic prévu sur son téléphone, sur le terrain.
 \end{dire}
+\begin{attention}
+Si la démonstration ne marche pas, cette diapositive sert de plan B : elle montre le site et le mobile.
+\end{attention}
 
 \diapo{21}{Démonstration}
 Suivre la section~\ref{sec:demo}.
 
-\diapo{22}{Problèmes du modèle, et nos solutions}
+\diapo{22}{Problèmes rencontrés, et nos solutions}
 \begin{dire}
 Chaque version est née d'un problème mesuré. Le modèle perdait contre la copie : nous sommes partis d'hier. Les jours
 fériés étaient mal prévus : nous avons ajouté le calendrier. La marge était trop étroite en zone 3 : nous l'avons
 calibrée sur deux mois. Les mesures d'hier pouvaient manquer : nous avons ajouté un modèle de secours. Et la dérive de
-l'été est traitée automatiquement par Prefect.
+l'été est traitée automatiquement par Prefect. Côté technique aussi, nous avons rencontré des problèmes : une
+bibliothèque qui ne s'importait plus, réglée en figeant les versions ; des requêtes lentes sous Windows, réglées
+par deux répliques sur Kubernetes ; un modèle trop lourd, de 362 à 97 Mo ; et Prefect qui plantait à cause de
+l'encodage, réglé en forçant l'UTF-8. Chaque problème a laissé une trace : un test, un contrôle ou une règle.
 \end{dire}
 
 \diapo{23}{Limites}
