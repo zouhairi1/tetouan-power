@@ -125,6 +125,16 @@ kubectl get pods
 kubectl port-forward service/tetouan-api 8082:80
 ```
 - [ ] 2 pods `Running`.
+
+Si `kubectl` répond « connection refused » sur `127.0.0.1:56947` : Windows a réservé ce port au démarrage.
+Vérifier avec `docker port tetouan-control-plane` (rien affiché = problème). Correction définitive, une seule fois,
+dans PowerShell **administrateur** (fait le 8 décembre 2026 ; à refaire seulement si la règle a disparu) :
+```
+net stop winnat
+netsh int ipv4 add excludedportrange protocol=tcp startport=56947 numberofports=1
+net start winnat
+```
+puis `docker restart tetouan-control-plane`.
 - [ ] Dans un autre terminal : `curl.exe http://localhost:8082/health` → `"statut":"ok"`.
 
 Laisser le port-forward ouvert pour l'étape 11.
@@ -195,4 +205,7 @@ accepte n'importe quelle date ; la précision en 2026 reste à vérifier avec le
 | Port déjà utilisé (8010, 8090, 8083…) | une ancienne fenêtre tourne encore : la fermer, ou redémarrer le PC |
 | `dvc` introuvable | utiliser `.venv\Scripts\dvc.exe` |
 | Node-RED : alerte toutes les 30 s | normal sans Kubernetes : faire l'étape 10, ou l'expliquer |
+| `kubectl` : connection refused sur 127.0.0.1:56947 | port réservé par Windows : voir l'étape 10 (WinNAT) |
+| `drift_retrain.py` échoue à la tâche « donnees » (`FileNotFoundError`) | l'environnement n'est pas activé : `.venv\Scripts\activate` puis relancer ; avant, `git checkout -- params.yaml monitoring/drift_prod.html` |
+| PC lent, Airflow (autre TP) démarré avec Docker | arrêter les conteneurs `airflow-docker-*` dans Docker Desktop |
 | Erreur d'accents ou d'emoji dans un terminal | `set PYTHONUTF8=1` |

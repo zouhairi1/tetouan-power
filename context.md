@@ -183,7 +183,9 @@ demo_2026.bat restaurer             # remet la base de démonstration (août 201
 - Prefect garde des exécutions du lundi en retard (aucun worker ce jour-là) : démarrer un worker `pool-tetouan` les lancerait toutes. Les annuler dans l'interface Prefect avant d'en démarrer un.
 - `~/.node-red/flows.json` contient aussi les onglets d'un autre TP (désactivés) : ne pas y toucher. Copie avant correction : `flows.json.avant-v3`.
 - Importer des mesures (page « Données ») remplace le mode démonstration : sauvegarder `donnees/mesures.db` avant, la remettre après (ou la supprimer : l'API la recrée avec 2017).
-- Des conteneurs Airflow (port 8080) d'un autre TP démarrent avec Docker Desktop : ne pas y toucher.
+- Des conteneurs Airflow (port 8080) d'un autre TP démarrent avec Docker Desktop : ils ont été arrêtés le 8 décembre à la demande de l'utilisateur (pas supprimés).
+- Kubernetes (kind) publie son API sur `127.0.0.1:56947`. Windows (WinNAT) réserve au démarrage des plages de ports au hasard : le 8 décembre, 56856–56955 contenait 56947 et `kubectl` était refusé. Corrigé définitivement (PowerShell administrateur) : `net stop winnat`, `netsh int ipv4 add excludedportrange protocol=tcp startport=56947 numberofports=1`, `net start winnat`, puis `docker restart tetouan-control-plane`.
+- `flows/drift_retrain.py` appelle `dvc` : lancer dans un terminal où l'environnement est activé, sinon la tâche « donnees » échoue (`FileNotFoundError`).
 - Ne jamais commiter `.env`, des secrets ou `settings.local.json`. Pas de noms sur la couverture des PDF.
 
 ## 11. Méthode de travail retenue
