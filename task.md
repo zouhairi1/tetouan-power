@@ -174,7 +174,7 @@ accepte n'importe quelle date ; la précision en 2026 reste à vérifier avec le
 
 - [ ] `presentation/presentation.pdf` : 33 diapositives ; la 21 est Node-RED.
 - [ ] `presentation/guide_presentation.pdf` : 31 pages ; section 17 = démonstration.
-- [ ] `reports/latex/rapport_tetouan_power.pdf` : 44 pages, sans nom sur la couverture.
+- [ ] `reports/latex/rapport_tetouan_power.pdf` : 44 pages ; couverture avec les logos EMSI et Honoris, les noms (Omar Zouhairi, Hiba Berni, Zineb Azoulay) et l'encadrant (Pr. El Mehdi El Graoui), comme les deux autres PDF.
 - [ ] `presentation/demo_tetouan_power.mp4` : la vidéo se lit (1 min 56).
 - [ ] Copier ces 4 fichiers sur une clé USB (plan B).
 

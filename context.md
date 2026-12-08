@@ -186,7 +186,8 @@ demo_2026.bat restaurer             # remet la base de démonstration (août 201
 - Des conteneurs Airflow (port 8080) d'un autre TP démarrent avec Docker Desktop : ils ont été arrêtés le 8 décembre à la demande de l'utilisateur (pas supprimés).
 - Kubernetes (kind) publie son API sur `127.0.0.1:56947`. Windows (WinNAT) réserve au démarrage des plages de ports au hasard : le 8 décembre, 56856–56955 contenait 56947 et `kubectl` était refusé. Corrigé définitivement (PowerShell administrateur) : `net stop winnat`, `netsh int ipv4 add excludedportrange protocol=tcp startport=56947 numberofports=1`, `net start winnat`, puis `docker restart tetouan-control-plane`.
 - `flows/drift_retrain.py` appelle `dvc` : lancer dans un terminal où l'environnement est activé, sinon la tâche « donnees » échoue (`FileNotFoundError`).
-- Ne jamais commiter `.env`, des secrets ou `settings.local.json`. Pas de noms sur la couverture des PDF.
+- Ne jamais commiter `.env`, des secrets ou `settings.local.json`.
+- Couvertures (diapositives, guide, rapport), depuis le 8 décembre 2026 : logos EMSI et Honoris (`images_report/logo_emsi.png`, `logo_honoris.jpg`), réalisé par Omar Zouhairi, Hiba Berni, Zineb Azoulay ; encadré par Pr. El Mehdi El Graoui.
 
 ## 11. Méthode de travail retenue
 

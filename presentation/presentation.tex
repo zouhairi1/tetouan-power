@@ -56,12 +56,20 @@
 
 % ================================================================ 1. titre
 {\setbeamercolor{background canvas}{bg=nuit}
-\begin{frame}[plain]
-\vspace{1.2cm}
-{\color{orange}\Huge\bfseries $\ast$}\par\medskip
-{\color{white}\fontsize{34}{38}\selectfont\bfseries Tétouan Power}\par\medskip
-{\color{white!85!nuit}\large Prévoir le pic de consommation électrique d'une ville marocaine,\\ avec une chaîne MLOps complète}\par\vspace{1.2cm}
-{\color{white!70!nuit}\small Projet de fin de module MLOps -- décembre 2026}
+\begin{frame}[plain,t]
+\begin{tikzpicture}[remember picture,overlay]
+\fill[white] (current page.north west) rectangle ([yshift=-1.5cm]current page.north east);
+\node[anchor=west] at ([xshift=0.45cm,yshift=-0.75cm]current page.north west) {\includegraphics[height=1.3cm]{\IR logo_emsi.png}};
+\node[anchor=east] at ([xshift=-0.55cm,yshift=-0.75cm]current page.north east) {\includegraphics[height=1.05cm]{\IR logo_honoris.jpg}};
+\end{tikzpicture}\par
+\vspace*{1.75cm}
+{\color{white}\fontsize{32}{36}\selectfont\bfseries Tétouan Power}\par\smallskip
+{\color{white!85!nuit}\normalsize Prévoir le pic de consommation électrique d'une ville marocaine,\\ avec une chaîne MLOps complète}\par\vspace{0.55cm}
+{\color{orange}\small\bfseries Réalisé par}\par\smallskip
+{\color{white}\normalsize Omar Zouhairi \quad$\cdot$\quad Hiba Berni \quad$\cdot$\quad Zineb Azoulay}\par\vspace{0.3cm}
+{\color{orange}\small\bfseries Encadré par}\par\smallskip
+{\color{white}\normalsize Pr.~El Mehdi El Graoui}\par\vspace{0.45cm}
+{\color{white!70!nuit}\footnotesize Projet de fin de module MLOps -- décembre 2026}
 \end{frame}}
 
 % ================================================================ 2. probleme
