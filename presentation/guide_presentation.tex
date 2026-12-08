@@ -847,8 +847,8 @@ forme générale est bonne, mais les pics sont souvent manqués de plusieurs mil
 \end{lire}
 \begin{dire}
 Notre premier modèle, celui du TP, était une forêt aléatoire qui prévoyait la zone 1 à partir de l'heure, du jour
-et de la météo. Dans MLflow, il battait une référence simple, la moyenne par heure, et l'AutoML FLAML : 9,8 \%
-d'erreur en juin. Nous pensions avoir fini.
+et de la météo. Dans MLflow, il battait une référence simple, la moyenne par heure (12,2 \% d'erreur en juin), et l'AutoML FLAML
+(11,0 \%) : 9,8 \% d'erreur en juin. Nous pensions avoir fini.
 \end{dire}
 
 \diapo{10}{Le choc}
@@ -957,7 +957,8 @@ début de la présentation.
 \diapo{19}{Docker et Kubernetes}
 \begin{dire}
 L'image Docker contient tout, aux versions exactes : la prévision est identique au kW près à celle de Windows. Sur
-Kubernetes, deux copies se partagent les requêtes ; si l'une tombe, elle est recréée seule en 12 secondes.
+Kubernetes, deux copies se partagent les requêtes, presque moitié-moitié : sur 101 requêtes de test, 49 pour l'une
+et 52 pour l'autre (le « 49 / 52 » de la diapositive) ; si l'une tombe, elle est recréée seule en 12 secondes.
 \end{dire}
 
 \diapo{20}{Le site web et l'application mobile}
@@ -1226,12 +1227,16 @@ Version 3, sept. -- déc. (zones 1 / 2 / 3) & 2,7 / 3,3 / 5,2 \% \\
 Copie, sept. -- déc. & 3,8 / 6,0 / 5,5 \% \\
 Tests réussis & 3 sur 3 \\
 Test 3 & 11 zones sur 15 \\
-Jours gagnés en zone 1 & 69 \% \\
+Jours où le modèle bat la copie (zones 1 / 2 / 3) & 69 / 79 / 69 \% \\
+Que ce soit de la chance & moins de 1 sur 1\,000 \\
 Marge à 90 \% & 93 / 91 / 88 \% \\
+Heure du pic à 1 h près & 90 / 86 / 74 \% des jours \\
 Contrôles des données & 69 \\
 Tests de l'API / du site & 22 / 10 \\
 Modèle en production & version 4 (MLflow) \\
 Image Docker & \fich{tetouan-power:3.0} \\
+Kubernetes & 2 répliques, 49 / 52 requêtes, pod recréé en 12 s \\
+Dérive en été & 5 variables sur 5 $\to$ réentraînement \\
 \bottomrule
 \end{tabular}
 \end{center}
