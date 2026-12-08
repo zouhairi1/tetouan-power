@@ -48,6 +48,7 @@
 \newcommand{\IR}{../images_report/}
 \newcommand{\RP}{../reports/}
 
+\usepackage{appendixnumberbeamer}
 \title{Tétouan Power}
 \subtitle{Prévoir le pic de consommation électrique d'une ville marocaine,\\ avec une chaîne MLOps complète}
 \date{Projet de fin de module MLOps -- décembre 2026}
@@ -264,27 +265,6 @@ Evidently : dérive des données (5 variables sur 5 en été) $\to$ relance Pref
 \end{tabular}
 \end{frame}
 
-% ================================================================ 5. etapes donnees
-\begin{frame}{Étapes 1 à 4 : des données fiables et reproductibles}
-\begin{columns}[T]
-\column{0.5\textwidth}
-\begin{block}{1. Git + DVC + environnement}
-\small Même code, mêmes données, mêmes versions de bibliothèques pour tout le monde.
-\end{block}
-\begin{block}{2. Préparation}
-\small Nettoyer, ajouter l'heure, le jour, le calendrier ; découper \textbf{dans l'ordre du temps} (jamais au hasard).
-\end{block}
-\column{0.47\textwidth}
-\begin{block}{3. Validation : 69 contrôles}
-\small Colonnes, bornes, trous, pas de 10 minutes, ordre. \textbf{Un échec arrête tout.}\\
-Elle a refusé 53 lignes absurdes (compteur défaillant) : 11 journées retirées.
-\end{block}
-\begin{block}{4. \texttt{dvc repro}}
-\small Une commande rejoue seulement ce qui a changé.
-\end{block}
-\end{columns}
-\end{frame}
-
 % ================================================================ 6. version 1
 \begin{frame}{Version 1 : le premier modèle (TP)}
 \begin{columns}[T]
@@ -421,26 +401,6 @@ F -- Météo parfaite & aucun gain, nulle part & \textcolor{rouge}{inutile} \\
 \end{block}
 \end{frame}
 
-% ================================================================ 11. histoire
-\begin{frame}{Trois versions, et pourquoi chacune}
-\small
-\centering
-\begin{tabular}{P{0.17\textwidth}P{0.22\textwidth}P{0.22\textwidth}P{0.27\textwidth}}
-\toprule
-Version & Ce qu'elle fait & Résultat & Pourquoi l'améliorer ? \\
-\midrule
-\textbf{1} Premier modèle & heure + météo, zone 1 & 10,7 \% en juillet & 2 à 3 fois moins bon que copier la veille \\
-\addlinespace
-\textbf{2} Partir de la veille & écart à la veille, 3 zones & 2,7 / 3,5 / 5,4 \% & zone 3, jours fériés, marge trop étroite, rien si hier manque \\
-\addlinespace
-\textbf{3} Calendrier, données, secours & + calendrier, + 2 villes, + modèle de secours & \textbf{2,7 / 3,3 / 5,2 \%} & reste : juillet, ville jamais vue, zone 3 \\
-\bottomrule
-\end{tabular}
-\medskip
-
-{\footnotesize Erreurs des versions 2 et 3 : zones 1 / 2 / 3, septembre à décembre 2017, mois jamais vus.}
-\end{frame}
-
 % ================================================================ 12. test 1
 \begin{frame}{Prouver que le modèle est bon : test 1}
 \begin{columns}[c]
@@ -483,34 +443,6 @@ Foum El Oued (jamais vue) : 3 sur 7\\
 \end{columns}
 \end{frame}
 
-% ================================================================ 14. hasard
-\begin{frame}{Et si c'était de la chance ?}
-\begin{columns}[T]
-\column{0.5\textwidth}
-\begin{block}{Comparaison jour par jour}
-\begin{itemize}\small
-\item \textbf{Jours gagnés} par le modèle
-\item \textbf{Test du signe} : probabilité d'en gagner autant si les deux méthodes étaient égales
-\item \textbf{Intervalle à 95 \%} du gain : semaines entières tirées 2\,000 fois au hasard (bootstrap)
-\end{itemize}
-\end{block}
-\small Si tout l'intervalle est au-dessus de 0 : \textbf{gain prouvé}.
-\column{0.47\textwidth}
-\small
-\begin{tabular}{lrr}
-\toprule
-Zone & Jours gagnés & Gain à 95 \% \\
-\midrule
-1 & 69 \% & +0,86 à +1,21 pt \\
-2 & 79 \% & +2,23 à +3,24 pt \\
-3 & 69 \% & \textcolor{orange}{$-$0,75 à +1,02 pt} \\
-\bottomrule
-\end{tabular}\\[6pt]
-\textcolor{vert}{Zones 1 et 2 : gain \textbf{prouvé}.}\\
-\textcolor{orange}{Zone 3 : gagne souvent de peu, perd parfois de beaucoup : \textbf{pas prouvé}.}
-\end{columns}
-\end{frame}
-
 % ================================================================ 15. confiance
 \begin{frame}{Quelle confiance accorder au modèle ?}
 \begin{columns}[T]
@@ -535,30 +467,6 @@ Zone & Jours gagnés & Gain à 95 \% \\
 \end{columns}
 \medskip
 \centering\small Aucune prévision n'est juste au kW près : nous donnons \textbf{une valeur et une marge}. Erreur moyenne sur le niveau du pic : \textbf{2,3 / 2,9 / 3,7 \%}.
-\end{frame}
-
-% ================================================================ 15. avant apres
-\begin{frame}{Version 2 contre version 3, honnêtement}
-\small
-\centering
-\begin{tabular}{lcc}
-\toprule
-Critère & Version 2 & Version 3 \\
-\midrule
-Erreur sept. -- déc. (zones 1 / 2 / 3) & 2,7 / 3,5 / 5,4 \% & \textbf{2,7 / 3,3 / 5,2 \%} \\
-Erreur en juillet & \textbf{3,48 \%} & 3,70 \% \\
-Erreur en août & 3,98 \% & \textbf{3,87 \%} \\
-Mesures dans la marge à 90 \% (zone 3) & 77 \% & \textbf{88 \%} \\
-Foum El Oued, jamais vue (zones gagnées) & \textbf{6 sur 7} & 3 sur 7 \\
-Mesures d'hier absentes & pas de prévision & \textbf{prévision depuis avant-hier} \\
-Jours fériés et Ramadan & à cocher à la main & \textbf{connus du modèle} \\
-\bottomrule
-\end{tabular}
-\medskip
-
-\begin{alertblock}{Pas meilleure partout}
-Meilleure là où nos règles l'exigeaient (Tétouan, mois jamais vus) et plus solide. Pour une ville nouvelle : \textbf{réentraîner sur ses données}.
-\end{alertblock}
 \end{frame}
 
 % ================================================================ 16. registre
@@ -589,61 +497,6 @@ Meilleure là où nos règles l'exigeaient (Tétouan, mois jamais vus) et plus s
 \column{0.5\textwidth}
 \small \textbf{Prefect}, sans intervention :\\
 dérive détectée $\to$ fenêtre élargie $\to$ challenger entraîné $\to$ \textbf{comparé au champion sur la même période} $\to$ promu seulement s'il est meilleur $\to$ équipe prévenue.
-\end{columns}
-\end{frame}
-
-% ================================================================ 17b. node-red
-\begin{frame}{Node-RED : trois commandes sans code}
-\centering\img{width=\linewidth}{\IR nodered_v3.png}\\[2pt]
-\begin{columns}[t]
-\column{0.32\textwidth}\small
-\textbf{1. Réentraîner}\\ un clic crée une exécution du flux Prefect du lundi.
-\column{0.32\textwidth}\small
-\textbf{2. État de la dérive}\\ le verdict d'Evidently, résumé en une phrase (à droite).
-\column{0.32\textwidth}\small
-\textbf{3. Surveillance}\\ toutes les 30 s, l'API répond-elle ? Sinon, alerte datée.
-\end{columns}
-\medskip
-{\small\textit{Pour un opérateur qui n'utilise pas de terminal.}}
-\end{frame}
-
-% ================================================================ 18. SHAP
-\begin{frame}{Expliquer une prévision (SHAP)}
-\begin{columns}[c]
-\column{0.55\textwidth}
-\centering\img{width=\linewidth}{\RP shap_pic.png}\\
-{\scriptsize Le pic du 24 juillet, zone 1, 20 h 10.}
-\column{0.42\textwidth}
-\small
-\begin{tabular}{lr}
-\toprule
-Point de départ : hier & 47\,700 kW \\
-+ jours précédents & +839 \\
-+ jour de la semaine & +302 \\
-+ heure & +81 \\
-+ calendrier marocain & +66 \\
-+ tendance, zone & $-$38 \\
-\midrule
-\textbf{Prévision} & \textbf{48\,962 kW} \\
-Mesuré & 51\,540 kW \\
-\bottomrule
-\end{tabular}\\[5pt]
-Sur 200 mesures : les jours précédents comptent pour \textbf{53 \%}.
-\end{columns}
-\end{frame}
-
-% ================================================================ 19. API
-\begin{frame}{Servir le modèle : une API sécurisée}
-\begin{columns}[c]
-\column{0.52\textwidth}
-\centering\img{width=\linewidth}{\IR api_docs.png}
-\column{0.45\textwidth}
-\begin{block}{FastAPI, 8 pratiques de sécurité (TP 10)}
-\small HTTPS, clé d'API, secrets hors du code, validation des entrées, limite de débit, erreurs discrètes, conteneur non root, journal sans données personnelles.
-\end{block}
-\small
-Sans clé : \textbf{401}. Plus de 60 requêtes/min : \textbf{429}.\\
-\textbf{22 tests automatiques} réussis, dont « mesures d'hier absentes » et « jour férié ».
 \end{columns}
 \end{frame}
 
@@ -691,24 +544,6 @@ Sans clé : \textbf{401}. Plus de 60 requêtes/min : \textbf{429}.\\
 \end{columns}
 \end{frame}
 
-% ================================================================ 22. mobile
-\begin{frame}{L'application mobile (React Native, Expo)}
-\begin{columns}[c]
-\column{0.24\textwidth}
-\centering\img{height=0.72\textheight}{\IR mobile_aujourdhui.png}
-\column{0.24\textwidth}
-\centering\img{height=0.72\textheight}{\IR mobile_prevoir.png}
-\column{0.46\textwidth}
-\begin{itemize}\small
-\item Pour l'opérateur en déplacement
-\item \textbf{Aujourd'hui} : le pic, la courbe, les prochaines heures
-\item \textbf{Simuler} : +15 \% sur la veille $\to$ +12\,992 kW sur le pic
-\item Même API que le site : un seul modèle, une seule vérité
-\item Si les mesures d'hier manquent, l'écran le dit
-\end{itemize}
-\end{columns}
-\end{frame}
-
 % ================================================================ 23. demo
 \begin{frame}{Démonstration en direct}
 \begin{columns}[T]
@@ -747,28 +582,6 @@ L'été ne ressemble pas à l'hiver (dérive) & Evidently + Prefect, champion co
 Pics exceptionnels sous-estimés & correction en direct pendant la journée & erreur à 1 h : 4,5 $\to$ 1,8 \% \\
 \bottomrule
 \end{tabular}
-\end{frame}
-
-% ================================================================ 28. problemes techniques
-\begin{frame}{Problèmes techniques rencontrés, et ce qu'ils nous ont appris}
-\scriptsize
-\centering
-\begin{tabular}{P{0.28\textwidth}P{0.33\textwidth}P{0.29\textwidth}}
-\toprule
-Problème & Cause & Solution \\
-\midrule
-Evidently ne s'importe pas & pandas trop récent & figer les versions \\
-Un ancien modèle promu & erreurs comparées sur des périodes différentes & comparer sur la même période \\
-Le registre aurait gardé l'ancien modèle & il choisissait sur juillet seul & enregistrer le run validé par les tests \\
-2 s par requête & modèle lourd, un seul processus sous Windows & plusieurs répliques (Kubernetes) \\
-Modèle de 362 Mo & arbres très profonds & réglages plus sobres : 97 Mo \\
-Prefect plante sous Windows & encodage des caractères & forcer l'UTF-8 \\
-Surveillance faussée par les autres villes & référence mélangée & comparer Tétouan à Tétouan \\
-\bottomrule
-\end{tabular}
-\medskip
-
-\normalsize Chaque problème a laissé une trace : un test, un contrôle ou une règle.
 \end{frame}
 
 % ================================================================ 24. limites
@@ -842,5 +655,204 @@ Calendrier à tenir à jour & fêtes lunaires & 10 minutes par an \\
 {\color{white}\fontsize{30}{34}\selectfont\bfseries Merci}\par\medskip
 {\color{white!80!nuit}\Large Questions ?}
 \end{frame}}
+
+% ================================================================ annexes
+\appendix
+\setbeamertemplate{footline}{\hfill{\scriptsize\color{gris}Tétouan Power \quad Annexe A\insertframenumber}\hspace{1em}\vspace{0.6em}}
+{\setbeamercolor{background canvas}{bg=nuit}
+\begin{frame}[plain,noframenumbering]
+\centering\vspace{2.6cm}
+{\color{white}\fontsize{28}{32}\selectfont\bfseries Annexes}\par\medskip
+{\color{white!80!nuit}\large Les détails, pour répondre aux questions}
+\end{frame}}
+
+% ================================================================ 5. etapes donnees
+\begin{frame}{Étapes 1 à 4 : des données fiables et reproductibles}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{block}{1. Git + DVC + environnement}
+\small Même code, mêmes données, mêmes versions de bibliothèques pour tout le monde.
+\end{block}
+\begin{block}{2. Préparation}
+\small Nettoyer, ajouter l'heure, le jour, le calendrier ; découper \textbf{dans l'ordre du temps} (jamais au hasard).
+\end{block}
+\column{0.47\textwidth}
+\begin{block}{3. Validation : 69 contrôles}
+\small Colonnes, bornes, trous, pas de 10 minutes, ordre. \textbf{Un échec arrête tout.}\\
+Elle a refusé 53 lignes absurdes (compteur défaillant) : 11 journées retirées.
+\end{block}
+\begin{block}{4. \texttt{dvc repro}}
+\small Une commande rejoue seulement ce qui a changé.
+\end{block}
+\end{columns}
+\end{frame}
+
+% ================================================================ 11. histoire
+\begin{frame}{Trois versions, et pourquoi chacune}
+\small
+\centering
+\begin{tabular}{P{0.17\textwidth}P{0.22\textwidth}P{0.22\textwidth}P{0.27\textwidth}}
+\toprule
+Version & Ce qu'elle fait & Résultat & Pourquoi l'améliorer ? \\
+\midrule
+\textbf{1} Premier modèle & heure + météo, zone 1 & 10,7 \% en juillet & 2 à 3 fois moins bon que copier la veille \\
+\addlinespace
+\textbf{2} Partir de la veille & écart à la veille, 3 zones & 2,7 / 3,5 / 5,4 \% & zone 3, jours fériés, marge trop étroite, rien si hier manque \\
+\addlinespace
+\textbf{3} Calendrier, données, secours & + calendrier, + 2 villes, + modèle de secours & \textbf{2,7 / 3,3 / 5,2 \%} & reste : juillet, ville jamais vue, zone 3 \\
+\bottomrule
+\end{tabular}
+\medskip
+
+{\footnotesize Erreurs des versions 2 et 3 : zones 1 / 2 / 3, septembre à décembre 2017, mois jamais vus.}
+\end{frame}
+
+% ================================================================ 14. hasard
+\begin{frame}{Et si c'était de la chance ?}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{block}{Comparaison jour par jour}
+\begin{itemize}\small
+\item \textbf{Jours gagnés} par le modèle
+\item \textbf{Test du signe} : probabilité d'en gagner autant si les deux méthodes étaient égales
+\item \textbf{Intervalle à 95 \%} du gain : semaines entières tirées 2\,000 fois au hasard (bootstrap)
+\end{itemize}
+\end{block}
+\small Si tout l'intervalle est au-dessus de 0 : \textbf{gain prouvé}.
+\column{0.47\textwidth}
+\small
+\begin{tabular}{lrr}
+\toprule
+Zone & Jours gagnés & Gain à 95 \% \\
+\midrule
+1 & 69 \% & +0,86 à +1,21 pt \\
+2 & 79 \% & +2,23 à +3,24 pt \\
+3 & 69 \% & \textcolor{orange}{$-$0,75 à +1,02 pt} \\
+\bottomrule
+\end{tabular}\\[6pt]
+\textcolor{vert}{Zones 1 et 2 : gain \textbf{prouvé}.}\\
+\textcolor{orange}{Zone 3 : gagne souvent de peu, perd parfois de beaucoup : \textbf{pas prouvé}.}
+\end{columns}
+\end{frame}
+
+% ================================================================ 15. avant apres
+\begin{frame}{Version 2 contre version 3, honnêtement}
+\small
+\centering
+\begin{tabular}{lcc}
+\toprule
+Critère & Version 2 & Version 3 \\
+\midrule
+Erreur sept. -- déc. (zones 1 / 2 / 3) & 2,7 / 3,5 / 5,4 \% & \textbf{2,7 / 3,3 / 5,2 \%} \\
+Erreur en juillet & \textbf{3,48 \%} & 3,70 \% \\
+Erreur en août & 3,98 \% & \textbf{3,87 \%} \\
+Mesures dans la marge à 90 \% (zone 3) & 77 \% & \textbf{88 \%} \\
+Foum El Oued, jamais vue (zones gagnées) & \textbf{6 sur 7} & 3 sur 7 \\
+Mesures d'hier absentes & pas de prévision & \textbf{prévision depuis avant-hier} \\
+Jours fériés et Ramadan & à cocher à la main & \textbf{connus du modèle} \\
+\bottomrule
+\end{tabular}
+\medskip
+
+\begin{alertblock}{Pas meilleure partout}
+Meilleure là où nos règles l'exigeaient (Tétouan, mois jamais vus) et plus solide. Pour une ville nouvelle : \textbf{réentraîner sur ses données}.
+\end{alertblock}
+\end{frame}
+
+% ================================================================ 17b. node-red
+\begin{frame}{Node-RED : trois commandes sans code}
+\centering\img{width=\linewidth}{\IR nodered_v3.png}\\[2pt]
+\begin{columns}[t]
+\column{0.32\textwidth}\small
+\textbf{1. Réentraîner}\\ un clic crée une exécution du flux Prefect du lundi.
+\column{0.32\textwidth}\small
+\textbf{2. État de la dérive}\\ le verdict d'Evidently, résumé en une phrase (à droite).
+\column{0.32\textwidth}\small
+\textbf{3. Surveillance}\\ toutes les 30 s, l'API répond-elle ? Sinon, alerte datée.
+\end{columns}
+\medskip
+{\small\textit{Pour un opérateur qui n'utilise pas de terminal.}}
+\end{frame}
+
+% ================================================================ 18. SHAP
+\begin{frame}{Expliquer une prévision (SHAP)}
+\begin{columns}[c]
+\column{0.55\textwidth}
+\centering\img{width=\linewidth}{\RP shap_pic.png}\\
+{\scriptsize Le pic du 24 juillet, zone 1, 20 h 10.}
+\column{0.42\textwidth}
+\small
+\begin{tabular}{lr}
+\toprule
+Point de départ : hier & 47\,700 kW \\
++ jours précédents & +839 \\
++ jour de la semaine & +302 \\
++ heure & +81 \\
++ calendrier marocain & +66 \\
++ tendance, zone & $-$38 \\
+\midrule
+\textbf{Prévision} & \textbf{48\,962 kW} \\
+Mesuré & 51\,540 kW \\
+\bottomrule
+\end{tabular}\\[5pt]
+Sur 200 mesures : les jours précédents comptent pour \textbf{53 \%}.
+\end{columns}
+\end{frame}
+
+% ================================================================ 19. API
+\begin{frame}{Servir le modèle : une API sécurisée}
+\begin{columns}[c]
+\column{0.52\textwidth}
+\centering\img{width=\linewidth}{\IR api_docs.png}
+\column{0.45\textwidth}
+\begin{block}{FastAPI, 8 pratiques de sécurité (TP 10)}
+\small HTTPS, clé d'API, secrets hors du code, validation des entrées, limite de débit, erreurs discrètes, conteneur non root, journal sans données personnelles.
+\end{block}
+\small
+Sans clé : \textbf{401}. Plus de 60 requêtes/min : \textbf{429}.\\
+\textbf{22 tests automatiques} réussis, dont « mesures d'hier absentes » et « jour férié ».
+\end{columns}
+\end{frame}
+
+% ================================================================ 22. mobile
+\begin{frame}{L'application mobile (React Native, Expo)}
+\begin{columns}[c]
+\column{0.24\textwidth}
+\centering\img{height=0.72\textheight}{\IR mobile_aujourdhui.png}
+\column{0.24\textwidth}
+\centering\img{height=0.72\textheight}{\IR mobile_prevoir.png}
+\column{0.46\textwidth}
+\begin{itemize}\small
+\item Pour l'opérateur en déplacement
+\item \textbf{Aujourd'hui} : le pic, la courbe, les prochaines heures
+\item \textbf{Simuler} : +15 \% sur la veille $\to$ +12\,992 kW sur le pic
+\item Même API que le site : un seul modèle, une seule vérité
+\item Si les mesures d'hier manquent, l'écran le dit
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% ================================================================ 28. problemes techniques
+\begin{frame}{Problèmes techniques rencontrés, et ce qu'ils nous ont appris}
+\scriptsize
+\centering
+\begin{tabular}{P{0.28\textwidth}P{0.33\textwidth}P{0.29\textwidth}}
+\toprule
+Problème & Cause & Solution \\
+\midrule
+Evidently ne s'importe pas & pandas trop récent & figer les versions \\
+Un ancien modèle promu & erreurs comparées sur des périodes différentes & comparer sur la même période \\
+Le registre aurait gardé l'ancien modèle & il choisissait sur juillet seul & enregistrer le run validé par les tests \\
+2 s par requête & modèle lourd, un seul processus sous Windows & plusieurs répliques (Kubernetes) \\
+Modèle de 362 Mo & arbres très profonds & réglages plus sobres : 97 Mo \\
+Prefect plante sous Windows & encodage des caractères & forcer l'UTF-8 \\
+Surveillance faussée par les autres villes & référence mélangée & comparer Tétouan à Tétouan \\
+\bottomrule
+\end{tabular}
+\medskip
+
+\normalsize Chaque problème a laissé une trace : un test, un contrôle ou une règle.
+\end{frame}
+
 
 \end{document}
