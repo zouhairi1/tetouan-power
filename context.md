@@ -156,7 +156,7 @@ demo_2026.bat restaurer             # remet la base de démonstration (août 201
 - **Base de l'API** (`donnees/mesures.db`) : juillet–août 2017 (démonstration). Le site rejoue le même jour du mois d'août 2017.
 - **Livrables** :
   - rapport : `reports/rapport.md`, `reports/latex/rapport_tetouan_power.pdf` (43 pages) ;
-  - présentation : `presentation/presentation.pdf` (34 diapositives : les 6 étapes en 5, ce que nous faisons en 6, pourquoi chaque outil en 7, Node-RED en 22) ;
+  - présentation : `presentation/presentation.pdf` (35 diapositives : plan en 2, les 6 étapes en 6, ce que nous faisons en 7, pourquoi chaque outil en 8, Node-RED en 23) ;
   - guide détaillé : `presentation/guide_presentation.pdf` (30 pages) ;
   - vidéo de démonstration : `presentation/demo_tetouan_power.mp4` (1 min 56, non commitée) ;
   - captures : `images_report/`, graphiques : `reports/*.png`.
@@ -201,7 +201,7 @@ demo_2026.bat restaurer             # remet la base de démonstration (août 201
 Fait le 8 décembre 2026 :
 - vérification complète : 4 serveurs, MLflow production = version 4, 3 tests du modèle réussis, 22 tests de l'API, 10 tests du site ;
 - bonus « date d'aujourd'hui » : `src/demo_2026.py` et `demo_2026.bat` (mesures de TEST = 2017 décalé en semaines entières), testé sur le site et le mobile, base restaurée ;
-- Node-RED : message de dérive corrigé pour la version 3, les 3 chaînes retestées, diapositive 22 et capture `images_report/nodered_v3.png` ;
+- Node-RED : message de dérive corrigé pour la version 3, les 3 chaînes retestées, diapositive 23 et capture `images_report/nodered_v3.png` ;
 - port Kubernetes unifié sur 8082 (rapport, guide, Node-RED).
 
 Reste :
