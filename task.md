@@ -92,7 +92,7 @@ http://localhost:8083 (F12 puis Ctrl+Maj+M pour la taille d'un téléphone).
 
 ## Étape 8 — MLflow et Prefect (2 min)
 
-- [ ] MLflow → **Experiments** : les runs `baseline`, `extra_arbres`, `flaml`, `secours_j2`.
+- [ ] MLflow → **Experiments** : les runs `baseline-copier-hier`, `extra_arbres`, `flaml`, `secours_j2`.
 - [ ] Prefect → **Runs** : **annuler** les anciennes exécutions Tétouan en retard ou bloquées
       (**evasive-ferret**, **vehement-avocet**, **primitive-goat** : ouvrir chacune → Cancel).
       Ne pas toucher aux exécutions `reentrainement-fraude` (autre TP).
