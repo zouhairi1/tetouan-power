@@ -216,6 +216,24 @@ Evidently : dérive des données (5 variables sur 5 en été) $\to$ relance Pref
 \end{columns}
 \end{frame}
 
+% ================================================================ 6b. pourquoi ces outils
+\begin{frame}{Pourquoi ces outils ? Un choix justifié à chaque étape}
+\scriptsize
+\renewcommand{\arraystretch}{1.25}\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}P{1.95cm}P{2.2cm}P{2.1cm}P{7.0cm}@{}}
+\toprule
+\textbf{Étape} & \textbf{Notre outil} & \textbf{Plutôt que} & \textbf{Pourquoi} \\
+\midrule
+\textcolor{cDon}{\textbf{Données}} & DVC + \texttt{validate.py} & LakeFS, Great Expectations & DVC fonctionne comme Git, sans serveur ; nos 69 contrôles couvrent exactement nos données \\
+\textcolor{cExp}{\textbf{Expérimentation}} & MLflow + FLAML & Weights \& Biases, Neptune & gratuit et local ; registre de modèles avec l'étiquette «~production~» ; FLAML vérifie qu'aucun autre modèle ne fait mieux \\
+\textcolor{cOrc}{\textbf{Orchestration}} & Prefect + Node-RED & Airflow, Kubeflow & du Python simple, léger sous Windows ; Airflow et Kubeflow demandent une infrastructure lourde ; Node-RED : des boutons pour qui ne programme pas \\
+\textcolor{cPak}{\textbf{Packaging}} & Docker + Kubernetes & Conda, BentoML & l'image contient tout, système compris : même prévision au kW près partout ; Kubernetes ajoute répliques et auto-réparation \\
+\textcolor{cSer}{\textbf{Service}} & FastAPI + Django + Expo & KServe, TorchServe & modèle scikit-learn léger : FastAPI suffit, avec la sécurité du TP 10 et la documentation automatique ; Django et Expo : le produit pour l'opérateur \\
+\textcolor{cSur}{\textbf{Surveillance}} & Evidently + SHAP & Prometheus, Grafana & Evidently surveille les \textbf{données} (la dérive) ; SHAP explique chaque prévision ; Prometheus et Grafana surveillent le \textbf{système} : notre perspective \\
+\bottomrule
+\end{tabular}
+\end{frame}
+
 % ================================================================ 5. etapes donnees
 \begin{frame}{Étapes 1 à 4 : des données fiables et reproductibles}
 \begin{columns}[T]
