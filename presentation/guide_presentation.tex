@@ -80,8 +80,8 @@ Trois idées reviennent pendant toute la présentation. Répétez-les :
 \end{enumerate}
 
 \paragraph{Durée conseillée.} 18 minutes de diapositives, 5 minutes de démonstration, puis les questions.
-Comptez environ 35 secondes par diapositive ; passez vite sur les diapositives 7, 22 et 23, prenez votre temps
-sur les diapositives 5, 9, 10, 12, 14, 16, 17, 27 et 30 : ce sont elles qui prouvent que le travail est sérieux.
+Comptez environ 35 secondes par diapositive ; passez vite sur les diapositives 7, 23 et 24, prenez votre temps
+sur les diapositives 5, 9, 10, 12, 14, 16, 17, 28 et 31 : ce sont elles qui prouvent que le travail est sérieux.
 
 % ====================================================================== 2
 \section{Le schéma du projet}\label{sec:schema}
@@ -624,7 +624,7 @@ MLflow & 5000 & \texttt{mlflow server -{}-host 127.0.0.1 -{}-port 5000 -{}-worke
 Prefect & 4200 & \fich{prefect server start} & orchestration des flux \\
 Worker & -- & \texttt{prefect worker start -{}-pool pool-tetouan} & exécute le flux planifié du lundi \\
 Node-RED & 1880 & \fich{node-red} & boutons sans code \\
-Kubernetes & 8012 & \fich{kubectl port-forward service/tetouan-api 8012:80} & l'API dans le cluster, 2 répliques \\
+Kubernetes & 8082 & \fich{kubectl port-forward service/tetouan-api 8082:80} & l'API dans le cluster, 2 répliques \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -947,7 +947,27 @@ s'il est meilleur. Puis il prévient l'équipe. Aucune intervention humaine. Ce 
 début de la présentation.
 \end{dire}
 
-\diapo{21}{SHAP}
+\diapo{21}{Node-RED}
+\begin{lire}
+L'onglet « Tetouan Power » de Node-RED : trois chaînes de blocs, une par commande. Sous chaque chaîne, son dernier
+état : « Reentrainement \ldots{} cree » (le bouton a créé une exécution Prefect), « Derive (prod) » (le verdict
+d'Evidently), « ok » (l'API répond). À droite, le panneau de débogage affiche la phrase complète : « 5 variables sur
+5, REENTRAINEMENT CONSEILLE ; consommation habituelle (niveau) : score 0,99 pour un seuil de 0,1 ». Les deux onglets
+barrés, à gauche, viennent d'un autre TP : ils sont désactivés.
+\end{lire}
+\begin{dire}
+Tout le monde ne sait pas utiliser un terminal. Node-RED donne trois commandes à un opérateur : un bouton pour
+réentraîner le modèle, un bouton pour connaître l'état de la dérive, et une surveillance de l'API toutes les
+30 secondes, qui écrit une alerte datée si le service ne répond plus.
+\end{dire}
+\begin{attention}
+Le bouton « Réentraîner » crée une exécution dans Prefect. Sans worker Prefect (le cas pendant la présentation),
+elle reste « Scheduled » et le modèle ne change pas : c'est ce qu'il faut montrer. Ensuite, dans Prefect, l'annuler
+(Runs, puis l'exécution, puis Cancel). Avec un worker, ce serait un vrai réentraînement : il faudrait ensuite
+lancer \fich{reinitialiser_demo.bat}.
+\end{attention}
+
+\diapo{22}{SHAP}
 \begin{lire}
 On part d'hier à la même heure (barre grise, 47\,700 kW). Chaque barre verte ajoute ce qu'une famille de variables
 apporte, chaque barre rouge retire. La barre foncée en bas est la prévision : 48\,962 kW.
@@ -959,20 +979,20 @@ précédents expliquent 53 \% des variations. Le modèle raisonne de façon sens
 de 51\,540 kW : un pic exceptionnel que rien n'annonçait la veille. C'est une de nos limites.
 \end{dire}
 
-\diapo{22}{L'API}
+\diapo{23}{L'API}
 \begin{dire}
 Le modèle est servi par une API FastAPI, avec les 8 pratiques de sécurité du TP 10 : sans clé, refus ; plus de 60
 requêtes par minute, refus ; aucun secret dans le code. 22 tests automatiques, dont un qui supprime les mesures
 d'hier pour vérifier le modèle de secours.
 \end{dire}
 
-\diapo{23}{Docker et Kubernetes}
+\diapo{24}{Docker et Kubernetes}
 \begin{dire}
 L'image Docker contient tout, aux versions exactes : la prévision est identique au kW près à celle de Windows. Sur
 Kubernetes, deux copies se partagent les requêtes ; si l'une tombe, elle est recréée seule en 12 secondes.
 \end{dire}
 
-\diapo{24}{Le site web}
+\diapo{25}{Le site web}
 \begin{lire}
 Le simulateur pour le 24 août : en noir la journée normale, en vert avec l'hypothèse « jour férié ». La nuit ne
 change pas ; de midi à 21 h, la consommation baisse : bureaux et écoles fermés. Pic : $-$4\,114 kW.
@@ -983,7 +1003,7 @@ Le site est fait pour l'opérateur : la page « Aujourd'hui » donne la réponse
 y compris la zone 3 ; la page « Données » permet à un client d'importer ses mesures.
 \end{dire}
 
-\diapo{25}{L'application mobile}
+\diapo{26}{L'application mobile}
 \begin{dire}
 La même API sert l'application mobile : un seul modèle, une seule vérité. L'écran « Aujourd'hui » pour un coup
 d'œil, l'écran « Simuler » pour tester une hypothèse : +15 \% sur la veille donne environ +13\,000 kW sur le pic.
@@ -992,10 +1012,10 @@ d'œil, l'écran « Simuler » pour tester une hypothèse : +15 \% sur la veille
 Le modèle n'ajoute pas 15 \% : il s'attend à ce que la consommation revienne en partie vers l'habitude de la semaine.
 \end{pourquoi}
 
-\diapo{26}{Démonstration}
+\diapo{27}{Démonstration}
 Suivre la section~\ref{sec:demo}.
 
-\diapo{27}{Problèmes du modèle, et nos solutions}
+\diapo{28}{Problèmes du modèle, et nos solutions}
 \begin{dire}
 Chaque version est née d'un problème mesuré. Le modèle perdait contre la copie : nous sommes partis d'hier. Les jours
 fériés étaient mal prévus : nous avons ajouté le calendrier. La marge était trop étroite en zone 3 : nous l'avons
@@ -1003,7 +1023,7 @@ calibrée sur deux mois. Les mesures d'hier pouvaient manquer : nous avons ajout
 l'été est traitée automatiquement par Prefect.
 \end{dire}
 
-\diapo{28}{Problèmes techniques}
+\diapo{29}{Problèmes techniques}
 \begin{dire}
 Nous avons aussi rencontré des problèmes techniques : des versions de bibliothèques incompatibles, un ancien modèle promu
 parce que les erreurs étaient comparées sur des périodes différentes, une API trop lente. Chacun a laissé une trace : un
@@ -1011,10 +1031,10 @@ test, un contrôle ou une règle. La leçon la plus importante : ne comparer que
 \end{dire}
 Tous les problèmes : section~\ref{sec:problemes}.
 
-\diapo{29}{Limites}
+\diapo{30}{Limites}
 Suivre la section~\ref{sec:limites} : une phrase par limite, avec sa cause et sa solution.
 
-\diapo{30}{Nos points forts}
+\diapo{31}{Nos points forts}
 \begin{dire}
 Pour résumer nos points forts : le modèle est prouvé, avec des règles fixées à l'avance, et nous disons ses limites. La
 chaîne est complète et automatique : elle détecte la dérive et réentraîne seule. Le service est robuste, explicable,
@@ -1022,7 +1042,7 @@ reproductible, sécurisé et testé. Et c'est un vrai produit, utilisable par un
 \end{dire}
 Chaque point fort et sa preuve : section~\ref{sec:forts}.
 
-\diapo{31}{Conclusion}
+\diapo{32}{Conclusion}
 \begin{dire}
 Nous avons construit une chaîne MLOps complète, un modèle qui bat la méthode simple, prouvé sur des mois jamais vus,
 et un produit utilisable. Nous retenons trois leçons : comparer à une méthode simple, fixer les règles avant de
@@ -1040,6 +1060,10 @@ données récentes d'un distributeur. Merci.
 \item Terminal 3 : \fich{python flows/drift_retrain.py} (environ 7 minutes). \textbf{Ne pas fermer} MLflow ni Prefect avant la fin.
 \item Double-cliquer sur \fich{demarrer.bat} ; se connecter au site avec le compte \fich{admin}.
 \item Ouvrir les onglets : site, mobile (F12 puis Ctrl+Maj+M pour la taille d'un téléphone), MLflow, Prefect.
+\item Terminal 4 : \fich{node-red}, puis ouvrir \texttt{http://localhost:1880}, onglet « Tetouan Power ».
+\item Pour la surveillance Node-RED et Kubernetes : démarrer Docker Desktop, attendre une minute, puis terminal 5 :
+\fich{kubectl port-forward service/tetouan-api 8082:80}. Sans cela, la surveillance écrit une alerte toutes les
+30 secondes (c'est normal : rien ne répond sur le port 8082).
 \end{enumerate}
 
 \subsection{Le parcours (5 minutes)}
@@ -1050,14 +1074,34 @@ données récentes d'un distributeur. Merci.
 \item \textbf{Mobile} : onglet « Simuler », trois fois « + », calculer.
 \item \textbf{MLflow} : Models $\to$ tetouan-power : version 4 en production. Experiments : les runs, dont \fich{secours_j2}.
 \item \textbf{Prefect} : Runs $\to$ le flux lancé au début : les tâches vertes, le journal « challenger accepté » ou « refusé ».
+\item \textbf{Node-RED} : appuyer sur le petit carré à gauche de « Etat de la derive » : la phrase d'Evidently
+s'affiche à droite. Montrer « ok » sous la surveillance de l'API.
 \end{enumerate}
+
+\subsection{Bonus : une date d'aujourd'hui (2 minutes, si le temps le permet)}
+Le site rejoue août 2017 parce que nos vraies mesures s'arrêtent en 2017. Ce bonus montre que l'application accepte
+n'importe quelle date.
+\begin{enumerate}
+\item Double-cliquer sur \fich{demo_2026.bat}. Il sauvegarde la base de l'API, puis écrit le fichier de test
+(les 8 derniers jours jusqu'à maintenant) :\\
+\fich{donnees/mesures_TEST_2026_decalees_de_2017.csv}.
+\item Site, page « Données » : importer ce fichier (environ 1\,200 mesures).
+\item Page « Aujourd'hui » : la date du jour, la courbe mesurée jusqu'à « Maintenant », le pic prévu ce soir.
+Même chose sur le mobile.
+\end{enumerate}
+\begin{dire}
+Ce ne sont pas de vraies mesures de 2026 : ce sont celles de Tétouan en 2017, décalées d'un nombre entier de semaines,
+pour qu'un mardi reste un mardi. Cela prouve que l'application marche avec la date d'aujourd'hui. La précision en
+2026, elle, reste à mesurer avec les données du distributeur.
+\end{dire}
 
 \subsection{Après}
 \fich{reinitialiser_demo.bat} (MLflow doit être ouvert) : remet la version 4 en production et les paramètres d'origine.
+Si le bonus a été fait : \fich{demo_2026.bat restaurer} remet la base de démonstration (août 2017).
 
 \subsection{Plan B}
 \begin{itemize}
-\item Le site ne répond pas : fermer les fenêtres et relancer \fich{demarrer.bat} ; sinon, montrer les captures des diapositives 2, 24 et 25.
+\item Le site ne répond pas : fermer les fenêtres et relancer \fich{demarrer.bat} ; sinon, montrer les captures des diapositives 2, 25 et 26.
 \item Le flux de dérive n'a pas fini : montrer la frise en cours, puis la capture de la diapositive 20.
 \item MLflow est lent : attendre 20 secondes, il charge beaucoup de runs.
 \end{itemize}
@@ -1066,7 +1110,7 @@ données récentes d'un distributeur. Merci.
 \section{Questions probables et réponses}
 \begin{description}[style=nextline,leftmargin=0pt,itemsep=6pt]
 \item[Pourquoi ne pas utiliser la météo ?] Nous l'avons testée deux fois, la seconde avec la météo mesurée le jour même, donc parfaite. Aucun gain, dans aucune zone : la consommation d'hier contient déjà l'effet du temps.
-\item[Peut-on prévoir 2026 ?] Oui, un jour à l'avance, si on importe les mesures des 7 derniers jours. Le calendrier 2025--2027 est saisi. Mais sa précision en 2026 reste à mesurer sur de vraies données : celles que nous avons s'arrêtent en 2017.
+\item[Peut-on prévoir 2026 ?] Oui, un jour à l'avance, si on importe les mesures des 7 derniers jours. Le calendrier 2025--2027 est saisi. Mais sa précision en 2026 reste à mesurer sur de vraies données : celles que nous avons s'arrêtent en 2017. Nous pouvons le montrer en direct avec des mesures de test (bonus de la démonstration).
 \item[Pourquoi ne pas avoir pris plus de données de Tétouan ?] Nous n'avons pas trouvé de données publiques après 2017. Il faudrait les demander au distributeur.
 \item[Le modèle marche-t-il pour tout le Maroc ?] Non. Il est prouvé à Tétouan et dans les villes qu'il a apprises. Dans une ville jamais vue, il fait à peu près comme la copie de la veille : il faut le réentraîner sur ses données, ce que la chaîne fait.
 \item[Pourquoi la zone 3 est-elle difficile ?] Sa consommation change énormément d'une saison à l'autre (28\,200 kW en juillet, 11\,000 en décembre). Avec une seule année, le modèle voit chaque situation une seule fois.

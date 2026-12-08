@@ -11,3 +11,4 @@ models/model.pkl
 models/secours.pkl
 web/*.sqlite3
 donnees/
+reports/alertes_api.log

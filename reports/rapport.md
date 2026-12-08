@@ -883,6 +883,20 @@ chaine 1 (reentrainer)   : run Prefect 'elfish-turkey' cree par Node-RED, execut
    Finished in state Completed()   (17:19:54 -> 17:22:30)
 ```
 
+**Nouvel essai avec la version 3 (8 décembre 2026).** Le message de la chaîne 2 était encore celui de la
+version 1 (« variables météo », « temperature ») : il a été réécrit pour les variables de consommation (une seule
+ligne de `nodered/flows_tetouan.json`). Les trois chaînes ont été retestées :
+
+```
+chaine 2 (derive)        : Derive (prod) : 5 variables sur 5, REENTRAINEMENT CONSEILLE ;
+                           consommation habituelle (niveau) : score 0.99 pour un seuil de 0.1
+chaine 1 (reentrainer)   : Reentrainement acrid-mongoose cree, etat : Scheduled
+                           (aucun worker : execution annulee ensuite, modele inchange)
+chaine 3 (surveillance)  : rien sur le port 8082 -> une alerte datee toutes les 30 s ; API sur 8082 -> aucune alerte
+```
+
+![Node-RED avec la version 3](../images_report/nodered_v3.png)
+
 **Bogue découvert grâce à ce test et corrigé** : le réentraînement hebdomadaire avait promu la
 **version 5, qui était l'ancien modèle janvier-mai** (même run que la version 3). Cause :
 `register.py` choisissait la plus petite MAE parmi **tous** les runs, alors que les anciens runs
@@ -1211,5 +1225,7 @@ En le comparant à la copie de la veille, sur des mois qu'il n'a jamais vus, ave
 10. **Application mobile.** Ouvrir http://localhost:8083 (ou scanner le QR code avec Expo Go). Onglet « Aujourd'hui » : le pic prévu. Onglet « Simuler » : appuyer trois fois sur « + » (+15 %), puis « Calculer la prévision ».
 11. **MLflow.** http://127.0.0.1:5000 : « Models » → `tetouan-power` → la version 4 porte l'alias « production ». « Experiments » : les essais, dont le modèle de secours `secours_j2`.
 12. **Prefect.** http://127.0.0.1:4200 : le flux `reentrainement-sur-derive` lancé au début, avec ses tâches (dérive, nouvelle fenêtre, challenger, comparaison, promotion).
-13. **Preuve du modèle.** Dans un terminal : `python src/verifier_modele.py` (1 minute) : les trois tests réussissent.
-14. **Après la démonstration.** `reinitialiser_demo.bat` remet la version 4 en production et les paramètres d'origine.
+13. **Node-RED.** `node-red`, puis http://localhost:1880, onglet « Tetouan Power » : le bouton « Etat de la derive » affiche le verdict d'Evidently ; « ok » sous la surveillance si l'API répond sur le port 8082 (`kubectl port-forward service/tetouan-api 8082:80`).
+14. **Bonus : la date d'aujourd'hui.** `demo_2026.bat` sauvegarde la base de l'API et écrit un fichier de **mesures de test** (Tétouan 2017 décalé d'un nombre entier de semaines jusqu'à maintenant). L'importer sur la page « Données » : « Aujourd'hui » montre la date du jour. Ce n'est pas une mesure de la précision en 2026. Ensuite : `demo_2026.bat restaurer`.
+15. **Preuve du modèle.** Dans un terminal : `python src/verifier_modele.py` (1 minute) : les trois tests réussissent.
+16. **Après la démonstration.** `reinitialiser_demo.bat` remet la version 4 en production et les paramètres d'origine.

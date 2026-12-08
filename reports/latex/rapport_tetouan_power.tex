@@ -780,6 +780,25 @@ derive       : Derive (prod) : 5 variables meteo sur 5, REENTRAINEMENT CONSEILLE
 reentrainer  : run Prefect 'elfish-turkey' cree par Node-RED, execute par le worker -> Completed
 \end{sortie}
 
+\noindent\textbf{Nouvel essai avec la version 3 (8 décembre 2026).} Le message de la chaîne 2 était encore celui
+de la version 1 (« variables météo », « temperature ») : il a été réécrit pour les variables de consommation
+(une seule ligne de \fichier{nodered/flows\_tetouan.json}). Les trois chaînes ont été retestées :
+\begin{sortie}
+derive       : Derive (prod) : 5 variables sur 5, REENTRAINEMENT CONSEILLE ;
+               consommation habituelle (niveau) : score 0.99 pour un seuil de 0.1
+reentrainer  : Reentrainement acrid-mongoose cree, etat : Scheduled
+               (aucun worker : execution annulee ensuite, modele inchange)
+surveillance : rien sur le port 8082 -> une alerte datee toutes les 30 s dans reports/alertes_api.log
+               API sur le port 8082 -> plus aucune alerte
+\end{sortie}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{nodered_v3.png}
+\caption{Node-RED avec la version 3 (8 décembre 2026) : le message de dérive porte sur les variables de
+consommation ; à droite, le panneau de débogage.}
+\end{figure}
+
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{nodered.png}
@@ -1620,6 +1639,8 @@ python -m pytest -q                # 22 tests de l'API
 \item \textbf{Application mobile.} Ouvrir \fichier{http://localhost:8083} (ou scanner le QR code avec Expo Go). Onglet « Aujourd'hui » : le pic prévu. Onglet « Simuler » : appuyer trois fois sur « + » (+15 \%), puis « Calculer la prévision ».
 \item \textbf{MLflow.} \fichier{http://127.0.0.1:5000} : « Models » $\rightarrow$ \fichier{tetouan-power} $\rightarrow$ la version 4 porte l'alias « production ». « Experiments » : les essais, dont le modèle de secours \fichier{secours\_j2}.
 \item \textbf{Prefect.} \fichier{http://127.0.0.1:4200} : le flux \fichier{reentrainement-sur-derive} lancé au début, avec ses tâches (dérive, nouvelle fenêtre, challenger, comparaison, promotion).
+\item \textbf{Node-RED.} \fichier{node-red}, puis \fichier{http://localhost:1880}, onglet « Tetouan Power » : le bouton « Etat de la derive » affiche le verdict d'Evidently ; « ok » sous la surveillance si l'API répond sur le port 8082 (\fichier{kubectl port-forward service/tetouan-api 8082:80}).
+\item \textbf{Bonus : la date d'aujourd'hui.} \fichier{demo\_2026.bat} sauvegarde la base de l'API et écrit un fichier de \textbf{mesures de test} (Tétouan 2017 décalé d'un nombre entier de semaines jusqu'à maintenant). L'importer sur la page « Données » : « Aujourd'hui » montre la date du jour. Ce n'est pas une mesure de la précision en 2026. Ensuite : \fichier{demo\_2026.bat restaurer}.
 \item \textbf{Preuve du modèle.} Dans un terminal : \fichier{python src/verifier\_modele.py} (1 minute) : les trois tests réussissent.
 \item \textbf{Après la démonstration.} \fichier{reinitialiser\_demo.bat} remet la version 4 en production et les paramètres d'origine.
 \end{enumerate}
@@ -1645,6 +1666,7 @@ Fichier & Origine & Ce qu'il montre \\
 \fichier{prefect\_deployment.png} & Prefect & déploiement hebdomadaire et exécution depuis l'interface \\
 \fichier{prefect\_derive.png} & Prefect & les 8 tâches du flux sur dérive \\
 \fichier{nodered.png} & Node-RED & les 3 chaînes et leur état \\
+\fichier{nodered\_v3.png} & Node-RED & les 3 chaînes retestées avec la version 3 \\
 \fichier{api\_docs.png} & FastAPI & documentation \fichier{/docs} et requête réelle \\
 \fichier{web\_*.png} & Django & les 7 écrans du site (section~\ref{sec:apps}) \\
 \fichier{mobile\_*.png} & Expo & les 2 écrans de l'application mobile \\

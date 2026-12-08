@@ -134,7 +134,7 @@ Dans chaque terminal : `cd tetouan-power` puis `.venv\Scripts\activate`.
 | MLflow | 5000 | `mlflow server --host 127.0.0.1 --port 5000 --workers 1` |
 | Prefect | 4200 | `prefect server start` ; worker : `prefect worker start --pool pool-tetouan` |
 | Node-RED | 1880 | `node-red` |
-| Kubernetes | 8012 (8082 pour Node-RED) | `kubectl port-forward service/tetouan-api 8012:80` (contexte `kind-tetouan`) |
+| Kubernetes | 8082 (aussi surveillé par Node-RED) | Docker Desktop, puis `kubectl port-forward service/tetouan-api 8082:80` (contexte `kind-tetouan`) |
 
 Commandes utiles :
 ```
@@ -143,6 +143,8 @@ python -m pytest -q                 # 22 tests de l'API
 cd web && python manage.py test     # 10 tests du site
 python flows/drift_retrain.py       # démo dérive (environ 7 min, MLflow et Prefect ouverts jusqu'au bout)
 reinitialiser_demo.bat              # après la démo dérive (MLflow doit être ouvert)
+demo_2026.bat                       # bonus : sauvegarde la base, écrit des mesures de TEST jusqu'à maintenant
+demo_2026.bat restaurer             # remet la base de démonstration (août 2017)
 .venv\Scripts\dvc.exe repro         # dvc n'est pas dans le PATH
 ```
 
@@ -154,7 +156,7 @@ reinitialiser_demo.bat              # après la démo dérive (MLflow doit être
 - **Base de l'API** (`donnees/mesures.db`) : juillet–août 2017 (démonstration). Le site rejoue le même jour du mois d'août 2017.
 - **Livrables** :
   - rapport : `reports/rapport.md`, `reports/latex/rapport_tetouan_power.pdf` (43 pages) ;
-  - présentation : `presentation/presentation.pdf` (32 diapositives) ;
+  - présentation : `presentation/presentation.pdf` (33 diapositives, dont Node-RED en 21) ;
   - guide détaillé : `presentation/guide_presentation.pdf` (30 pages) ;
   - vidéo de démonstration : `presentation/demo_tetouan_power.mp4` (1 min 56, non commitée) ;
   - captures : `images_report/`, graphiques : `reports/*.png`.
@@ -176,7 +178,10 @@ reinitialiser_demo.bat              # après la démo dérive (MLflow doit être
 - `reinitialiser_demo.bat` a besoin de MLflow ouvert ; il remet l'alias sur la version lue dans `models/model_info.json`.
 - Si la démo dérive est interrompue (fenêtres fermées), `params.yaml` et les rapports restent modifiés : lancer `reinitialiser_demo.bat`.
 - SHAP est lent sur la version 3 (arbres profonds) : `explain.n_global = 200`.
-- Le moniteur Node-RED appelle `http://127.0.0.1:8082/health` : faire le port-forward Kubernetes sur 8082 pour lui.
+- Le moniteur Node-RED appelle `http://127.0.0.1:8082/health` : sans le port-forward Kubernetes sur 8082, il écrit une alerte toutes les 30 s dans `reports/alertes_api.log` (fichier non suivi par Git).
+- Le bouton Node-RED « Réentraîner » crée une exécution Prefect : sans worker elle reste « Scheduled » (l'annuler dans Prefect) ; avec un worker, c'est un vrai réentraînement (puis `reinitialiser_demo.bat`).
+- Prefect garde des exécutions du lundi en retard (aucun worker ce jour-là) : démarrer un worker `pool-tetouan` les lancerait toutes. Les annuler dans l'interface Prefect avant d'en démarrer un.
+- `~/.node-red/flows.json` contient aussi les onglets d'un autre TP (désactivés) : ne pas y toucher. Copie avant correction : `flows.json.avant-v3`.
 - Importer des mesures (page « Données ») remplace le mode démonstration : sauvegarder `donnees/mesures.db` avant, la remettre après (ou la supprimer : l'API la recrée avec 2017).
 - Des conteneurs Airflow (port 8080) d'un autre TP démarrent avec Docker Desktop : ne pas y toucher.
 - Ne jamais commiter `.env`, des secrets ou `settings.local.json`. Pas de noms sur la couverture des PDF.
@@ -190,11 +195,13 @@ reinitialiser_demo.bat              # après la démo dérive (MLflow doit être
 
 ## 12. Reste à faire
 
-- **7 décembre 2026** : préparer un CSV de test **27 novembre – 5 décembre 2026** (données 2017 décalées,
-  clairement marquées « données de test »), avec sauvegarde et restauration de `donnees/mesures.db`,
-  pour montrer « Aujourd'hui = 6 décembre 2026 » en direct.
-- Facultatif : une diapositive Node-RED (capture `images_report/nodered.png`), et retester ses boutons
-  (Prefect + worker, port-forward 8082).
-- 8 décembre : relire le guide, s'entraîner aux questions.
-- 9 décembre : répétition seulement (redémarrer le PC, démo complète chronométrée deux fois).
-- 10 décembre : présentation. Lancer la démo dérive au début (7 min), puis `reinitialiser_demo.bat` après.
+Fait le 8 décembre 2026 :
+- vérification complète : 4 serveurs, MLflow production = version 4, 3 tests du modèle réussis, 22 tests de l'API, 10 tests du site ;
+- bonus « date d'aujourd'hui » : `src/demo_2026.py` et `demo_2026.bat` (mesures de TEST = 2017 décalé en semaines entières), testé sur le site et le mobile, base restaurée ;
+- Node-RED : message de dérive corrigé pour la version 3, les 3 chaînes retestées, diapositive 21 et capture `images_report/nodered_v3.png` ;
+- port Kubernetes unifié sur 8082 (rapport, guide, Node-RED).
+
+Reste :
+- annuler dans Prefect les exécutions Tétouan en retard (30 novembre, 7 décembre) et celle bloquée « Running » depuis le 6 décembre ;
+- 9 décembre : répétition seulement (redémarrer le PC, démo complète chronométrée deux fois, clé USB avec les PDF et la vidéo) ;
+- 10 décembre : présentation. Lancer la démo dérive au début (7 min), puis `reinitialiser_demo.bat` (et `demo_2026.bat restaurer` si le bonus a été fait).

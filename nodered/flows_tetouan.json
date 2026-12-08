@@ -138,7 +138,7 @@
         "t": "set",
         "p": "payload",
         "pt": "msg",
-        "to": "'Derive (' & payload.periode & ') : ' & payload.nb_colonnes_derive & ' variables meteo sur 5, ' & (payload.derive ? 'REENTRAINEMENT CONSEILLE' : 'stable') & ' ; temperature score ' & $string($round(payload.colonnes.temperature.score, 2))",
+        "to": "'Derive (' & payload.periode & ') : ' & payload.nb_colonnes_derive & ' variables sur ' & $count($keys(payload.colonnes)) & ', ' & (payload.derive ? 'REENTRAINEMENT CONSEILLE' : 'stable') & ' ; consommation habituelle (niveau) : score ' & $string($round(payload.colonnes.niveau.score, 2)) & ' pour un seuil de ' & $string(payload.colonnes.niveau.seuil)",
         "tot": "jsonata"
       }
     ],
