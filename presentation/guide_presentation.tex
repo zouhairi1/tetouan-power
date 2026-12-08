@@ -38,7 +38,7 @@
 \newtcolorbox{attention}{colback=red!4,colframe=red!60!black,boxrule=0.6pt,left=5pt,right=5pt,top=3pt,bottom=3pt,
   title={Attention},fonttitle=\small\bfseries,breakable}
 \newcommand{\diapo}[2]{\subsection*{Diapositive #1 -- #2}\addcontentsline{toc}{subsection}{Diapositive #1 -- #2}}
-\newcommand{\annexe}[2]{\subsection*{Annexe #1 -- #2}\addcontentsline{toc}{subsection}{Annexe #1 -- #2}}
+\newcommand{\annexe}[2]{\subsection*{Détail #1 -- #2}\addcontentsline{toc}{subsection}{Détail #1 -- #2}}
 
 \begin{document}
 
@@ -89,7 +89,7 @@ Trois idées reviennent pendant toute la présentation. Répétez-les :
 \paragraph{Durée conseillée.} 26 diapositives, environ 14 minutes, puis 5 minutes de démonstration et les questions.
 Comptez environ 35 secondes par diapositive ; passez vite sur la diapositive 19 (Docker et Kubernetes), prenez votre
 temps sur les diapositives 6, 8, 10, 11, 13, 14, 15, 16, 22 et 24 : ce sont elles qui prouvent que le travail est
-sérieux. Les annexes A1 à A9, après « Merci », ne se présentent pas : elles répondent aux questions.
+sérieux. Les détails D1 à D9, à la fin de cette section, servent à répondre aux questions.
 
 % ====================================================================== 2
 \section{Le schéma du projet}\label{sec:schema}
@@ -1001,12 +1001,13 @@ tester, et dire où le modèle est moins bon. La prochaine version affichera la 
 données récentes d'un distributeur. Merci.
 \end{dire}
 
-\subsection*{Les annexes (après « Merci »)}
-\addcontentsline{toc}{subsection}{Les annexes A1 à A9}
-Ces neuf diapositives ne se présentent pas : elles servent à répondre aux questions. Pour en ouvrir une, aller à la
-fin du PDF (touche Fin), puis remonter. Le numéro en bas à droite indique « Annexe A1 », « Annexe A2 »\ldots
+\subsection*{Réponses détaillées (sans diapositive)}
+\addcontentsline{toc}{subsection}{Réponses détaillées D1 à D9}
+La présentation fait 26 diapositives. Les neuf sujets ci-dessous n'ont pas de diapositive : ce sont les détails à
+connaître pour répondre aux questions du jury (chiffres exacts, exemples). Les lire avant la soutenance ; les
+parties « Comment lire l'image » décrivent les anciennes diapositives et servent seulement de mémoire.
 
-\annexe{A1}{Étapes 1 à 4 : les données}
+\annexe{D1}{Étapes 1 à 4 : les données}
 \begin{dire}
 Git garde le code, DVC les données ; une seule commande, \fich{dvc repro}, rejoue la préparation et la
 validation. La validation fait 69 contrôles et arrête tout en cas d'échec. Elle nous a d'ailleurs protégés : en
@@ -1014,13 +1015,13 @@ ajoutant les autres villes, elle a refusé 53 lignes absurdes d'un compteur déf
 consommation habituelle. Nous avons retiré les 11 journées concernées.
 \end{dire}
 
-\annexe{A2}{Trois versions}
+\annexe{D2}{Trois versions}
 \begin{dire}
 Voici l'histoire en une diapositive. Version 1 : deux à trois fois moins bonne que la copie. Version 2 : elle la
 bat, mais avec quatre points faibles. Version 3 : elle en corrige trois. Chaque changement a une raison mesurée.
 \end{dire}
 
-\annexe{A3}{Est-ce de la chance ?}
+\annexe{D3}{Est-ce de la chance ?}
 \begin{dire}
 Une moyenne peut être gagnée par chance. Nous comparons donc jour par jour. En zone 1, le modèle gagne 69 \% des
 jours ; à pile ou face, ce serait moins d'une chance sur mille. Ensuite, nous tirons 2\,000 fois des semaines au
@@ -1030,7 +1031,7 @@ qu'il est meilleur en zone 3.
 \end{dire}
 Détails : section~\ref{sec:preuve}.
 
-\annexe{A4}{Version 2 contre version 3}
+\annexe{D4}{Version 2 contre version 3}
 \begin{dire}
 La version 3 est meilleure là où nos règles l'exigeaient : Tétouan, sur des mois jamais vus. Elle est aussi plus
 solide : calendrier connu, marge juste, prévision même si les mesures d'hier manquent. Mais elle n'est pas
@@ -1038,7 +1039,7 @@ meilleure partout : juillet est un peu moins bon, et Foum El Oued, jamais vue, e
 Laâyoune et Boujdour, le modèle a pris leurs habitudes.
 \end{dire}
 
-\annexe{A5}{Node-RED}
+\annexe{D5}{Node-RED}
 \begin{lire}
 L'onglet « Tetouan Power » de Node-RED : trois chaînes de blocs, une par commande. Sous chaque chaîne, son dernier
 état : « Reentrainement \ldots{} cree » (le bouton a créé une exécution Prefect), « Derive (prod) » (le verdict
@@ -1058,7 +1059,7 @@ elle reste « Scheduled » et le modèle ne change pas : c'est ce qu'il faut mon
 lancer \fich{reinitialiser_demo.bat}.
 \end{attention}
 
-\annexe{A6}{SHAP}
+\annexe{D6}{SHAP}
 \begin{lire}
 On part d'hier à la même heure (barre grise, 47\,700 kW). Chaque barre verte ajoute ce qu'une famille de variables
 apporte, chaque barre rouge retire. La barre foncée en bas est la prévision : 48\,962 kW.
@@ -1070,14 +1071,14 @@ précédents expliquent 53 \% des variations. Le modèle raisonne de façon sens
 de 51\,540 kW : un pic exceptionnel que rien n'annonçait la veille. C'est une de nos limites.
 \end{dire}
 
-\annexe{A7}{L'API}
+\annexe{D7}{L'API}
 \begin{dire}
 Le modèle est servi par une API FastAPI, avec les 8 pratiques de sécurité du TP 10 : sans clé, refus ; plus de 60
 requêtes par minute, refus ; aucun secret dans le code. 22 tests automatiques, dont un qui supprime les mesures
 d'hier pour vérifier le modèle de secours.
 \end{dire}
 
-\annexe{A8}{L'application mobile}
+\annexe{D8}{L'application mobile}
 \begin{dire}
 La même API sert l'application mobile : un seul modèle, une seule vérité. L'écran « Aujourd'hui » pour un coup
 d'œil, l'écran « Simuler » pour tester une hypothèse : +15 \% sur la veille donne environ +13\,000 kW sur le pic.
@@ -1086,7 +1087,7 @@ d'œil, l'écran « Simuler » pour tester une hypothèse : +15 \% sur la veille
 Le modèle n'ajoute pas 15 \% : il s'attend à ce que la consommation revienne en partie vers l'habitude de la semaine.
 \end{pourquoi}
 
-\annexe{A9}{Problèmes techniques}
+\annexe{D9}{Problèmes techniques}
 \begin{dire}
 Nous avons aussi rencontré des problèmes techniques : des versions de bibliothèques incompatibles, un ancien modèle promu
 parce que les erreurs étaient comparées sur des périodes différentes, une API trop lente. Chacun a laissé une trace : un
@@ -1145,7 +1146,7 @@ Si le bonus a été fait : \fich{demo_2026.bat restaurer} remet la base de démo
 
 \subsection{Plan B}
 \begin{itemize}
-\item Le site ne répond pas : fermer les fenêtres et relancer \fich{demarrer.bat} ; sinon, montrer les captures des diapositives 3 et 20 et de l'annexe A8.
+\item Le site ne répond pas : fermer les fenêtres et relancer \fich{demarrer.bat} ; sinon, montrer les captures des diapositives 3 et 20 et l'application mobile en démonstration.
 \item Le flux de dérive n'a pas fini : montrer la frise en cours, puis la capture de la diapositive 18.
 \item MLflow est lent : attendre 20 secondes, il charge beaucoup de runs.
 \end{itemize}

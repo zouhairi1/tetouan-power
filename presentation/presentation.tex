@@ -48,7 +48,6 @@
 \newcommand{\IR}{../images_report/}
 \newcommand{\RP}{../reports/}
 
-\usepackage{appendixnumberbeamer}
 \title{Tétouan Power}
 \subtitle{Prévoir le pic de consommation électrique d'une ville marocaine,\\ avec une chaîne MLOps complète}
 \date{Projet de fin de module MLOps -- décembre 2026}
@@ -656,8 +655,9 @@ Calendrier à tenir à jour & fêtes lunaires & 10 minutes par an \\
 {\color{white!80!nuit}\Large Questions ?}
 \end{frame}}
 
-% ================================================================ annexes
-\appendix
+% ================================================================ diapositives de detail
+% Desactivees : la presentation fait 26 pages. Leur contenu est dans le guide (Reponses detaillees D1-D9).
+\iffalse
 \setbeamertemplate{footline}{\hfill{\scriptsize\color{gris}Tétouan Power \quad Annexe A\insertframenumber}\hspace{1em}\vspace{0.6em}}
 {\setbeamercolor{background canvas}{bg=nuit}
 \begin{frame}[plain,noframenumbering]
@@ -854,5 +854,7 @@ Surveillance faussée par les autres villes & référence mélangée & comparer 
 \normalsize Chaque problème a laissé une trace : un test, un contrôle ou une règle.
 \end{frame}
 
+
+\fi
 
 \end{document}
